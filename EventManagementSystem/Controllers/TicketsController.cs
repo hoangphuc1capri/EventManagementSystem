@@ -52,5 +52,24 @@ namespace EventManagementSystem.Controllers
                 return File(qrCodeImage, "image/png");
             }
         }
+        // GET: Xem giao diện in vé
+        public async Task<IActionResult> Print(string ticketCode)
+        {
+            var ticket = await _context.Registrations
+                .Include(r => r.Event).ThenInclude(e => e.Room)
+                .Include(r => r.User)
+                .FirstOrDefaultAsync(r => r.TicketCode == ticketCode);
+
+            if (ticket == null) return NotFound();
+
+            // Kiểm tra quyền: Chỉ chủ vé hoặc Admin mới được in
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (ticket.UserId != currentUserId && !User.IsInRole("Admin"))
+            {
+                return Forbid();
+            }
+
+            return View(ticket);
+        }
     }
 }

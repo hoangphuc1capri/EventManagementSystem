@@ -197,17 +197,25 @@ namespace EventManagementSystem.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Comment")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ContentRating")
+                        .HasColumnType("int");
 
                     b.Property<int>("EventId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Rating")
+                    b.Property<int>("OrganizationRating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OverallRating")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("SubmittedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("TimeRating")
+                        .HasColumnType("int");
 
                     b.Property<string>("UserId")
                         .IsRequired()

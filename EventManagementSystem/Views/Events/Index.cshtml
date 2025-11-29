@@ -57,6 +57,29 @@
                                     @item.Name
                                 </a>
                             </h5>
+                            <div class="mb-2">
+                                @{
+                                    // Tính toán nhanh (Lưu ý: Nếu dữ liệu lớn nên tính trong Controller, nhưng đồ án nhỏ thì OK)
+                                    double score = 0;
+                                    int count = item.Feedbacks?.Count ?? 0;
+                                    if (count > 0 && item.Feedbacks != null)
+                                    {
+                                        score = item.Feedbacks.Average(f => f.AverageScore);
+                                    }
+                                }
+
+                                @if (count > 0)
+                                {
+                                    <span class="text-warning small">
+                                        <span class="fw-bold">@score.ToString("0.0")</span> <i class="bi bi-star-fill"></i>
+                                        <span class="text-muted">(@count đánh giá)</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small"><i class="bi bi-star"></i> Chưa có đánh giá</span>
+                                }
+                            </div>
 
                             <!-- Thời gian -->
                             <p class="card-text text-muted small mb-2">

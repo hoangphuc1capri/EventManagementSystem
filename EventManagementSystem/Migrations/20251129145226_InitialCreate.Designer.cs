@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace EventManagementSystem.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20251129124809_AddStaffAssignment")]
-    partial class AddStaffAssignment
+    [Migration("20251129145226_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -200,17 +200,25 @@ namespace EventManagementSystem.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Comment")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ContentRating")
+                        .HasColumnType("int");
 
                     b.Property<int>("EventId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Rating")
+                    b.Property<int>("OrganizationRating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OverallRating")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("SubmittedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("TimeRating")
+                        .HasColumnType("int");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -223,6 +231,51 @@ namespace EventManagementSystem.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Feedbacks");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.Incident", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsResolved")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReportedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("ReportedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResolutionNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("ReportedByUserId");
+
+                    b.ToTable("Incidents");
                 });
 
             modelBuilder.Entity("EventManagementSystem.Models.Registration", b =>
@@ -501,6 +554,25 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Incident", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EventManagementSystem.Models.AppUser", "ReportedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReportedByUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+
+                    b.Navigation("ReportedByUser");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.Registration", b =>
                 {
                     b.HasOne("EventManagementSystem.Models.Event", "Event")
@@ -523,7 +595,7 @@ namespace EventManagementSystem.Migrations
             modelBuilder.Entity("EventManagementSystem.Models.StaffAssignment", b =>
                 {
                     b.HasOne("EventManagementSystem.Models.Event", "Event")
-                        .WithMany()
+                        .WithMany("StaffAssignments")
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -597,6 +669,8 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("Feedbacks");
 
                     b.Navigation("Registrations");
+
+                    b.Navigation("StaffAssignments");
                 });
 
             modelBuilder.Entity("EventManagementSystem.Models.Room", b =>

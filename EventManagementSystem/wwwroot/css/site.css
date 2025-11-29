@@ -1,31 +1,251 @@
-html {
-  font-size: 14px;
-}
+﻿/* IMPORT FONT "Inter" */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
+:root {
+    /* BẢNG MÀU INDIGO - VIOLET (MODERN TECH) */
+    --primary: #4f46e5; /* Indigo 600 - Màu chủ đạo tin cậy */
+    --primary-dark: #3730a3; /* Indigo 800 */
+    --primary-light: #e0e7ff; /* Indigo 100 */
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
+    --secondary: #64748b; /* Slate 500 */
+    --accent: #f43f5e; /* Rose 500 - Màu nhấn (Nút bấm quan trọng) */
 
-html {
-  position: relative;
-  min-height: 100%;
+    --bg-body: #f8fafc; /* Slate 50 - Nền xám xanh cực nhạt */
+    --glass: rgba(255, 255, 255, 0.9);
 }
 
 body {
-  margin-bottom: 60px;
-}
-.session-blink {
-    animation: blinker 1.5s linear infinite;
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-body);
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
 }
 
-@keyframes blinker {
-    50% {
-        opacity: 0.5;
+/* --- NAVBAR (Gradient Indigo -> Violet) --- */
+.navbar-custom {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    padding: 0.8rem 0;
+    box-shadow: 0 4px 20px rgba(79, 70, 229, 0.25);
+}
+
+.navbar-brand {
+    font-weight: 800;
+    font-size: 1.6rem;
+    letter-spacing: -0.5px;
+    color: white !important;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.nav-link {
+    font-weight: 500;
+    color: rgba(255,255,255,0.85) !important;
+    margin: 0 5px;
+    padding: 8px 15px !important;
+    border-radius: 8px;
+    transition: all 0.3s;
+}
+
+    .nav-link:hover, .nav-link:focus {
+        background: rgba(255,255,255,0.15);
+        color: #fff !important;
+        transform: translateY(-1px);
     }
+
+/* --- MAIN CONTENT --- */
+main {
+    flex: 1;
+    padding-bottom: 3rem;
+}
+
+/* --- CARDS (Thẻ Sự Kiện) --- */
+.event-card {
+    background: white;
+    border: 1px solid rgba(79, 70, 229, 0.1);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    height: 100%;
+}
+
+    .event-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(79, 70, 229, 0.15);
+        border-color: var(--primary);
+    }
+
+.card-img-wrapper {
+    position: relative;
+    height: 220px;
+    overflow: hidden;
+}
+
+    .card-img-wrapper img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+
+.event-card:hover .card-img-wrapper img {
+    transform: scale(1.15);
+}
+
+/* --- BADGES --- */
+.date-badge {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 10px;
+    padding: 6px 12px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    z-index: 10;
+    min-width: 55px;
+}
+
+    .date-badge .day {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: var(--primary);
+        line-height: 1;
+    }
+
+    .date-badge .month {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--secondary);
+        margin-top: 2px;
+    }
+
+/* --- BUTTONS --- */
+.btn-primary-custom {
+    background: linear-gradient(to right, #4f46e5, #4338ca);
+    border: none;
+    color: white;
+    padding: 10px 25px;
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.3s;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+    .btn-primary-custom:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.4);
+        color: white;
+    }
+
+/* Nút Accent (Màu đỏ hồng - Dùng cho Đăng ký/Mua vé) */
+.btn-accent {
+    background: linear-gradient(to right, #f43f5e, #e11d48);
+    color: white;
+    border: none;
+    box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
+}
+
+    .btn-accent:hover {
+        background: linear-gradient(to right, #e11d48, #be123c);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(244, 63, 94, 0.4);
+    }
+
+/* --- FOOTER --- */
+footer {
+    background: #0f172a; /* Slate 900 */
+    color: #94a3b8;
+    padding: 3rem 0;
+    margin-top: auto;
+    border-top: 4px solid var(--primary);
+}
+
+/* --- HELPERS --- */
+.text-primary-custom {
+    color: var(--primary) !important;
+}
+
+.bg-light-indigo {
+    background-color: var(--primary-light);
+    color: var(--primary-dark);
+}
+/* --- TICKET STYLING (Vé của tôi) --- */
+.ticket-card {
+    background: white;
+    border-radius: 1rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    border: 1px solid rgba(0,0,0,0.05);
+    transition: transform 0.3s;
+}
+
+    .ticket-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(79, 70, 229, 0.15);
+    }
+
+.ticket-left {
+    padding: 1.5rem;
+    border-right: 2px dashed #cbd5e1; /* Đường cắt vé */
+    position: relative;
+}
+    /* Tạo hình bán nguyệt ở đường cắt vé */
+    .ticket-left::after, .ticket-left::before {
+        content: "";
+        position: absolute;
+        right: -10px;
+        width: 20px;
+        height: 20px;
+        background-color: var(--bg-body);
+        border-radius: 50%;
+    }
+
+    .ticket-left::after {
+        top: -10px;
+    }
+
+    .ticket-left::before {
+        bottom: -10px;
+    }
+
+.ticket-right {
+    background-color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+/* --- DASHBOARD CARDS --- */
+.stats-card {
+    border-left: 4px solid;
+    transition: 0.3s;
+}
+
+.stats-card-primary {
+    border-color: var(--primary);
+}
+
+.stats-card-success {
+    border-color: var(--success-color);
+}
+
+.stats-card-warning {
+    border-color: var(--warning-color);
+}
+
+.stats-card-info {
+    border-color: var(--info-color);
+}
+
+.stats-icon {
+    opacity: 0.2;
+    transform: rotate(15deg);
 }

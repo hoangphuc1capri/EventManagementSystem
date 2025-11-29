@@ -1,0 +1,133 @@
+﻿@model EventManagementSystem.Models.Registration
+@{
+    Layout = null; // Không dùng Layout chung để tránh dính Header/Footer thừa
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Vé Sự Kiện - @Model.TicketCode</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            background: #f0f0f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .ticket-container {
+            max-width: 800px;
+            margin: 50px auto;
+            background: #fff;
+            border: 1px solid #ddd;
+            display: flex;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .ticket-left {
+            padding: 40px;
+            flex: 1;
+            border-right: 2px dashed #ccc;
+            position: relative;
+        }
+
+        .ticket-right {
+            width: 250px;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .event-title {
+            color: #4e73df;
+            font-weight: bold;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        .info-row {
+            margin-bottom: 15px;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #666;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+
+        .info-value {
+            font-size: 16px;
+            color: #333;
+        }
+
+        /* Cấu hình khi in */
+        @@media print {
+            body {
+                background: #fff;
+            }
+
+            .ticket-container {
+                box-shadow: none;
+                border: 2px solid #000;
+                margin: 0;
+                width: 100%;
+                max-width: 100%;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="text-center mt-4 no-print">
+        <button onclick="window.print()" class="btn btn-primary btn-lg">🖨️ In Vé / Lưu PDF</button>
+        <button onclick="window.close()" class="btn btn-secondary btn-lg">Đóng</button>
+    </div>
+
+    <div class="ticket-container">
+        <div class="ticket-left">
+            <div class="event-title">@Model.Event?.Name</div>
+
+            <div class="row">
+                <div class="col-6 info-row">
+                    <div class="info-label">Khách tham dự</div>
+                    <div class="info-value">@Model.User?.FullName</div>
+                </div>
+                <div class="col-6 info-row">
+                    <div class="info-label">Mã vé</div>
+                    <div class="info-value">@Model.TicketCode</div>
+                </div>
+                <div class="col-6 info-row">
+                    <div class="info-label">Thời gian</div>
+                    <div class="info-value">@Model.Event?.StartDate.ToString("HH:mm - dd/MM/yyyy")</div>
+                </div>
+                <div class="col-6 info-row">
+                    <div class="info-label">Địa điểm</div>
+                    <div class="info-value">@(Model.Event?.Room?.Name ?? "Online")</div>
+                </div>
+                <div class="col-12 info-row">
+                    <div class="info-label">Địa chỉ chi tiết</div>
+                    <div class="info-value">@(Model.Event?.Room?.Location ?? "Cập nhật sau")</div>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-top text-muted small">
+                <p>Lưu ý: Vui lòng xuất trình mã QR tại quầy Check-in. Vé chỉ có giá trị sử dụng 01 lần.</p>
+            </div>
+        </div>
+
+        <div class="ticket-right">
+            <img src="@Url.Action("GetQrImage", "Tickets", new { ticketCode = Model.TicketCode })" style="width: 180px; height: 180px;" />
+            <div class="mt-3 text-center fw-bold text-muted">SCAN ME</div>
+        </div>
+    </div>
+
+</body>
+</html>

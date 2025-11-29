@@ -1,66 +1,71 @@
 ﻿@model IEnumerable<EventManagementSystem.Models.Registration>
-
 @{
     ViewData["Title"] = "Vé của tôi";
 }
 
-<div class="container py-4">
-    <h2 class="mb-4"><i class="bi bi-ticket-perforated-fill"></i> Vé tham dự của tôi</h2>
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-primary">Bộ Sưu Tập Vé</h2>
+        <p class="text-muted">Danh sách các sự kiện bạn đã và sẽ tham gia</p>
+    </div>
 
     @if (!Model.Any())
     {
-        <div class="alert alert-info">
-            Bạn chưa đăng ký sự kiện nào. <a asp-controller="Home" asp-action="Index">Tìm sự kiện ngay!</a>
+        <div class="text-center py-5">
+            <img src="https://cdn-icons-png.flaticon.com/512/4076/4076478.png" style="width: 100px; opacity: 0.5;" />
+            <p class="mt-3 text-muted">Bạn chưa có vé nào.</p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary-custom mt-2">Khám phá sự kiện</a>
         </div>
     }
     else
     {
-        <div class="row">
+        <div class="row g-4">
             @foreach (var item in Model)
             {
-                <div class="col-md-6 mb-4">
-                    <!-- Thiết kế thẻ vé -->
-                    <div class="card shadow-sm border-0 h-100" style="border-left: 5px solid #0d6efd !important;">
-                        <div class="card-body d-flex align-items-center">
+                <div class="col-lg-6">
+                    <div class="ticket-card d-flex">
+                        <!-- Phần trái: Thông tin -->
+                        <div class="ticket-left flex-grow-1 d-flex flex-column justify-content-center">
+                            <div class="mb-2">
+                                @if (item.Status == "Confirmed")
+                                {
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success">Đã xác nhận</span>
+                                }
+                                else if (item.Status == "CheckedIn")
+                                {
 
-                            <!-- Cột thông tin -->
-                            <div class="flex-grow-1 pe-3">
-                                <h5 class="card-title text-primary fw-bold">@item.Event?.Name</h5>
-                                <p class="mb-1 text-muted small">
-                                    <i class="bi bi-calendar-check"></i>
-                                    @item.Event?.StartDate.ToString("dd/MM/yyyy HH:mm")
-                                </p>
-                                <p class="mb-1 text-muted small">
-                                    <i class="bi bi-geo-alt"></i>
-                                    @item.Event?.Room?.Name (@item.Event?.Room?.Location)
-                                </p>
-                                <hr />
-                                <small class="text-uppercase fw-bold text-secondary">Mã vé:</small>
-                                <div class="badge bg-light text-dark border p-2 mt-1" style="font-family: monospace; font-size: 1.1em;">
-                                    @item.TicketCode
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">Đã tham gia</span>
+                                }
+                                else
+                                {
+
+                                    <span class="badge bg-warning text-dark">@item.Status</span>
+                                }
+                            </div>
+                            <h5 class="fw-bold text-primary mb-1 text-truncate" style="max-width: 250px;">@item.Event?.Name</h5>
+
+                            <div class="small text-muted mt-3">
+                                <div class="d-flex align-items-center mb-1">
+                                    <i class="bi bi-clock me-2 text-info"></i>
+                                    <span>@item.Event?.StartDate.ToString("HH:mm dd/MM/yyyy")</span>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-geo-alt me-2 text-danger"></i>
+                                    <span>@(item.Event?.Room?.Name ?? "Online")</span>
                                 </div>
                             </div>
-
-                            <!-- Cột QR Code -->
-                            <div class="text-center border-start ps-3">
-                                <!-- Gọi Action GetQrImage để load ảnh -->
-                                <img src="@Url.Action("GetQrImage", "Tickets", new { ticketCode = item.TicketCode })"
-                                     alt="QR Code"
-                                     class="img-fluid"
-                                     style="width: 120px; height: 120px;" />
-                                <div class="mt-2">
-                                    @if (item.Status == "Confirmed")
-                                    {
-                                        <span class="badge bg-success">Đã xác nhận</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-warning">@item.Status</span>
-                                    }
-                                </div>
-                            </div>
-
                         </div>
+
+                        <!-- Phần phải: QR Code -->
+                        <div class="ticket-right text-center" style="min-width: 140px;">
+                            <img src="@Url.Action("GetQrImage", "Tickets", new { ticketCode = item.TicketCode })"
+                                 class="img-fluid rounded border bg-white p-1" style="width: 100px; height: 100px;" />
+                            <small class="d-block mt-2 font-monospace fw-bold text-secondary" style="font-size: 0.75rem;">@item.TicketCode.Substring(0, 8)...</small>
+                            <a asp-action="Print" asp-route-ticketCode="@item.TicketCode" target="_blank" class="btn btn-sm btn-outline-dark mt-2 w-100">
+                                <i class="bi bi-printer"></i> In Vé
+                            </a>
+                        </div>
+
                     </div>
                 </div>
             }

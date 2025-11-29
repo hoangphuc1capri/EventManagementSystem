@@ -36,6 +36,7 @@ namespace EventManagementSystem.Controllers
             var events = _context.Events
                 .Include(e => e.Creator)
                 .Include(e => e.Room)
+                .Include(e => e.Feedbacks) // <-- BẮT BUỘC PHẢI CÓ DÒNG NÀY
                 .AsQueryable(); // Chuyển sang Queryable để nối chuỗi điều kiện
 
             // Nếu có từ khóa tìm kiếm
@@ -637,6 +638,92 @@ namespace EventManagementSystem.Controllers
 
             TempData["Success"] = $"Đã gửi thông báo thành công cho {count} người tham gia!";
             return RedirectToAction("Details", new { id = eventId });
+        }
+
+        // POST: Sao chép sự kiện
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Duplicate(int id)
+        {
+            // 1. Tìm sự kiện gốc
+            var originalEvent = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
+            if (originalEvent == null) return NotFound();
+
+            // 2. Tạo đối tượng mới dựa trên dữ liệu cũ
+            var newEvent = new Event
+            {
+                Name = $"[Copy] {originalEvent.Name}", // Thêm chữ Copy để phân biệt
+                Description = originalEvent.Description,
+                ImageUrl = originalEvent.ImageUrl,
+                RoomId = originalEvent.RoomId, // Giữ nguyên phòng
+
+                // Đặt thời gian là ngày hiện tại (Admin phải sửa lại)
+                StartDate = DateTime.Now.AddDays(1),
+                EndDate = DateTime.Now.AddDays(1).AddHours(2),
+
+                IsActive = false, // Để False (Nháp) để Admin sửa xong mới Publish
+                CreatorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ""
+            };
+
+            // 3. Lưu vào DB
+            _context.Events.Add(newEvent);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Đã sao chép sự kiện thành công! Vui lòng cập nhật thời gian.";
+
+            // Chuyển hướng ngay đến trang Edit của sự kiện mới
+            return RedirectToAction("Edit", new { id = newEvent.Id });
+        }
+
+        // POST: Gửi email nhắc nhở tự động
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SendReminder(int id)
+        {
+            var @event = await _context.Events.Include(e => e.Room).FirstOrDefaultAsync(e => e.Id == id);
+            if (@event == null) return NotFound();
+
+            // 1. Lấy danh sách người đã có vé (Confirmed)
+            var participants = await _context.Registrations
+                .Include(r => r.User)
+                .Where(r => r.EventId == id && r.Status == "Confirmed")
+                .Select(r => r.User!.Email) // Lấy Email
+                .ToListAsync();
+
+            if (!participants.Any())
+            {
+                TempData["Error"] = "Không có người tham gia nào để nhắc nhở.";
+                return RedirectToAction("Details", new { id });
+            }
+
+            // 2. Nội dung Email nhắc nhở chuẩn
+            string subject = $"[Nhắc hẹn] Sự kiện sắp diễn ra: {@event.Name}";
+            string body = $@"
+        <div style='font-family: Arial, sans-serif; padding: 20px; border: 1px solid #ddd;'>
+            <h2 style='color: #0d6efd;'>⏰ Đừng quên cuộc hẹn của chúng ta!</h2>
+            <p>Xin chào,</p>
+            <p>Đây là email nhắc nhở từ Ban tổ chức. Sự kiện <strong>{@event.Name}</strong> sẽ diễn ra sắp tới.</p>
+            <ul>
+                <li><strong>Thời gian:</strong> {@event.StartDate:dd/MM/yyyy HH:mm}</li>
+                <li><strong>Địa điểm:</strong> {@event.Room?.Name} - {@event.Room?.Location}</li>
+            </ul>
+            <p>Vui lòng chuẩn bị vé QR Code sẵn sàng để check-in.</p>
+            <p>Hẹn gặp bạn tại sự kiện!</p>
+        </div>";
+
+            // 3. Gửi (Fire and forget)
+            int count = 0;
+            foreach (var email in participants)
+            {
+                if (!string.IsNullOrEmpty(email))
+                {
+                    _ = _emailService.SendEmailAsync(email, subject, body);
+                    count++;
+                }
+            }
+
+            TempData["Success"] = $"Đã gửi nhắc nhở cho {count} người tham gia.";
+            return RedirectToAction("Details", new { id });
         }
 
         private bool EventExists(int id)

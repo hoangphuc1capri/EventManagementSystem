@@ -1,5 +1,6 @@
 ﻿using EventManagementSystem.Data;
 using EventManagementSystem.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
@@ -63,6 +64,27 @@ namespace EventManagementSystem.Controllers
                 .ToListAsync();
 
             return Json(events);
+        }
+        public class EventDateUpdateModel
+        {
+            public int Id { get; set; }
+            public DateTime Start { get; set; }
+            public DateTime End { get; set; }
+        }
+
+        // POST: Cập nhật ngày khi kéo thả
+        [HttpPost]
+        [Authorize(Roles = "Admin")] // Chỉ Admin được kéo
+        public async Task<IActionResult> UpdateEventDate([FromBody] EventDateUpdateModel data)
+        {
+            var evt = await _context.Events.FindAsync(data.Id);
+            if (evt == null) return Json(new { success = false });
+
+            evt.StartDate = data.Start;
+            evt.EndDate = data.End;
+
+            await _context.SaveChangesAsync();
+            return Json(new { success = true });
         }
     }
 }

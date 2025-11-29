@@ -55,17 +55,26 @@ namespace EventManagementSystem.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Feedback feedback)
         {
-            // Gán lại userId (vì form không gửi userId để bảo mật)
             feedback.UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
             feedback.SubmittedAt = DateTime.Now;
+
+            // Validate thủ công nếu cần
+            if (feedback.OverallRating < 1 || feedback.ContentRating < 1)
+            {
+                ModelState.AddModelError("", "Vui lòng chấm điểm tất cả tiêu chí.");
+            }
 
             if (ModelState.IsValid)
             {
                 _context.Add(feedback);
                 await _context.SaveChangesAsync();
-                TempData["Success"] = "Cảm ơn bạn đã gửi đánh giá!";
+                TempData["Success"] = "Cảm ơn đánh giá chi tiết của bạn!";
                 return RedirectToAction("Details", "Events", new { id = feedback.EventId });
             }
+
+            // Nếu lỗi, load lại tên sự kiện để hiển thị
+            var evt = await _context.Events.FindAsync(feedback.EventId);
+            ViewBag.EventName = evt?.Name;
 
             return View(feedback);
         }
