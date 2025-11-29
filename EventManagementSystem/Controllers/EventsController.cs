@@ -1,0 +1,647 @@
+﻿using ClosedXML.Excel; // Thêm thư viện
+using EventManagementSystem.Data;
+using EventManagementSystem.Models;
+using Microsoft.AspNetCore.Authorization; // Để dùng [Authorize]
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Claims; // Nhớ thêm thư viện này để lấy User ID
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.SignalR;
+using EventManagementSystem.Hubs;
+
+namespace EventManagementSystem.Controllers
+{
+    public class EventsController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly Services.EmailService _emailService;
+        private readonly IHubContext<EventHub> _hubContext; // Thêm dòng này
+
+        public EventsController(ApplicationDbContext context, Services.EmailService emailService, IHubContext<EventHub> hubContext)
+        {
+            _context = context;
+            _emailService = emailService;
+            _hubContext = hubContext; // Gán giá trị
+
+        }
+
+        // GET: Events
+        public async Task<IActionResult> Index(string searchString)
+        {
+            // Query cơ bản
+            var events = _context.Events
+                .Include(e => e.Creator)
+                .Include(e => e.Room)
+                .AsQueryable(); // Chuyển sang Queryable để nối chuỗi điều kiện
+
+            // Nếu có từ khóa tìm kiếm
+            if (!string.IsNullOrEmpty(searchString))
+            {
+                // Kiểm tra Description != null trước khi tìm
+                events = events.Where(s => s.Name.Contains(searchString) ||
+                                         (s.Description != null && s.Description.Contains(searchString)));
+            }
+
+            // Sắp xếp sự kiện mới nhất lên đầu
+            events = events.OrderByDescending(e => e.StartDate);
+
+            // Lưu lại từ khóa để hiển thị lại trên View
+            ViewData["CurrentFilter"] = searchString;
+
+            return View(await events.ToListAsync());
+        }
+
+        // GET: Events/Details/5
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var @event = await _context.Events
+                .Include(e => e.Creator)
+                .Include(e => e.Room)
+                .Include(e => e.EventEquipments).ThenInclude(ee => ee.Equipment)
+                .Include(e => e.Feedbacks).ThenInclude(f => f.User)
+                .Include(e => e.Registrations).ThenInclude(r => r.User)
+                .Include(e => e.StaffAssignments).ThenInclude(sa => sa.Staff)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (@event == null) return NotFound();
+
+            return View(@event);
+        }
+
+        // GET: Events/Create
+        [Authorize(Roles = "Admin")]
+
+        public IActionResult Create()
+        {
+            ViewData["CreatorId"] = new SelectList(_context.Users, "Id", "Id");
+            // Mẹo nhỏ: Đổi "Location" thành "Name" để dropdown hiển thị Tên phòng thay vì Địa điểm
+            ViewData["RoomId"] = new SelectList(_context.Rooms, "Id", "Name");
+            return View();
+        }
+
+        // POST: Events/Create
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+
+        public async Task<IActionResult> Create([Bind("Id,Name,Description,ImageUrl,StartDate,EndDate,IsActive,RoomId,CreatorId")] Event @event)
+        {
+            // 1. Kiểm tra logic ngày tháng
+            if (@event.EndDate < @event.StartDate)
+            {
+                ModelState.AddModelError("EndDate", "Ngày kết thúc phải sau ngày bắt đầu.");
+            }
+
+            // 2. Kiểm tra trùng lịch
+            var isConflict = _context.Events.Any(e => e.RoomId == @event.RoomId &&
+                                                    e.Id != @event.Id &&
+                                                    ((@event.StartDate >= e.StartDate && @event.StartDate < e.EndDate) ||
+                                                     (@event.EndDate > e.StartDate && @event.EndDate <= e.EndDate)));
+
+            if (isConflict)
+            {
+                ModelState.AddModelError("RoomId", "Phòng này đã có sự kiện tổ chức trong khung giờ bạn chọn.");
+            }
+
+            if (ModelState.IsValid)
+            {
+                if (string.IsNullOrEmpty(@event.ImageUrl))
+                {
+                    @event.ImageUrl = "https://placehold.co/600x400";
+                }
+
+                @event.CreatorId = null; // Tạm thời để null
+
+                _context.Add(@event);
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            }
+
+            ViewData["RoomId"] = new SelectList(_context.Rooms, "Id", "Name", @event.RoomId);
+            return View(@event);
+        }
+
+        // GET: Events/Edit/5
+        [Authorize(Roles = "Admin")]
+
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var @event = await _context.Events.FindAsync(id);
+            if (@event == null)
+            {
+                return NotFound();
+            }
+            ViewData["CreatorId"] = new SelectList(_context.Users, "Id", "Id", @event.CreatorId);
+            ViewData["RoomId"] = new SelectList(_context.Rooms, "Id", "Name", @event.RoomId);
+            return View(@event);
+        }
+
+        // POST: Events/Edit/5
+        [Authorize(Roles = "Admin")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,ImageUrl,StartDate,EndDate,IsActive,RoomId,CreatorId")] Event @event)
+        {
+            if (id != @event.Id)
+            {
+                return NotFound();
+            }
+
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    _context.Update(@event);
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    if (!EventExists(@event.Id))
+                    {
+                        return NotFound();
+                    }
+                    else
+                    {
+                        throw;
+                    }
+                }
+                return RedirectToAction(nameof(Index));
+            }
+            ViewData["CreatorId"] = new SelectList(_context.Users, "Id", "Id", @event.CreatorId);
+            ViewData["RoomId"] = new SelectList(_context.Rooms, "Id", "Name", @event.RoomId);
+            return View(@event);
+        }
+
+        // GET: Events/Delete/5
+        [Authorize(Roles = "Admin")]
+
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            // SỬA LỖI: Đổi @ thành e
+            var @event = await _context.Events
+                .Include(e => e.Creator)
+                .Include(e => e.Room)
+                .FirstOrDefaultAsync(m => m.Id == id);
+            if (@event == null)
+            {
+                return NotFound();
+            }
+
+            return View(@event);
+        }
+
+        // POST: Events/Delete/5
+        [Authorize(Roles = "Admin")]
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var @event = await _context.Events.FindAsync(id);
+            if (@event != null)
+            {
+                _context.Events.Remove(@event);
+            }
+
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        // GET: Xác nhận đăng ký
+        [Authorize] // Bắt buộc phải đăng nhập mới được bấm
+        public async Task<IActionResult> Register(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var @event = await _context.Events.Include(e => e.Room).FirstOrDefaultAsync(m => m.Id == id);
+            if (@event == null) return NotFound();
+
+            return View(@event);
+        }
+
+        // POST: Xử lý đăng ký
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmRegister(int eventId)
+        {
+            // 1. Lấy ID người dùng hiện tại (Xử lý null để tránh Warning)
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Redirect("/Identity/Account/Login");
+            }
+
+            // 2. Lấy thông tin sự kiện + Phòng (để check sức chứa)
+            var @event = await _context.Events
+                .Include(e => e.Room)
+                .FirstOrDefaultAsync(e => e.Id == eventId);
+
+            if (@event == null) return NotFound();
+
+            // 3. Kiểm tra xem User này đã đăng ký chưa (tránh spam)
+            var existingReg = await _context.Registrations
+                .FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId);
+
+            if (existingReg != null)
+            {
+                TempData["Error"] = $"Bạn đã đăng ký sự kiện này rồi. Trạng thái hiện tại: {existingReg.Status}";
+                return RedirectToAction("Details", new { id = eventId });
+            }
+
+            // 4. Logic kiểm tra chỗ trống (Capacity)
+            // Chỉ đếm những người đã có suất (Confirmed hoặc Pending), không tính người đã Hủy hoặc đang ở WaitingList
+            var currentCount = await _context.Registrations
+                .CountAsync(r => r.EventId == eventId && (r.Status == "Confirmed" || r.Status == "Pending"));
+
+            int roomCapacity = @event.Room?.Capacity ?? 0;
+
+            // Mặc định là Pending (Chờ duyệt)
+            string status = "Pending";
+            string userMessage = "Đăng ký thành công! Vui lòng chờ Ban tổ chức duyệt vé.";
+            string adminNoti = $"🔔 Có đăng ký mới (Chờ duyệt): {@event.Name}";
+
+            // Nếu hết chỗ -> Chuyển sang Waiting List
+            if (roomCapacity > 0 && currentCount >= roomCapacity)
+            {
+                status = "WaitingList";
+                userMessage = "Sự kiện đã hết chỗ. Bạn đã được xếp vào Danh sách chờ (Waiting List).";
+                adminNoti = $"⚠️ Có đăng ký mới (Hàng chờ): {@event.Name}";
+            }
+
+            // 5. Lưu vào Database
+            var registration = new Registration
+            {
+                EventId = eventId,
+                UserId = userId,
+                RegisterDate = DateTime.Now,
+                Status = status,
+                TicketCode = Guid.NewGuid().ToString().ToUpper() // Sinh sẵn mã vé
+            };
+
+            _context.Add(registration);
+            await _context.SaveChangesAsync();
+
+            // 6. Gửi thông báo Realtime (SignalR)
+            // Dùng try-catch để đảm bảo nếu SignalR lỗi kết nối thì User vẫn đăng ký được bình thường
+            try
+            {
+                if (_hubContext != null)
+                {
+                    await _hubContext.Clients.All.SendAsync("ReceiveNotification", adminNoti);
+                }
+            }
+            catch (Exception)
+            {
+                // Bỏ qua lỗi SignalR (log ra console nếu cần)
+            }
+
+            // 7. Phản hồi ra giao diện
+            if (status == "WaitingList")
+            {
+                TempData["Error"] = userMessage; // Hiện màu đỏ/vàng để User chú ý
+            }
+            else
+            {
+                TempData["Success"] = userMessage; // Hiện màu xanh
+            }
+
+            return RedirectToAction("Details", new { id = eventId });
+        }
+
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ApproveUser(int registrationId)
+        {
+            var reg = await _context.Registrations
+                .Include(r => r.Event).ThenInclude(e => e!.Room)
+                .Include(r => r.User)
+                .FirstOrDefaultAsync(r => r.Id == registrationId);
+
+            if (reg == null) return NotFound();
+
+            // Cập nhật trạng thái thành Confirmed
+            reg.Status = "Confirmed";
+            await _context.SaveChangesAsync();
+
+            // === GỬI EMAIL VÉ TẠI ĐÂY ===
+            if (!string.IsNullOrEmpty(reg.User?.Email) && reg.Event != null)
+            {
+                string subject = $"[Vé tham dự] Xác nhận tham gia: {reg.Event.Name}";
+                string content = $@"
+            <h3>Chúc mừng {reg.User.FullName},</h3>
+            <p>Đăng ký của bạn đã được <strong>DUYỆT THÀNH CÔNG</strong>.</p>
+            <p><strong>Sự kiện:</strong> {reg.Event.Name}</p>
+            <p><strong>Thời gian:</strong> {reg.Event.StartDate:dd/MM/yyyy HH:mm}</p>
+            <p><strong>Địa điểm:</strong> {reg.Event.Room?.Name} ({reg.Event.Room?.Location})</p>
+            <hr/>
+            <h2 style='color:green;'>MÃ VÉ: {reg.TicketCode}</h2>
+            <p>Vui lòng mang mã QR trong mục 'Vé của tôi' đến để check-in.</p>";
+
+                _ = _emailService.SendEmailAsync(reg.User.Email, subject, content);
+            }
+
+            TempData["Success"] = $"Đã duyệt vé cho {reg.User?.FullName} thành công!";
+            return RedirectToAction("Details", new { id = reg.EventId });
+        }
+
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> CancelUser(int registrationId)
+        {
+            var reg = await _context.Registrations.FindAsync(registrationId);
+            if (reg == null) return NotFound();
+
+            reg.Status = "Cancelled";
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Đã hủy vé của người tham gia.";
+            return RedirectToAction("Details", new { id = reg.EventId });
+        }
+
+        // GET: Mở form chọn thiết bị cho sự kiện
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AssignEquipment(int id)
+        {
+            var @event = await _context.Events.FindAsync(id);
+            if (@event == null) return NotFound();
+
+            // 1. Lấy tất cả thiết bị trong kho
+            var allEquipments = await _context.Equipments.ToListAsync();
+
+            // 2. Lấy những thiết bị ĐÃ được gán cho sự kiện này (để hiển thị lại số lượng cũ)
+            var currentAssignments = await _context.EventEquipments
+                                                   .Where(x => x.EventId == id)
+                                                   .ToListAsync();
+
+            // 3. Map dữ liệu sang ViewModel
+            var model = new EventEquipmentViewModel
+            {
+                EventId = @event.Id,
+                EventName = @event.Name,
+                AvailableEquipments = allEquipments.Select(eq => new EquipmentSelection
+                {
+                    EquipmentId = eq.Id,
+                    EquipmentName = eq.Name,
+                    MaxStock = eq.Quantity,
+                    // Nếu đã có trong bảng phân công thì đánh dấu tick và điền số lượng
+                    IsSelected = currentAssignments.Any(x => x.EquipmentId == eq.Id),
+                    QuantityNeeded = currentAssignments.FirstOrDefault(x => x.EquipmentId == eq.Id)?.QuantityUsed ?? 0
+                }).ToList()
+            };
+
+            return View(model);
+        }
+
+        // POST: Lưu dữ liệu
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AssignEquipment(EventEquipmentViewModel model)
+        {
+            // 1. Xóa hết các thiết bị cũ đã gán cho sự kiện này (Làm mới)
+            var oldRecords = _context.EventEquipments.Where(x => x.EventId == model.EventId);
+            _context.EventEquipments.RemoveRange(oldRecords);
+
+            // 2. Thêm lại những cái mới được chọn
+            foreach (var item in model.AvailableEquipments)
+            {
+                if (item.IsSelected && item.QuantityNeeded > 0)
+                {
+                    // (Optional) Logic kiểm tra tồn kho: if (item.QuantityNeeded > item.MaxStock) { ... }
+
+                    var newRecord = new EventEquipment
+                    {
+                        EventId = model.EventId,
+                        EquipmentId = item.EquipmentId,
+                        QuantityUsed = item.QuantityNeeded
+                    };
+                    _context.Add(newRecord);
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Cập nhật thiết bị thành công!";
+            return RedirectToAction("Details", new { id = model.EventId });
+        }
+
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ExportParticipants(int id)
+        {
+            // Lấy danh sách người tham gia
+            var registrations = await _context.Registrations
+                .Include(r => r.User)
+                .Include(r => r.Event)
+                .Where(r => r.EventId == id)
+                .ToListAsync();
+
+            if (!registrations.Any()) return NotFound("Không có dữ liệu để xuất.");
+
+            var eventName = registrations.First().Event?.Name ?? "SuKien";
+
+            using (var workbook = new XLWorkbook())
+            {
+                var worksheet = workbook.Worksheets.Add("DanhSachThamGia");
+                var currentRow = 1;
+
+                // Tiêu đề
+                worksheet.Cell(currentRow, 1).Value = "STT";
+                worksheet.Cell(currentRow, 2).Value = "Họ Tên";
+                worksheet.Cell(currentRow, 3).Value = "Email";
+                worksheet.Cell(currentRow, 4).Value = "Mã Vé";
+                worksheet.Cell(currentRow, 5).Value = "Ngày Đăng Ký";
+                worksheet.Cell(currentRow, 6).Value = "Trạng Thái";
+
+                // Định dạng Header đậm
+                worksheet.Range("A1:F1").Style.Font.Bold = true;
+                worksheet.Range("A1:F1").Style.Fill.BackgroundColor = XLColor.LightBlue;
+
+                // Dữ liệu
+                foreach (var item in registrations)
+                {
+                    currentRow++;
+                    worksheet.Cell(currentRow, 1).Value = currentRow - 1;
+                    worksheet.Cell(currentRow, 2).Value = item.User?.FullName;
+                    worksheet.Cell(currentRow, 3).Value = item.User?.Email;
+                    worksheet.Cell(currentRow, 4).Value = item.TicketCode;
+                    worksheet.Cell(currentRow, 5).Value = item.RegisterDate.ToString("dd/MM/yyyy HH:mm");
+
+                    var statusCell = worksheet.Cell(currentRow, 6);
+                    statusCell.Value = item.Status;
+
+                    // Tô màu trạng thái
+                    if (item.Status == "CheckedIn") statusCell.Style.Font.FontColor = XLColor.Green;
+                }
+
+                worksheet.Columns().AdjustToContents();
+
+                using (var stream = new MemoryStream())
+                {
+                    workbook.SaveAs(stream);
+                    var content = stream.ToArray();
+                    return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"DS_ThamGia_{eventName}.xlsx");
+                }
+            }
+        }
+        // GET: Mở form phân công nhân sự
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AssignStaff(int id)
+        {
+            var @event = await _context.Events.FindAsync(id);
+            if (@event == null) return NotFound();
+
+            // 1. Lấy danh sách tất cả user có Role là "Staff"
+            // Lưu ý: Cách này hơi thủ công, trong thực tế dùng UserManager.getUsersInRoleAsync
+            // Nhưng để đơn giản ta truy vấn bảng UserRoles
+            var staffRoleId = await _context.Roles
+                .Where(r => r.Name == "Staff")
+                .Select(r => r.Id)
+                .FirstOrDefaultAsync();
+
+            var staffUserIds = await _context.UserRoles
+                .Where(ur => ur.RoleId == staffRoleId)
+                .Select(ur => ur.UserId)
+                .ToListAsync();
+
+            var allStaffs = await _context.Users
+                .Where(u => staffUserIds.Contains(u.Id))
+                .ToListAsync();
+
+            // 2. Lấy danh sách nhân viên ĐÃ được gán cho sự kiện này
+            var currentAssignments = await _context.StaffAssignments
+                .Where(sa => sa.EventId == id)
+                .Select(sa => sa.StaffId)
+                .ToListAsync();
+
+            // 3. Đổ dữ liệu vào ViewModel
+            var model = new EventStaffViewModel
+            {
+                EventId = @event.Id,
+                EventName = @event.Name,
+                AvailableStaffs = allStaffs.Select(s => new StaffSelection
+                {
+                    StaffId = s.Id,
+                    FullName = s.FullName,
+                    Email = s.Email ?? "",
+                    IsSelected = currentAssignments.Contains(s.Id)
+                }).ToList()
+            };
+
+            return View(model);
+        }
+
+        // POST: Lưu phân công
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AssignStaff(EventStaffViewModel model)
+        {
+            // 1. Xóa phân công cũ
+            var oldRecords = _context.StaffAssignments.Where(x => x.EventId == model.EventId);
+            _context.StaffAssignments.RemoveRange(oldRecords);
+
+            // 2. Thêm phân công mới
+            foreach (var item in model.AvailableStaffs)
+            {
+                if (item.IsSelected)
+                {
+                    _context.StaffAssignments.Add(new StaffAssignment
+                    {
+                        EventId = model.EventId,
+                        StaffId = item.StaffId,
+                        AssignedDate = DateTime.Now
+                    });
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Đã cập nhật nhân sự thành công!";
+            return RedirectToAction("Details", new { id = model.EventId });
+        }
+
+        // GET: Hiện form soạn email gửi cho tất cả người tham gia
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> SendAnnouncement(int id)
+        {
+            var @event = await _context.Events.FindAsync(id);
+            if (@event == null) return NotFound();
+
+            ViewData["EventName"] = @event.Name;
+            ViewData["EventId"] = id;
+
+            // Đếm số lượng người sẽ nhận được mail (Chỉ gửi cho người đã vé Confirmed)
+            var recipientCount = await _context.Registrations.CountAsync(r => r.EventId == id && r.Status == "Confirmed");
+            ViewData["RecipientCount"] = recipientCount;
+
+            return View();
+        }
+
+        // POST: Thực hiện gửi email
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SendAnnouncement(int eventId, string subject, string message)
+        {
+            var @event = await _context.Events.FindAsync(eventId);
+            if (@event == null) return NotFound();
+
+            // 1. Lấy danh sách người tham gia đã được duyệt (Confirmed)
+            var confirmedUsers = await _context.Registrations
+                .Include(r => r.User)
+                .Where(r => r.EventId == eventId && r.Status == "Confirmed")
+                .Select(r => r.User!.Email)
+                .ToListAsync();
+
+            if (!confirmedUsers.Any())
+            {
+                TempData["Error"] = "Không có người tham gia nào (trạng thái Confirmed) để gửi mail.";
+                return RedirectToAction("Details", new { id = eventId });
+            }
+
+            // 2. Gửi email vòng lặp (Trong thực tế nên dùng Background Job như Hangfire, nhưng đồ án dùng foreach là ổn)
+            int count = 0;
+            foreach (var email in confirmedUsers)
+            {
+                if (!string.IsNullOrEmpty(email))
+                {
+                    // Thêm tiêu đề sự kiện vào subject để rõ ràng
+                    string finalSubject = $"[Thông báo: {@event.Name}] {subject}";
+                    string finalBody = $@"
+                <h3>Xin chào,</h3>
+                <p>Ban tổ chức sự kiện <strong>{@event.Name}</strong> có thông báo mới:</p>
+                <div style='background-color: #f8f9fa; padding: 15px; border-left: 5px solid #0d6efd;'>
+                    {message.Replace("\n", "<br>")}
+                </div>
+                <hr/>
+                <p>Vui lòng cập nhật thông tin và tham gia đúng giờ.</p>
+                <p>Trân trọng,<br>Ban tổ chức EMS.</p>";
+
+                    // Chạy bất đồng bộ không chờ (fire and forget) để web không bị đơ
+                    _ = _emailService.SendEmailAsync(email, finalSubject, finalBody);
+                    count++;
+                }
+            }
+
+            TempData["Success"] = $"Đã gửi thông báo thành công cho {count} người tham gia!";
+            return RedirectToAction("Details", new { id = eventId });
+        }
+
+        private bool EventExists(int id)
+        {
+            return _context.Events.Any(e => e.Id == id);
+        }
+    }
+}

@@ -1,0 +1,49 @@
+﻿@model EventManagementSystem.Models.Event
+
+@{
+    ViewData["Title"] = "Xóa sự kiện";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card border-danger shadow">
+                <div class="card-header bg-danger text-white text-center">
+                    <h3 class="mb-0"><i class="bi bi-exclamation-triangle-fill"></i> Xác nhận xóa</h3>
+                </div>
+                <div class="card-body text-center">
+                    <h5 class="card-title text-danger mb-4">Bạn có chắc chắn muốn xóa sự kiện này?</h5>
+                    <p class="text-muted">Hành động này không thể hoàn tác và sẽ xóa toàn bộ dữ liệu đăng ký, phân công thiết bị liên quan.</p>
+
+                    <div class="alert alert-light border text-start d-inline-block w-100">
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Tên sự kiện:</dt>
+                            <dd class="col-sm-8 fw-bold">@Model.Name</dd>
+
+                            <dt class="col-sm-4">Thời gian:</dt>
+                            <dd class="col-sm-8">@Model.StartDate.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                            <dt class="col-sm-4">Địa điểm:</dt>
+                            <dd class="col-sm-8">@(Model.Room?.Name ?? "Chưa xác định")</dd>
+
+                            <dt class="col-sm-4">Người tạo:</dt>
+                            <dd class="col-sm-8">@(Model.Creator?.FullName ?? "Admin")</dd>
+                        </dl>
+                    </div>
+
+                    <form asp-action="Delete" class="mt-4">
+                        <input type="hidden" asp-for="Id" />
+                        <div class="d-flex justify-content-center gap-3">
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Hủy bỏ
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash-fill"></i> Xác nhận Xóa
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

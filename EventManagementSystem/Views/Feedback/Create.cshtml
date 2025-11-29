@@ -1,0 +1,96 @@
+﻿@model EventManagementSystem.Models.Feedback
+
+@{
+    ViewData["Title"] = "Đánh giá sự kiện";
+}
+
+<style>
+    /* CSS để tạo hiệu ứng chọn sao */
+    .rate {
+        float: left;
+        height: 46px;
+        padding: 0 10px;
+    }
+
+        .rate:not(:checked) > input {
+            position: absolute;
+            top: -9999px;
+        }
+
+        .rate:not(:checked) > label {
+            float: right;
+            width: 1em;
+            overflow: hidden;
+            white-space: nowrap;
+            cursor: pointer;
+            font-size: 30px;
+            color: #ccc;
+        }
+
+            .rate:not(:checked) > label:before {
+                content: '★ ';
+            }
+
+        .rate > input:checked ~ label {
+            color: #ffc700;
+        }
+
+        .rate:not(:checked) > label:hover,
+        .rate:not(:checked) > label:hover ~ label {
+            color: #deb217;
+        }
+
+        .rate > input:checked + label:hover,
+        .rate > input:checked + label:hover ~ label,
+        .rate > input:checked ~ label:hover,
+        .rate > input:checked ~ label:hover ~ label,
+        .rate > label:hover ~ input:checked ~ label {
+            color: #c59b08;
+        }
+</style>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Đánh giá: @ViewBag.EventName</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create">
+                        <input type="hidden" asp-for="EventId" />
+
+                        <!-- Chọn sao -->
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Mức độ hài lòng:</label>
+                            <div class="rate">
+                                <input type="radio" id="star5" asp-for="Rating" value="5" />
+                                <label for="star5" title="text">5 stars</label>
+                                <input type="radio" id="star4" asp-for="Rating" value="4" />
+                                <label for="star4" title="text">4 stars</label>
+                                <input type="radio" id="star3" asp-for="Rating" value="3" />
+                                <label for="star3" title="text">3 stars</label>
+                                <input type="radio" id="star2" asp-for="Rating" value="2" />
+                                <label for="star2" title="text">2 stars</label>
+                                <input type="radio" id="star1" asp-for="Rating" value="1" />
+                                <label for="star1" title="text">1 star</label>
+                            </div>
+                            <span asp-validation-for="Rating" class="text-danger d-block mt-5"></span>
+                        </div>
+
+                        <!-- Nhập Comment -->
+                        <div class="form-group mb-3">
+                            <label class="fw-bold">Ý kiến của bạn:</label>
+                            <textarea asp-for="Comment" class="form-control" rows="4" placeholder="Sự kiện tổ chức rất tốt..."></textarea>
+                            <span asp-validation-for="Comment" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg">Gửi đánh giá</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

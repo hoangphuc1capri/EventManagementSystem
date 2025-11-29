@@ -1,0 +1,115 @@
+﻿@{
+    ViewData["Title"] = "Quét QR Check-in";
+}
+
+<div class="container text-center mt-3">
+    <h2 class="mb-3">📷 Quét vé tham dự</h2>
+
+    <!-- Khu vực hiển thị Camera -->
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div id="reader" style="width: 100%; border-radius: 10px; overflow: hidden;"></div>
+        </div>
+    </div>
+
+    <!-- Khu vực hiển thị kết quả -->
+    <div id="result-area" class="mt-4 d-none">
+        <div class="alert" id="alert-box" role="alert">
+            <h4 class="alert-heading" id="status-title"></h4>
+            <p id="status-message"></p>
+            <hr>
+            <p class="mb-0 small" id="detail-info"></p>
+        </div>
+    </div>
+
+    <!-- Nút reset để quét tiếp -->
+    <button id="btn-scan-again" class="btn btn-primary mt-3 d-none" onclick="resetScanner()">Quét người tiếp theo</button>
+</div>
+
+<!-- Âm thanh bip khi quét thành công -->
+<audio id="audio-success" src="https://actions.google.com/sounds/v1/science_fiction/scifi_laser.ogg"></audio>
+<audio id="audio-fail" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+
+@section Scripts {
+    <!-- Thư viện HTML5-QRCode -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <script>
+        var html5QrcodeScanner;
+
+        function onScanSuccess(decodedText, decodedResult) {
+            // Khi camera đọc được mã, nó sẽ dừng quét tạm thời
+            html5QrcodeScanner.clear();
+
+            // Gửi mã về Server kiểm tra
+            verifyTicket(decodedText);
+        }
+
+        function onScanFailure(error) {
+            // Không làm gì cả nếu đang quét chưa ra mã (để tránh spam log)
+        }
+
+        // Khởi tạo Camera
+        function startScanner() {
+            html5QrcodeScanner = new Html5QrcodeScanner(
+                "reader",
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                /* verbose= */ false
+            );
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+
+            // Ẩn kết quả cũ
+            document.getElementById('result-area').classList.add('d-none');
+            document.getElementById('btn-scan-again').classList.add('d-none');
+        }
+
+        // Gọi API check vé
+        function verifyTicket(code) {
+            $.ajax({
+                url: '/CheckIn/VerifyTicket',
+                type: 'POST',
+                data: { ticketCode: code },
+                success: function (res) {
+                    showResult(res);
+                },
+                error: function (err) {
+                    alert("Lỗi kết nối server!");
+                    resetScanner();
+                }
+            });
+        }
+
+        // Hiển thị kết quả ra màn hình
+        function showResult(res) {
+            var alertBox = document.getElementById('alert-box');
+            var resultArea = document.getElementById('result-area');
+            var btnReset = document.getElementById('btn-scan-again');
+
+            resultArea.classList.remove('d-none');
+            btnReset.classList.remove('d-none');
+
+            if (res.success) {
+                // Thành công: Xanh lá, phát tiếng laser
+                alertBox.className = 'alert alert-success';
+                document.getElementById('status-title').innerText = "✅ HỢP LỆ";
+                document.getElementById('status-message').innerText = res.message;
+                document.getElementById('detail-info').innerHTML = `Khách: <strong>${res.userName}</strong><br>Sự kiện: ${res.eventName}`;
+                document.getElementById('audio-success').play();
+            } else {
+                // Thất bại: Đỏ, phát tiếng bíp
+                alertBox.className = 'alert alert-danger';
+                document.getElementById('status-title').innerText = "❌ KHÔNG HỢP LỆ";
+                document.getElementById('status-message').innerText = res.message;
+                document.getElementById('detail-info').innerText = "Vui lòng kiểm tra lại vé.";
+                document.getElementById('audio-fail').play();
+            }
+        }
+
+        function resetScanner() {
+            startScanner();
+        }
+
+        // Chạy ngay khi load trang
+        startScanner();
+    </script>
+}

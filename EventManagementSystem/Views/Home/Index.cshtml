@@ -1,0 +1,48 @@
+﻿@model IEnumerable<EventManagementSystem.Models.Event>
+
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<div class="text-center mb-5">
+    <h1 class="display-4 fw-bold">Sự Kiện Sắp Diễn Ra</h1>
+    <p class="lead">Khám phá và tham gia các sự kiện hấp dẫn ngay hôm nay!</p>
+</div>
+
+<div class="row">
+    @if (!Model.Any())
+    {
+        <div class="col-12 text-center text-muted">
+            <p>Hiện chưa có sự kiện nào sắp diễn ra.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var item in Model)
+        {
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <!-- Ảnh bìa -->
+                    <img src="@item.ImageUrl" class="card-img-top" alt="@item.Name" style="height: 200px; object-fit: cover;">
+                    
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">@item.Name</h5>
+                        <p class="card-text text-muted small">
+                            <i class="bi bi-geo-alt-fill"></i> @item.Room?.Name - @item.Room?.Location
+                        </p>
+                        <p class="card-text">
+                            <i class="bi bi-calendar-event"></i> @item.StartDate.ToString("dd/MM/yyyy HH:mm")
+                        </p>
+                        <p class="card-text text-truncate">@item.Description</p>
+                    </div>
+                    
+                    <div class="card-footer bg-white border-top-0 d-grid">
+                        <a asp-controller="Events" asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary">
+                            Xem chi tiết & Đăng ký
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>

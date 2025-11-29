@@ -1,0 +1,35 @@
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace EventManagementSystem.Models
+{
+    public class Event
+    {
+        public int Id { get; set; }
+
+        [Required]
+        public string Name { get; set; } = null!; // Fix lỗi vàng
+
+        public string? Description { get; set; }
+        public string? ImageUrl { get; set; }
+
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+
+        public bool IsActive { get; set; } = true;
+
+        public int RoomId { get; set; }
+        [ForeignKey("RoomId")]
+        public Room? Room { get; set; } // Thêm ? để tránh lỗi khi chưa load data
+
+        public string? CreatorId { get; set; }
+        [ForeignKey("CreatorId")]
+        public AppUser? Creator { get; set; } // Thêm ?
+
+        public ICollection<Registration> Registrations { get; set; } = new List<Registration>();
+        public ICollection<EventEquipment> EventEquipments { get; set; } = new List<EventEquipment>();
+        // Trong class Event
+        public ICollection<Feedback> Feedbacks { get; set; } = new List<Feedback>();
+        public ICollection<StaffAssignment> StaffAssignments { get; set; } = new List<StaffAssignment>();
+    }
+}

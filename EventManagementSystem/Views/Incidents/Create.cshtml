@@ -1,0 +1,52 @@
+﻿@model EventManagementSystem.Models.Incident
+
+@{
+    ViewData["Title"] = "Báo cáo sự cố";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger shadow">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">🚨 Ghi nhận sự cố mới</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Sự kiện xảy ra</label>
+                            <select asp-for="EventId" class="form-select" asp-items="ViewBag.EventId"></select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Tiêu đề sự cố</label>
+                            <input asp-for="Title" class="form-control" placeholder="Ví dụ: Hỏng máy chiếu, Khách bị thương..." />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Mức độ nghiêm trọng</label>
+                            <select asp-for="Severity" class="form-select">
+                                <option value="Low">Thấp (Low)</option>
+                                <option value="Medium">Trung bình (Medium)</option>
+                                <option value="High">Cao (High)</option>
+                                <option value="Critical">Nguy cấp (Critical)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Mô tả chi tiết</label>
+                            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-danger btn-lg">Gửi báo cáo</button>
+                            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

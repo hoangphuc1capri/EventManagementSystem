@@ -1,0 +1,85 @@
+﻿@model IEnumerable<EventManagementSystem.Models.Incident>
+
+@{
+    ViewData["Title"] = "Quản lý Sự cố";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> Báo Cáo Sự Cố</h2>
+        <a asp-action="Create" class="btn btn-danger">
+            <i class="bi bi-plus-circle"></i> Báo cáo mới
+        </a>
+    </div>
+
+    <table class="table table-hover shadow-sm">
+        <thead class="table-light">
+            <tr>
+                <th>Thời gian</th>
+                <th>Sự kiện</th>
+                <th>Sự cố</th>
+                <th>Mức độ</th>
+                <th>Người báo</th>
+                <th>Trạng thái</th>
+                <th>Hành động</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.ReportedTime.ToString("dd/MM HH:mm")</td>
+                    <td>@item.Event?.Name</td>
+                    <td>
+                        <strong>@item.Title</strong><br>
+                        <small class="text-muted">@item.Description</small>
+                    </td>
+                    <td>
+                        @if (item.Severity == "High" || item.Severity == "Critical")
+                        {
+                            <span class="badge bg-danger">@item.Severity</span>
+                        }
+                        else if (item.Severity == "Medium")
+                        {
+
+                            <span class="badge bg-warning text-dark">@item.Severity</span>
+                        }
+                        else
+                        {
+
+                            <span class="badge bg-info">@item.Severity</span>
+                        }
+                    </td>
+                    <td>@item.ReportedByUser?.FullName</td>
+                    <td>
+                        @if (item.IsResolved)
+                        {
+                            <span class="badge bg-success">Đã xử lý</span>
+                            if (!string.IsNullOrEmpty(item.ResolutionNotes))
+                            {
+                                <br>
+                    
+                                <small class="text-success">(@item.ResolutionNotes)</small>
+                            }
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Chưa xử lý</span>
+                        }
+                    </td>
+                    <td>
+                        @if (!item.IsResolved && User.IsInRole("Admin"))
+                        {
+                            <!-- Form xử lý nhanh -->
+                            <form asp-action="Resolve" method="post" class="d-flex gap-1">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <input type="text" name="resolutionNotes" class="form-control form-control-sm" placeholder="Cách giải quyết..." required style="width: 150px;">
+                                <button type="submit" class="btn btn-sm btn-success">Lưu</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

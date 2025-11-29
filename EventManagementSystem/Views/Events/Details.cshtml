@@ -1,0 +1,397 @@
+﻿@model EventManagementSystem.Models.Event
+
+@{
+    ViewData["Title"] = "Chi tiết sự kiện: " + Model.Name;
+
+    // Tính toán điểm đánh giá trung bình
+    double avgRating = 0;
+    int totalReviews = 0;
+    if (Model.Feedbacks != null && Model.Feedbacks.Any())
+    {
+        avgRating = Model.Feedbacks.Average(f => f.Rating);
+        totalReviews = Model.Feedbacks.Count;
+    }
+
+    // Tính toán số lượng chỗ ngồi
+    int capacity = Model.Room?.Capacity ?? 0;
+    int registeredCount = Model.Registrations?.Count(r => r.Status == "Confirmed" || r.Status == "CheckedIn") ?? 0;
+    int pendingCount = Model.Registrations?.Count(r => r.Status == "Pending") ?? 0;
+}
+
+<div class="container py-4">
+    <!-- Breadcrumb điều hướng -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-action="Index">Danh sách sự kiện</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- ================= CỘT TRÁI: NỘI DUNG CHÍNH ================= -->
+        <div class="col-lg-8">
+            <!-- 1. Ảnh bìa & Tiêu đề -->
+            <div class="position-relative mb-4">
+                <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "https://placehold.co/800x400" : Model.ImageUrl)"
+                     class="img-fluid rounded shadow w-100"
+                     style="max-height: 400px; object-fit: cover;"
+                     alt="@Model.Name">
+
+                <!-- Badge trạng thái sự kiện -->
+                <div class="position-absolute top-0 end-0 m-3">
+                    @if (!Model.IsActive)
+                    {
+                        <span class="badge bg-danger fs-6 shadow">Đã hủy</span>
+                    }
+                    else if (Model.EndDate < DateTime.Now)
+                    {
+                        <span class="badge bg-secondary fs-6 shadow">Đã kết thúc</span>
+                    }
+                    else if (Model.StartDate <= DateTime.Now && Model.EndDate >= DateTime.Now)
+                    {
+                        <span class="badge bg-success fs-6 shadow session-blink">🔴 Đang diễn ra</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-primary fs-6 shadow">Sắp diễn ra</span>
+                    }
+                </div>
+            </div>
+
+            <h1 class="fw-bold text-primary mb-3">@Model.Name</h1>
+
+            <!-- 2. Mô tả sự kiện -->
+            <div class="card mb-4 shadow-sm border-0">
+                <div class="card-body">
+                    <h4 class="card-title fw-bold border-bottom pb-2 mb-3"><i class="bi bi-file-text"></i> Giới thiệu</h4>
+                    <p class="card-text" style="white-space: pre-line;">@(Model.Description ?? "Chưa có mô tả chi tiết.")</p>
+                </div>
+            </div>
+
+            <!-- 3. Thiết bị sử dụng (Chỉ hiện nếu có) -->
+            @if (Model.EventEquipments != null && Model.EventEquipments.Any())
+            {
+                <div class="card mb-4 shadow-sm border-0">
+                    <div class="card-header bg-light fw-bold"><i class="bi bi-speaker"></i> Thiết bị & Tài nguyên</div>
+                    <div class="card-body">
+                        <div class="row row-cols-1 row-cols-md-2 g-3">
+                            @foreach (var item in Model.EventEquipments)
+                            {
+                                <div class="col">
+                                    <div class="d-flex justify-content-between align-items-center border p-2 rounded">
+                                        <span>@item.Equipment?.Name</span>
+                                        <span class="badge bg-secondary rounded-pill">SL: @item.QuantityUsed</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- 4. Đánh giá & Phản hồi -->
+            <div class="card mb-4 shadow-sm border-0" id="feedback-section">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-star-fill text-warning"></i> Đánh giá từ người tham gia</h5>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-controller="Feedback" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil-square"></i> Viết đánh giá
+                        </a>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (totalReviews > 0)
+                    {
+                        <div class="d-flex align-items-center mb-4 p-3 bg-light rounded">
+                            <div class="text-center me-4">
+                                <h1 class="fw-bold mb-0 text-warning display-4">@avgRating.ToString("0.0")</h1>
+                                <small class="text-muted">trên 5</small>
+                            </div>
+                            <div>
+                                <div class="text-warning fs-5">
+                                    @for (int i = 0; i < 5; i++)
+                                    {
+                                        if (i < Math.Round(avgRating))
+                                        {
+                                            <i class="bi bi-star-fill"></i>
+                                        }
+                                        else
+                                        {
+
+                                            <i class="bi bi-star"></i>
+                                        }
+                                    }
+                                </div>
+                                <div class="text-muted">Dựa trên @totalReviews lượt đánh giá</div>
+                            </div>
+                        </div>
+
+                        <div class="list-group list-group-flush">
+                            @foreach (var fb in Model.Feedbacks!.OrderByDescending(f => f.SubmittedAt).Take(5))
+                            {
+                                <div class="list-group-item px-0">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <h6 class="mb-1 fw-bold">@(fb.User?.FullName ?? "Người dùng ẩn danh")</h6>
+                                        <small class="text-muted">@fb.SubmittedAt.ToString("dd/MM/yyyy")</small>
+                                    </div>
+                                    <div class="text-warning mb-1" style="font-size: 0.8rem;">
+                                        @for (int i = 0; i < fb.Rating; i++)
+                                        {
+                                            <span>★</span>
+                                        }
+                                    </div>
+                                    <p class="mb-1 text-secondary">@fb.Comment</p>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-chat-square-dots fs-1"></i>
+                            <p class="mt-2">Chưa có đánh giá nào. Hãy là người đầu tiên!</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= CỘT PHẢI: SIDEBAR THÔNG TIN ================= -->
+        <div class="col-lg-4">
+            <!-- Card thông tin chi tiết -->
+            <div class="card shadow border-0 mb-4">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-uppercase mb-3">Thông tin chi tiết</h5>
+
+                    <ul class="list-unstyled mb-4">
+                        <li class="mb-3 d-flex">
+                            <i class="bi bi-calendar-check text-primary fs-5 me-3"></i>
+                            <div>
+                                <strong>Bắt đầu:</strong><br>
+                                @Model.StartDate.ToString("dd/MM/yyyy") lúc @Model.StartDate.ToString("HH:mm")
+                            </div>
+                        </li>
+                        <li class="mb-3 d-flex">
+                            <i class="bi bi-calendar-x text-danger fs-5 me-3"></i>
+                            <div>
+                                <strong>Kết thúc:</strong><br>
+                                @Model.EndDate.ToString("dd/MM/yyyy") lúc @Model.EndDate.ToString("HH:mm")
+                            </div>
+                        </li>
+                        <li class="mb-3 d-flex">
+                            <i class="bi bi-geo-alt-fill text-success fs-5 me-3"></i>
+                            <div>
+                                <strong>Địa điểm:</strong><br>
+                                @(Model.Room?.Name ?? "Chưa xác định")
+                                <br><small class="text-muted">(@(Model.Room?.Location))</small>
+                            </div>
+                        </li>
+                        <li class="mb-3 d-flex">
+                            <i class="bi bi-people-fill text-info fs-5 me-3"></i>
+                            <div>
+                                <strong>Số lượng:</strong><br>
+                                Đã đăng ký: <b>@registeredCount</b> / @capacity chỗ
+                                @if (registeredCount >= capacity)
+                                {
+                                    <span class="badge bg-danger ms-1">Full</span>
+                                }
+                            </div>
+                        </li>
+                    </ul>
+
+                    <!-- Danh sách Staff phụ trách (Giai đoạn 13) -->
+                    @if (Model.StaffAssignments != null && Model.StaffAssignments.Any())
+                    {
+                        <hr class="my-3">
+                        <h6 class="fw-bold"><i class="bi bi-person-badge"></i> Staff phụ trách:</h6>
+                        <ul class="list-unstyled small mb-0">
+                            @foreach (var sa in Model.StaffAssignments)
+                            {
+                                <li class="mb-1"><i class="bi bi-check2"></i> @(sa.Staff?.FullName ?? "N/A")</li>
+                            }
+                        </ul>
+                        <hr class="my-3">
+                    }
+
+                    <!-- NÚT ĐĂNG KÝ (Logic xử lý trạng thái) -->
+                    @if (Model.IsActive && Model.EndDate > DateTime.Now)
+                    {
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <form asp-action="ConfirmRegister" method="post">
+                                <input type="hidden" name="eventId" value="@Model.Id" />
+
+                                @if (registeredCount >= capacity)
+                                {
+                                    <button type="submit" class="btn btn-warning w-100 py-2 fw-bold text-dark" onclick="return confirm('Sự kiện đã hết chỗ. Bạn sẽ được đưa vào Hàng chờ (Waiting List). Đồng ý?');">
+                                        <i class="bi bi-hourglass-split"></i> ĐĂNG KÝ VÀO WAITING LIST
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="btn btn-success w-100 py-2 fw-bold shadow-sm" onclick="return confirm('Xác nhận đăng ký tham gia sự kiện này?');">
+                                        <i class="bi bi-ticket-perforated-fill"></i> ĐĂNG KÝ THAM GIA
+                                    </button>
+                                }
+                            </form>
+                        }
+                        else
+                        {
+                            <a href="/Identity/Account/Login?ReturnUrl=@Context.Request.Path" class="btn btn-primary w-100 py-2 shadow-sm">
+                                <i class="bi bi-box-arrow-in-right"></i> Đăng nhập để Đăng ký
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <button class="btn btn-secondary w-100 py-2" disabled>Sự kiện đã kết thúc hoặc bị hủy</button>
+                    }
+                </div>
+            </div>
+
+            <!-- ADMIN CONTROL PANEL (Chỉ Admin thấy) -->
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="card border-danger shadow-sm">
+                    <div class="card-header bg-danger text-white fw-bold">
+                        <i class="bi bi-shield-lock-fill"></i> Admin Control Panel
+                    </div>
+                    <div class="card-body p-2">
+                        <div class="d-grid gap-2">
+                            <!-- Nhóm chỉnh sửa -->
+                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-dark text-start">
+                                <i class="bi bi-pencil"></i> Sửa thông tin
+                            </a>
+
+                            <!-- Nhóm phân công -->
+                            <div class="btn-group">
+                                <a asp-action="AssignEquipment" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-tools"></i> Thiết bị
+                                </a>
+                                <a asp-action="AssignStaff" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-people"></i> Nhân sự
+                                </a>
+                            </div>
+
+                            <!-- Nhóm báo cáo -->
+                            <a asp-action="SendAnnouncement" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-info text-dark text-start">
+                                <i class="bi bi-megaphone"></i> Gửi thông báo (Email)
+                            </a>
+                            <a asp-action="ExportParticipants" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-success text-start">
+                                <i class="bi bi-file-earmark-excel"></i> Xuất Excel DS
+                            </a>
+
+                            <div class="border-top my-1"></div>
+                            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-danger text-start">
+                                <i class="bi bi-trash"></i> Xóa sự kiện
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ================= BẢNG QUẢN LÝ NGƯỜI THAM GIA (Chỉ Admin thấy) ================= -->
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card shadow border-primary">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-people-fill"></i> Quản lý Người tham gia</h5>
+                        <div>
+                            <span class="badge bg-light text-dark me-2">Đã duyệt: @registeredCount</span>
+                            <span class="badge bg-warning text-dark">Chờ duyệt: @pendingCount</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        @if (Model.Registrations != null && Model.Registrations.Any())
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover mb-0 align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Họ và Tên</th>
+                                            <th>Email</th>
+                                            <th>Ngày Đăng Ký</th>
+                                            <th>Trạng thái</th>
+                                            <th>Mã Vé</th>
+                                            <th class="text-end">Hành động</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @{
+                                            int index = 1;
+                                        }
+                                        @foreach (var reg in Model.Registrations.OrderBy(r => r.RegisterDate))
+                                        {
+                                            <tr>
+                                                <td>@(index++)</td>
+                                                <td class="fw-bold">@(reg.User?.FullName ?? "User N/A")</td>
+                                                <td>@(reg.User?.Email ?? "N/A")</td>
+                                                <td>@reg.RegisterDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                                <td>
+                                                    @if (reg.Status == "Confirmed")
+                                                    {
+                                                        <span class="badge bg-success">Đã duyệt</span>
+                                                    }
+                                                    else if (reg.Status == "CheckedIn")
+                                                    {
+
+                                                        <span class="badge bg-primary">Đã Check-in</span>
+                                                    }
+                                                    else if (reg.Status == "Pending")
+                                                    {
+
+                                                        <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                                    }
+                                                    else if (reg.Status == "WaitingList")
+                                                    {
+
+                                                        <span class="badge bg-secondary">Hàng chờ</span>
+                                                    }
+                                                    else if (reg.Status == "Cancelled")
+                                                    {
+
+                                                        <span class="badge bg-danger">Đã hủy</span>
+                                                    }
+                                                    else
+                                                    {
+
+                                                        <span class="badge bg-light text-dark border">@reg.Status</span>
+                                                    }
+                                                </td>
+                                                <td><code class="text-primary">@reg.TicketCode</code></td>
+                                                <td class="text-end">
+                                                    @if (reg.Status == "Pending" || reg.Status == "WaitingList")
+                                                    {
+                                                        <a asp-action="ApproveUser" asp-route-registrationId="@reg.Id" class="btn btn-sm btn-success" title="Duyệt và gửi vé">
+                                                            <i class="bi bi-check-lg"></i> Duyệt
+                                                        </a>
+                                                    }
+                                                    @if (reg.Status != "Cancelled" && reg.Status != "CheckedIn")
+                                                    {
+                                                        <a asp-action="CancelUser" asp-route-registrationId="@reg.Id" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc muốn hủy vé của người này?');" title="Hủy vé">
+                                                            <i class="bi bi-x-lg"></i> Hủy
+                                                        </a>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="p-4 text-center text-muted">Chưa có ai đăng ký tham gia sự kiện này.</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

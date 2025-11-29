@@ -1,0 +1,76 @@
+﻿@{
+    ViewData["Title"] = "Lịch sự kiện";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="text-primary fw-bold"><i class="bi bi-calendar-week"></i> Lịch Sự Kiện</h2>
+        <a asp-controller="Events" asp-action="Index" class="btn btn-outline-primary">Xem dạng danh sách</a>
+    </div>
+
+    <div class="card shadow border-0">
+        <div class="card-body p-4">
+            <!-- Nơi hiển thị lịch -->
+            <div id='calendar'></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Thư viện FullCalendar (CDN) -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var calendarEl = document.getElementById('calendar');
+
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth', // Hiển thị dạng tháng
+                locale: 'vi', // Tiếng Việt
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,listMonth'
+                },
+                buttonText: {
+                    today: 'Hôm nay',
+                    month: 'Tháng',
+                    week: 'Tuần',
+                    list: 'Danh sách'
+                },
+                events: '/Home/GetCalendarEvents', // Gọi API chúng ta vừa viết
+                eventClick: function(info) {
+                    // Khi bấm vào sự kiện, mở link ở tab mới hoặc chuyển trang
+                    if (info.event.url) {
+                        window.location.href = info.event.url;
+                        info.jsEvent.preventDefault(); // Chặn hành động mặc định
+                    }
+                },
+                eventTimeFormat: { // Hiển thị giờ
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    meridiem: false
+                }
+            });
+
+            calendar.render();
+        });
+    </script>
+
+    <style>
+        /* Tùy chỉnh chiều cao lịch */
+        #calendar {
+            max-width: 1100px;
+            margin: 0 auto;
+            min-height: 700px;
+        }
+        /* Làm đẹp tiêu đề sự kiện */
+        .fc-event-title {
+            font-weight: bold;
+        }
+
+        .fc-toolbar-title {
+            text-transform: capitalize;
+        }
+    </style>
+}
