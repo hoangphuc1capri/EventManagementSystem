@@ -249,3 +249,49 @@ footer {
     opacity: 0.2;
     transform: rotate(15deg);
 }
+/* --- NÂNG CẤP GIAO DIỆN TRANG DETAILS --- */
+
+/* 1. Làm đẹp các thẻ KPI Card */
+.kpi-card {
+    background-color: #f8f9fc; /* Nền xám xanh cực nhạt */
+    border: 1px solid #e3e6f0;
+    border-radius: 0.75rem;
+    transition: all 0.3s;
+}
+
+    .kpi-card:hover {
+        border-color: var(--primary);
+        box-shadow: 0 0.5rem 1rem rgba(0,0,0,.1);
+    }
+
+/* === NÂNG CẤP GIAO DIỆN TAB (PHIÊN BẢN SỬA LỖI) === */
+
+/* Bọc bên ngoài thanh Tab */
+.card-header .nav-tabs-bordered {
+    border-bottom: 1px solid #dee2e6; /* Đường kẻ ngang mờ cho cả thanh */
+}
+
+/* Các nút Tab (Cả active và inactive) */
+.nav-tabs-bordered .nav-link {
+    margin-bottom: -1px; /* Quan trọng: để border của nút active đè lên border chung */
+    border: none; /* Bỏ hết viền mặc định */
+    color: #6c757d; /* Màu xám cho các tab không được chọn */
+    background: none;
+    padding: 1rem 1.25rem;
+    font-weight: 600;
+    transition: color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+}
+
+    /* Khi di chuột vào Tab */
+    .nav-tabs-bordered .nav-link:hover,
+    .nav-tabs-bordered .nav-link:focus {
+        color: #4f46e5; /* Đổi sang màu Indigo */
+        border-bottom: 3px solid #a5b4fc; /* Hiện đường kẻ nhạt */
+    }
+
+    /* Tab đang được chọn (active) - Quan trọng nhất */
+    .nav-tabs-bordered .nav-link.active {
+        color: #4f46e5 !important; /* Dùng !important để ghi đè mọi style khác */
+        background-color: transparent !important;
+        border-bottom: 3px solid #4f46e5 !important; /* Đường kẻ xanh đậm và rõ ràng */
+    }

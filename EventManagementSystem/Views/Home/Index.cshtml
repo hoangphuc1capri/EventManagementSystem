@@ -32,7 +32,7 @@
                     <a asp-controller="Events" asp-action="Index" class="btn btn-light text-primary fw-bold px-5 py-3 rounded-pill shadow-lg hover-scale">
                         <i class="bi bi-search me-1"></i> Tìm Sự Kiện
                     </a>
-                    @if (!User.Identity.IsAuthenticated)
+                    @if (User.Identity is { IsAuthenticated: true })
                     {
                         <a href="/Identity/Account/Register" class="btn btn-accent fw-bold px-5 py-3 rounded-pill hover-scale">
                             Đăng Ký Ngay

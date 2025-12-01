@@ -1,21 +1,25 @@
 ﻿using EventManagementSystem.Data;
+using EventManagementSystem.Hubs;
 using EventManagementSystem.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace EventManagementSystem.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Staff,EventManager,Admin")] // Admin có thể xem báo cáo sự cố
     public class IncidentsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IHubContext<EventHub> _hubContext;
 
-        public IncidentsController(ApplicationDbContext context)
+        public IncidentsController(ApplicationDbContext context, IHubContext<EventHub> hubContext)
         {
             _context = context;
+            _hubContext = hubContext;
         }
 
         // GET: Danh sách sự cố (Admin xem hết, Staff xem cái mình báo)
@@ -57,6 +61,7 @@ namespace EventManagementSystem.Controllers
             {
                 _context.Add(incident);
                 await _context.SaveChangesAsync();
+                await _hubContext.Clients.All.SendAsync("NewIncidentReported", incident);
                 TempData["Success"] = "Đã báo cáo sự cố thành công!";
                 return RedirectToAction(nameof(Index));
             }

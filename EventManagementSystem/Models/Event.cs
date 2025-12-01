@@ -26,10 +26,20 @@ namespace EventManagementSystem.Models
         [ForeignKey("CreatorId")]
         public AppUser? Creator { get; set; } // Thêm ?
 
+        [Column(TypeName = "decimal(18, 2)")]
+        public decimal EstimatedBudget { get; set; } // Ngân sách dự kiến tổng
+
+        // --- Các Collection mới ---
+        public ICollection<TaskItem> Tasks { get; set; } = new List<TaskItem>();
+        public ICollection<Budget> Budgets { get; set; } = new List<Budget>();
+
         public ICollection<Registration> Registrations { get; set; } = new List<Registration>();
         public ICollection<EventEquipment> EventEquipments { get; set; } = new List<EventEquipment>();
         // Trong class Event
         public ICollection<Feedback> Feedbacks { get; set; } = new List<Feedback>();
         public ICollection<StaffAssignment> StaffAssignments { get; set; } = new List<StaffAssignment>();
+        public ICollection<Incident> Incidents { get; set; } = new List<Incident>();
+        public ICollection<EventFile> EventFiles { get; set; } = new List<EventFile>();
+
     }
 }

@@ -11,8 +11,7 @@ using System.Threading.Tasks;
 
 namespace EventManagementSystem.Controllers
 {
-    [Authorize(Roles = "Admin")] // Sửa dòng này
-
+    [Authorize(Roles = "Admin")]
     public class RoomsController : Controller
     {
         private readonly ApplicationDbContext _context;

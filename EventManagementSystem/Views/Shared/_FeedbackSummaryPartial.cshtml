@@ -1,0 +1,81 @@
+﻿@model IEnumerable<EventManagementSystem.Models.Feedback>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="text-center py-4 text-muted">
+        <i class="bi bi-chat-square-dots fs-1"></i>
+        <p class="mt-2">Chưa có đánh giá nào cho sự kiện này.</p>
+    </div>
+}
+else
+{
+    <!-- Khai báo biến ngay trong khối code đầu tiên để có thể dùng ở mọi nơi -->
+        double overall = Model.Average(f => f.OverallRating);
+        double content = Model.Average(f => f.ContentRating);
+        double time = Model.Average(f => f.TimeRating);
+        double org = Model.Average(f => f.OrganizationRating);
+    
+    
+    <!-- Hàng thẻ thống kê điểm trung bình -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-light text-center h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <div class="display-6 fw-bold text-primary">@overall.ToString("0.0")</div>
+                    <div class="small text-muted text-uppercase fw-bold">Hài lòng</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-light text-center h-100 shadow-sm border-0">
+                 <div class="card-body">
+                    <div class="display-6 fw-bold text-success">@content.ToString("0.0")</div>
+                    <div class="small text-muted text-uppercase fw-bold">Nội dung</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+             <div class="card bg-light text-center h-100 shadow-sm border-0">
+                 <div class="card-body">
+                    <div class="display-6 fw-bold text-warning">@time.ToString("0.0")</div>
+                    <div class="small text-muted text-uppercase fw-bold">Thời gian</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+             <div class="card bg-light text-center h-100 shadow-sm border-0">
+                 <div class="card-body">
+                    <div class="display-6 fw-bold text-info">@org.ToString("0.0")</div>
+                    <div class="small text-muted text-uppercase fw-bold">Tổ chức</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-4">
+
+    <!-- Danh sách các bình luận gần đây -->
+    <h5 class="mb-3 fw-bold">Các bình luận gần đây:</h5>
+    <div class="vstack gap-3">
+        @foreach (var fb in Model.OrderByDescending(f => f.SubmittedAt).Take(5))
+        {
+            <div class="d-flex gap-3 border-bottom pb-3">
+                <!-- Avatar chữ cái -->
+                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center fw-bold text-primary" style="width: 45px; height: 45px; flex-shrink: 0;">
+                    @(fb.User?.FullName?.Substring(0, 1) ?? "U")
+                </div>
+                <!-- Nội dung comment -->
+                <div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="fw-bold mb-0">@(fb.User?.FullName ?? "Người dùng ẩn danh")</h6>
+                        <small class="text-muted">@fb.SubmittedAt.ToString("dd/MM/yyyy")</small>
+                    </div>
+                    <div class="mb-1">
+                        <span class="badge bg-warning text-dark">@fb.AverageScore.ToString("0.0") ★</span>
+                    </div>
+                    <p class="mb-0 text-secondary">@(fb.Comment ?? "Không có bình luận.")</p>
+                </div>
+            </div>
+        }
+    </div>
+}

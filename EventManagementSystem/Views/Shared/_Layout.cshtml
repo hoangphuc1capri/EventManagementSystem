@@ -25,19 +25,83 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1 ms-3">
-                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Events" asp-action="Index">Sự kiện</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Calendar">Lịch trình</a></li>
+                    <ul class="navbar-nav flex-grow-1">
 
-                        <!-- Menu Admin/Staff giữ nguyên logic cũ của bạn -->
+                        <!-- 1. MENU CÔNG KHAI (AI CŨNG THẤY) -->
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house-door-fill"></i> Trang chủ
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-light" asp-area="" asp-controller="Home" asp-action="Calendar">
+                                <i class="bi bi-calendar3"></i> Lịch Sự kiện
+                            </a>
+                        </li>
+
+                        <!-- 2. MENU CỦA USER ĐÃ ĐĂNG NHẬP -->
+                        @if (User.Identity is { IsAuthenticated: true })
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-info fw-bold" asp-controller="Tickets" asp-action="Index">
+                                    <i class="bi bi-ticket-perforated"></i> Vé của tôi
+                                </a>
+                            </li>
+                        }
+
+                        <!-- 3. MENU CỦA EVENT MANAGER -->
+                        @if (User.IsInRole("EventManager"))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-success fw-bold" href="#" id="managerDropdown" role="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-briefcase-fill"></i> Quản lý Sự kiện
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="managerDropdown">
+                                    <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Events" asp-action="Index">Tất cả Sự kiện</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Events" asp-action="Create">Tạo Sự kiện mới</a></li>
+                                </ul>
+                            </li>
+                        }
+
+                        <!-- 4. MENU CỦA STAFF -->
+                        @if (User.IsInRole("Staff"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-warning fw-bold" asp-controller="Tasks" asp-action="MyTasks">
+                                    <i class="bi bi-list-task"></i> Nhiệm vụ của tôi
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-warning fw-bold" asp-controller="CheckIn" asp-action="Index">
+                                    <i class="bi bi-qr-code-scan"></i> Check-in
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                            <a class="nav-link text-warning" asp-controller="Attendance" asp-action="Index">
+                                <i class="bi bi-clock-history"></i> Chấm công
+                            </a>
+                             </li>
+                        }
+
+                        <!-- 5. MENU CỦA ADMIN -->
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-warning" href="#" data-bs-toggle="dropdown">Quản trị</a>
-                                <ul class="dropdown-menu shadow border-0">
-                                    <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Events" asp-action="Create">Tạo sự kiện</a></li>
+                                <a class="nav-link dropdown-toggle text-danger fw-bold" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-shield-lock-fill"></i> Quản trị Hệ thống
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                                    <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard Tổng</a></li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="UserManagement" asp-action="Index">
+                                            <i class="bi bi-people-fill"></i> Quản lý Tài khoản
+                                        </a>
+                                    </li>
+                                    @* <li><hr class="dropdown-divider"></li> *@
+                                    <li><a class="dropdown-item" asp-controller="Rooms" asp-action="Index">Quản lý Phòng</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Equipments" asp-action="Index">Quản lý Thiết bị</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Incidents" asp-action="Index">Xem Sự cố</a></li>
                                 </ul>
                             </li>
                         }
@@ -109,7 +173,9 @@
                 <div class="bot-msg msg">Xin chào! Tôi có thể giúp gì cho bạn?</div>
             </div>
             <div class="chat-footer p-2 border-top d-flex">
-                <input type="text" id="user-input" class="form-control me-2" placeholder="Hỏi gì đó..." onkeypress="handleEnter(event)">
+                <input type="text" id="user-input" class="form-control me-2" placeholder="Hỏi gì đó..." onkeypress="function handleEnter(e) {
+    if(e.key === 'Enter') sendMessage();
+}">
                 <button onclick="sendMessage()" class="btn btn-primary-custom"><i class="bi bi-send"></i></button>
             </div>
         </div>

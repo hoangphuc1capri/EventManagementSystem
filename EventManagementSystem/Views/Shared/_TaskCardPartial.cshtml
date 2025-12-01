@@ -1,0 +1,75 @@
+﻿@model EventManagementSystem.Models.TaskItem
+
+<div class="card shadow-sm border-start border-4 @(Model.Status == "Pending" ? "border-secondary" : (Model.Status == "InProgress" ? "border-primary" : "border-success"))">
+    <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-start">
+            <p class="fw-bold mb-1">
+                @Model.Title
+                <!-- Icon báo đã có report -->
+                @if (!string.IsNullOrEmpty(Model.ReportContent))
+                {
+                    <a href="#" data-bs-toggle="modal" data-bs-target="#taskDetailModal-@Model.Id">
+                        <i class="bi bi-file-earmark-check-fill text-success" title="Đã có báo cáo, bấm để xem"></i>
+                    </a>
+                }
+            </p>
+            <div class="dropdown">
+                <button class="btn btn-sm py-0 px-2" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-three-dots-vertical"></i>
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#taskDetailModal-@Model.Id">Xem chi tiết & Đánh giá</a></li>
+                    <form asp-controller="Tasks" asp-action="UpdateStatus" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                    <li><hr class="dropdown-divider"></li>
+                    <li><button type="submit" name="newStatus" value="Pending" class="dropdown-item">Chuyển sang Pending</button></li>
+                    <li><button type="submit" name="newStatus" value="InProgress" class="dropdown-item">Chuyển sang In Progress</button></li>
+                    </form>
+                </ul>
+            </div>
+        </div>
+        <div class="small text-muted d-flex justify-content-between">
+            <span><i class="bi bi-person"></i> @(Model.Assignee?.FullName ?? "N/A")</span>
+            <!-- Hiển thị điểm đánh giá của Manager -->
+            @if (Model.PerformanceRating.HasValue)
+            {
+                <span class="fw-bold text-warning">@Model.PerformanceRating / 5 ★</span>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- MODAL XEM CHI TIẾT & ĐÁNH GIÁ -->
+<div class="modal fade" id="taskDetailModal-@Model.Id" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết: @Model.Title</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Báo cáo của nhân viên:</h6>
+                <p class="bg-light p-2 rounded">@(Model.ReportContent ?? "Chưa có báo cáo.")</p>
+                <hr>
+
+                @if (User.IsInRole("EventManager"))
+                {
+                    <h6>Đánh giá của Quản lý:</h6>
+                    <form asp-controller="Tasks" asp-action="RateTask" method="post">
+                        <input type="hidden" name="taskId" value="@Model.Id" />
+                        <div class="mb-2">
+                            <label class="form-label">Chấm điểm hiệu suất (1-5):</label>
+                            <input type="number" name="rating" class="form-control" value="@Model.PerformanceRating" min="1" max="5">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Nhận xét:</label>
+                            <textarea name="comment" class="form-control">@Model.ManagerComment</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-2 float-end">Lưu đánh giá</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

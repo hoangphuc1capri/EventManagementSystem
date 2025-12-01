@@ -1,0 +1,54 @@
+﻿@model IEnumerable<UserViewModel>
+@{
+    ViewData["Title"] = "Quản lý Tài khoản";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 fw-bolder text-dark">Quản lý Tài khoản</h1>
+        <!-- Nút tạo tài khoản mới (sẽ làm sau) -->
+        <a href="#" class="btn btn-primary-custom disabled"><i class="bi bi-person-plus-fill"></i> Tạo tài khoản mới</a>
+    </div>
+
+    <div class="card shadow border-0">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Họ và Tên</th>
+                            <th>Email</th>
+                            <th>Vai trò (Roles)</th>
+                            <th class="text-end">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold">@user.FullName</td>
+                                <td>@user.Email</td>
+                                <td>
+                                    @foreach (var role in user.Roles)
+                                    {
+                                        string badgeClass = "bg-secondary";
+                                        if (role == "Admin") { badgeClass = "bg-danger"; }
+                                        else if (role == "EventManager") { badgeClass = "bg-success"; }
+                                        else if (role == "Staff") { badgeClass = "bg-warning text-dark"; }
+                                        else if (role == "User") { badgeClass = "bg-info"; }
+                                        <span class="badge @badgeClass me-1">@role</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-shield-check"></i> Sửa quyền
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

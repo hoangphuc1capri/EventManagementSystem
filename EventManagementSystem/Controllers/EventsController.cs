@@ -20,13 +20,14 @@ namespace EventManagementSystem.Controllers
         private readonly ApplicationDbContext _context;
         private readonly Services.EmailService _emailService;
         private readonly IHubContext<EventHub> _hubContext; // Thêm dòng này
+        private readonly IWebHostEnvironment _webHostEnvironment; // Inject để lấy đường dẫn wwwroot
 
-        public EventsController(ApplicationDbContext context, Services.EmailService emailService, IHubContext<EventHub> hubContext)
+        public EventsController(ApplicationDbContext context, Services.EmailService emailService, IHubContext<EventHub> hubContext, IWebHostEnvironment webHostEnvironment)
         {
             _context = context;
             _emailService = emailService;
             _hubContext = hubContext; // Gán giá trị
-
+            _webHostEnvironment = webHostEnvironment;
         }
 
         // GET: Events
@@ -62,21 +63,36 @@ namespace EventManagementSystem.Controllers
             if (id == null) return NotFound();
 
             var @event = await _context.Events
-                .Include(e => e.Creator)
+                // Include tất cả các bảng cần thiết cho cả 2 view
                 .Include(e => e.Room)
-                .Include(e => e.EventEquipments).ThenInclude(ee => ee.Equipment)
-                .Include(e => e.Feedbacks).ThenInclude(f => f.User)
+                .Include(e => e.Creator)
+                .Include(e => e.Tasks).ThenInclude(t => t.Assignee)
+                .Include(e => e.Budgets)
                 .Include(e => e.Registrations).ThenInclude(r => r.User)
+                .Include(e => e.Feedbacks).ThenInclude(f => f.User)
                 .Include(e => e.StaffAssignments).ThenInclude(sa => sa.Staff)
+                .Include(e => e.EventEquipments).ThenInclude(ee => ee.Equipment)
+                .AsNoTracking() // Dùng AsNoTracking để tăng hiệu suất vì chỉ hiển thị
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (@event == null) return NotFound();
 
-            return View(@event);
+            // ----- LOGIC PHÂN LUỒNG VIEW -----
+            // Nếu người dùng là Admin hoặc EventManager
+            if (User.IsInRole("Admin") || User.IsInRole("EventManager"))
+            {
+                // Trả về View Dashboard quản lý chi tiết
+                return View("Details", @event);
+            }
+            else
+            {
+                // Nếu là User thường hoặc khách -> Trả về View công khai, gọn gàng
+                return View("PublicDetails", @event);
+            }
         }
 
         // GET: Events/Create
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
 
         public IActionResult Create()
         {
@@ -86,10 +102,11 @@ namespace EventManagementSystem.Controllers
             return View();
         }
 
+        
         // POST: Events/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
 
         public async Task<IActionResult> Create([Bind("Id,Name,Description,ImageUrl,StartDate,EndDate,IsActive,RoomId,CreatorId")] Event @event)
         {
@@ -129,7 +146,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // GET: Events/Edit/5
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
 
         public async Task<IActionResult> Edit(int? id)
         {
@@ -138,7 +155,9 @@ namespace EventManagementSystem.Controllers
                 return NotFound();
             }
 
-            var @event = await _context.Events.FindAsync(id);
+            var @event = await _context.Events
+                    .Include(e => e.EventFiles) // <-- BẮT BUỘC PHẢI CÓ DÒNG NÀY
+                    .FirstOrDefaultAsync(e => e.Id == id);
             if (@event == null)
             {
                 return NotFound();
@@ -149,7 +168,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // POST: Events/Edit/5
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,ImageUrl,StartDate,EndDate,IsActive,RoomId,CreatorId")] Event @event)
@@ -183,10 +202,33 @@ namespace EventManagementSystem.Controllers
             ViewData["RoomId"] = new SelectList(_context.Rooms, "Id", "Name", @event.RoomId);
             return View(@event);
         }
+        // POST: Xóa file đính kèm
+        [HttpPost]
+        [Authorize(Roles = "EventManager")]
+        public async Task<IActionResult> DeleteFile(int fileId)
+        {
+            var file = await _context.EventFiles.FindAsync(fileId);
+            if (file == null) return NotFound();
 
+            var eventId = file.EventId;
+
+            // 1. Xóa file vật lý trên server để tiết kiệm dung lượng
+            string webRootPath = _webHostEnvironment.WebRootPath;
+            var fullPath = Path.Combine(webRootPath, file.FilePath.TrimStart('/'));
+            if (System.IO.File.Exists(fullPath))
+            {
+                System.IO.File.Delete(fullPath);
+            }
+
+            // 2. Xóa record trong database
+            _context.EventFiles.Remove(file);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Đã xóa file thành công!";
+            return RedirectToAction("Edit", new { id = eventId });
+        }
         // GET: Events/Delete/5
-        [Authorize(Roles = "Admin")]
-
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -208,7 +250,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // POST: Events/Delete/5
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,EventManager")]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -325,7 +367,7 @@ namespace EventManagementSystem.Controllers
             return RedirectToAction("Details", new { id = eventId });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         public async Task<IActionResult> ApproveUser(int registrationId)
         {
             var reg = await _context.Registrations
@@ -360,7 +402,7 @@ namespace EventManagementSystem.Controllers
             return RedirectToAction("Details", new { id = reg.EventId });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,EventManager")] // Admin có thể xóa để dọn dẹp hệ thống
         public async Task<IActionResult> CancelUser(int registrationId)
         {
             var reg = await _context.Registrations.FindAsync(registrationId);
@@ -374,7 +416,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // GET: Mở form chọn thiết bị cho sự kiện
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         public async Task<IActionResult> AssignEquipment(int id)
         {
             var @event = await _context.Events.FindAsync(id);
@@ -409,7 +451,7 @@ namespace EventManagementSystem.Controllers
 
         // POST: Lưu dữ liệu
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AssignEquipment(EventEquipmentViewModel model)
         {
@@ -439,7 +481,7 @@ namespace EventManagementSystem.Controllers
             return RedirectToAction("Details", new { id = model.EventId });
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> ExportParticipants(int id)
         {
             // Lấy danh sách người tham gia
@@ -498,7 +540,7 @@ namespace EventManagementSystem.Controllers
             }
         }
         // GET: Mở form phân công nhân sự
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         public async Task<IActionResult> AssignStaff(int id)
         {
             var @event = await _context.Events.FindAsync(id);
@@ -546,7 +588,7 @@ namespace EventManagementSystem.Controllers
 
         // POST: Lưu phân công
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AssignStaff(EventStaffViewModel model)
         {
@@ -574,7 +616,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // GET: Hiện form soạn email gửi cho tất cả người tham gia
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         public async Task<IActionResult> SendAnnouncement(int id)
         {
             var @event = await _context.Events.FindAsync(id);
@@ -592,7 +634,7 @@ namespace EventManagementSystem.Controllers
 
         // POST: Thực hiện gửi email
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SendAnnouncement(int eventId, string subject, string message)
         {
@@ -641,7 +683,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // POST: Sao chép sự kiện
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         public async Task<IActionResult> Duplicate(int id)
         {
             // 1. Tìm sự kiện gốc
@@ -676,7 +718,7 @@ namespace EventManagementSystem.Controllers
 
         // POST: Gửi email nhắc nhở tự động
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "EventManager")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SendReminder(int id)
         {
@@ -725,10 +767,99 @@ namespace EventManagementSystem.Controllers
             TempData["Success"] = $"Đã gửi nhắc nhở cho {count} người tham gia.";
             return RedirectToAction("Details", new { id });
         }
+        // GET: Hiển thị form thêm Task cho một sự kiện
+        [Authorize(Roles = "EventManager")]
+        public async Task<IActionResult> AddTask(int eventId)
+        {
+            var @event = await _context.Events.FindAsync(eventId);
+            if (@event == null) return NotFound();
+
+            ViewBag.EventName = @event.Name;
+            ViewBag.EventId = eventId;
+
+            // Lấy danh sách Staff đã được phân công cho sự kiện này để giao việc
+            var assignedStaffs = await _context.StaffAssignments
+                .Where(sa => sa.EventId == eventId)
+                .Select(sa => sa.Staff)
+                .ToListAsync();
+
+            ViewData["AssigneeId"] = new SelectList(assignedStaffs, "Id", "FullName");
+
+            return View(new TaskItem { EventId = eventId });
+        }
+
+        // POST: Lưu Task mới
+        [HttpPost]
+        [Authorize(Roles = "EventManager")]
+        public async Task<IActionResult> AddTask(TaskItem taskItem)
+        {
+            if (ModelState.IsValid)
+            {
+                _context.Tasks.Add(taskItem);
+                await _context.SaveChangesAsync();
+                TempData["Success"] = "Đã thêm công việc mới!";
+                return RedirectToAction("Details", new { id = taskItem.EventId });
+            }
+            // (Load lại ViewData nếu lỗi)
+            return View(taskItem);
+        }
+
+        // POST: Staff cập nhật trạng thái công việc
+        [HttpPost]
+        [Authorize(Roles = "Staff,EventManager")]
+        public async Task<IActionResult> UpdateTaskStatus(int taskId, string status)
+        {
+            var task = await _context.Tasks.FindAsync(taskId);
+            if (task == null) return NotFound();
+
+            task.Status = status;
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction("Details", new { id = task.EventId });
+        }
+
 
         private bool EventExists(int id)
         {
             return _context.Events.Any(e => e.Id == id);
+        }
+        // POST: Xử lý Upload file (có thể gọi từ trang Edit)
+        [HttpPost]
+        [Authorize(Roles = "EventManager")]
+        public async Task<IActionResult> UploadFiles(int eventId, List<IFormFile> files)
+        {
+            var @event = await _context.Events.FindAsync(eventId);
+            if (@event == null || files == null || files.Count == 0)
+            {
+                return RedirectToAction("Edit", new { id = eventId });
+            }
+
+            foreach (var file in files)
+            {
+                // Tạo đường dẫn lưu file an toàn
+                string uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "uploads");
+                if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
+
+                string uniqueFileName = Guid.NewGuid().ToString() + "_" + file.FileName;
+                string filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(fileStream);
+                }
+
+                var eventFile = new EventFile
+                {
+                    EventId = eventId,
+                    FileName = file.FileName,
+                    FilePath = "/uploads/" + uniqueFileName, // Lưu đường dẫn web
+                    FileSize = file.Length
+                };
+                _context.EventFiles.Add(eventFile);
+            }
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Đã upload file thành công!";
+            return RedirectToAction("Edit", new { id = eventId });
         }
     }
 }

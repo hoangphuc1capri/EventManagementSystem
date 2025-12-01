@@ -1,0 +1,64 @@
+﻿@model IEnumerable<EventManagementSystem.Models.Registration>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Họ tên</th>
+                <th>Email</th>
+                <th>Ngày ĐK</th>
+                <th>Trạng thái</th>
+                <th class="text-end">Hành động</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                int index = 1;
+            }
+            @foreach (var reg in Model.OrderBy(r => r.RegisterDate))
+            {
+                <tr>
+                    <td>@(index++)</td>
+                    <td class="fw-bold">@(reg.User?.FullName)</td>
+                    <td>@(reg.User?.Email)</td>
+                    <td>@reg.RegisterDate.ToString("dd/MM HH:mm")</td>
+                    <td>
+                        @if (reg.Status == "Confirmed")
+                        {
+                            <span class="badge bg-success">Đã duyệt</span>
+                        }
+                        else if (reg.Status == "CheckedIn")
+                        {
+
+                            <span class="badge bg-primary">Đã Check-in</span>
+                        }
+                        else if (reg.Status == "Pending")
+                        {
+
+                            <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                        }
+                        else if (reg.Status == "WaitingList")
+                        {
+
+                            <span class="badge bg-secondary">Hàng chờ</span>
+                        }
+                        else
+                        {
+
+                            <span class="badge bg-danger">@reg.Status</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (User.IsInRole("EventManager") && (reg.Status == "Pending" || reg.Status == "WaitingList"))
+                        {
+                            <a asp-controller="Events" asp-action="ApproveUser" asp-route-registrationId="@reg.Id" class="btn btn-sm btn-success">
+                                <i class="bi bi-check-lg"></i> Duyệt
+                            </a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

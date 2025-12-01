@@ -60,7 +60,7 @@
                         <div class="ticket-right text-center" style="min-width: 140px;">
                             <img src="@Url.Action("GetQrImage", "Tickets", new { ticketCode = item.TicketCode })"
                                  class="img-fluid rounded border bg-white p-1" style="width: 100px; height: 100px;" />
-                            <small class="d-block mt-2 font-monospace fw-bold text-secondary" style="font-size: 0.75rem;">@item.TicketCode.Substring(0, 8)...</small>
+                            <small class="d-block mt-2 font-monospace fw-bold text-secondary" style="font-size: 0.75rem;">@item.TicketCode?.Substring(0, 8)...</small>
                             <a asp-action="Print" asp-route-ticketCode="@item.TicketCode" target="_blank" class="btn btn-sm btn-outline-dark mt-2 w-100">
                                 <i class="bi bi-printer"></i> In Vé
                             </a>

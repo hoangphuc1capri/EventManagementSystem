@@ -1,0 +1,51 @@
+﻿@model EditUserViewModel
+@{
+    ViewData["Title"] = "Phân quyền tài khoản";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-header bg-gradient-primary text-white p-4 rounded-top-4">
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-shield-shaded"></i> Phân Quyền</h4>
+                    <p class="mb-0 opacity-75">Tài khoản: @Model.Email</p>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Edit" method="post">
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label">Họ tên:</label>
+                            <input asp-for="FullName" class="form-control" readonly />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Chọn các vai trò cho tài khoản này:</label>
+                            <div class="list-group">
+                                @foreach (var role in Model.AllRoles)
+                                {
+                                    <label class="list-group-item">
+                                        <input class="form-check-input me-1"
+                                               type="checkbox"
+                                               name="SelectedRoles"
+                                               value="@role"
+                                               checked="@(Model.SelectedRoles.Contains(role))">
+                                        @role
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+                            <button type="submit" class="btn btn-primary-custom fw-bold px-4 py-2">
+                                <i class="bi bi-save"></i> Lưu Thay Đổi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

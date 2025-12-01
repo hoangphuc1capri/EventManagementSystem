@@ -1,0 +1,51 @@
+﻿@model EventManagementSystem.Models.StaffAttendance
+
+@{
+    ViewData["Title"] = "Chấm công";
+    var currentEvent = ViewBag.CurrentEvent as Event;
+}
+
+<div class="container py-5 text-center">
+    <h2 class="fw-bold">Chấm công sự kiện</h2>
+
+    @if (currentEvent == null)
+    {
+        <div class="alert alert-warning">Hiện tại không có sự kiện nào đang diễn ra mà bạn được phân công.</div>
+    }
+    else
+    {
+        <p class="lead text-muted">Sự kiện: <strong>@currentEvent.Name</strong></p>
+        <div class="card shadow border-0 d-inline-block p-4">
+            <div class="mb-3">
+                @if (Model != null && Model.CheckOutTime == null)
+                {
+                    <div class="alert alert-success">Bạn đã check-in lúc: <strong>@Model.CheckInTime.ToString("HH:mm:ss")</strong></div>
+                }
+                else if (Model != null && Model.CheckOutTime != null)
+                {
+                    <div class="alert alert-secondary">Bạn đã check-out lúc: <strong>@Model.CheckOutTime?.ToString("HH:mm:ss")</strong></div>
+                }
+                else
+                {
+                    <div class="alert alert-info">Sẵn sàng để check-in!</div>
+                }
+            </div>
+
+            <form asp-action="Clock" method="post">
+                <input type="hidden" name="eventId" value="@currentEvent.Id" />
+                @if (Model == null || Model.CheckOutTime != null) // Nếu chưa check-in hoặc đã checkout -> Hiện nút Check-in
+                {
+                    <button type="submit" class="btn btn-success btn-lg" style="width: 200px;">
+                        <i class="bi bi-box-arrow-in-right"></i> Check-in
+                    </button>
+                }
+                else // Nếu đã check-in -> Hiện nút Check-out
+                {
+                    <button type="submit" class="btn btn-danger btn-lg" style="width: 200px;">
+                        <i class="bi bi-box-arrow-left"></i> Check-out
+                    </button>
+                }
+            </form>
+        </div>
+    }
+</div>

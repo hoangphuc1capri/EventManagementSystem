@@ -1,0 +1,79 @@
+﻿@model IEnumerable<EventManagementSystem.Models.Budget>
+
+@{
+    decimal estimated = Model?.Sum(b => b.EstimatedCost) ?? 0;
+    decimal actual = Model?.Sum(b => b.ActualCost) ?? 0;
+    decimal difference = estimated - actual;
+}
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Hạng mục</th>
+                <th class="text-end">Dự kiến (VNĐ)</th>
+                <th class="text-end">Thực tế (VNĐ)</th>
+                <th class="text-end">Chênh lệch (VNĐ)</th>
+                <th>Hóa đơn</th>
+                @if (User.IsInRole("EventManager"))
+                {
+                    <th class="text-end">Hành động</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model != null && Model.Any())
+            {
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="fw-bold">@item.ItemName</td>
+                        <td class="text-end">@item.EstimatedCost.ToString("N0")</td>
+                        <td class="text-end">@item.ActualCost.ToString("N0")</td>
+                        <td class="text-end @(item.EstimatedCost - item.ActualCost >= 0 ? "text-success" : "text-danger")">
+                            @((item.EstimatedCost - item.ActualCost).ToString("N0"))
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(item.InvoiceUrl))
+                            {
+                                <a href="@item.InvoiceUrl" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                            }
+                        </td>
+                        @if (User.IsInRole("EventManager"))
+                        {
+                            <td class="text-end">
+                                <a asp-controller="Budgets" asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-controller="Budgets" asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bạn có chắc muốn xóa hạng mục này?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr><td colspan="6" class="text-center text-muted fst-italic p-4">Chưa có hạng mục chi phí nào.</td></tr>
+            }
+        </tbody>
+        @if (Model != null && Model.Any())
+        {
+            <tfoot class="fw-bold table-group-divider fs-6">
+                <tr>
+                    <td>TỔNG CỘNG</td>
+                    <td class="text-end">@estimated.ToString("N0")</td>
+                    <td class="text-end text-primary">@actual.ToString("N0")</td>
+                    <td class="text-end @(difference >= 0 ? "text-success" : "text-danger")">@difference.ToString("N0")</td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
+        }
+    </table>
+</div>

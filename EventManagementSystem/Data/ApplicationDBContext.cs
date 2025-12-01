@@ -26,6 +26,11 @@ namespace EventManagementSystem.Data
 
         public DbSet<Incident> Incidents { get; set; }
 
+        public DbSet<TaskItem> Tasks { get; set; }
+        public DbSet<Budget> Budgets { get; set; }
+
+        public DbSet<StaffAttendance> StaffAttendances { get; set; }
+        public DbSet<EventFile> EventFiles { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

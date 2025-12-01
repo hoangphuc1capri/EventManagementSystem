@@ -1,19 +1,23 @@
 ﻿using EventManagementSystem.Data;
+using EventManagementSystem.Hubs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace EventManagementSystem.Controllers
 {
-    [Authorize(Roles = "Admin,Staff")] // Admin hoặc Staff đều được
+    [Authorize(Roles = "Staff,EventManager")]
     public class CheckInController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IHubContext<EventHub> _hubContext;
 
-        public CheckInController(ApplicationDbContext context)
+        public CheckInController(ApplicationDbContext context, IHubContext<EventHub> hubContext)
         {
             _context = context;
+            _hubContext = hubContext;
         }
 
         // 1. Giao diện trang quét QR
@@ -58,6 +62,7 @@ namespace EventManagementSystem.Controllers
             // ticket.CheckInTime = DateTime.Now; // Nếu bạn có tạo cột CheckInTime ở các bước đầu thì uncomment dòng này
 
             await _context.SaveChangesAsync();
+            await _hubContext.Clients.All.SendAsync("UpdateCheckInCount", ticket.EventId);
 
             // Trả về thông tin để hiển thị lên màn hình
             return Json(new

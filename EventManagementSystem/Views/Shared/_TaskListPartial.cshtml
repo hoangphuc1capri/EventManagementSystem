@@ -1,0 +1,24 @@
+﻿@model IEnumerable<EventManagementSystem.Models.TaskItem>
+
+<table class="table table-sm table-hover align-middle">
+    <tbody>
+        @foreach (var task in Model.OrderBy(t => t.Deadline))
+        {
+            <tr>
+                <td><input type="checkbox" class="form-check-input" checked="@(task.Status == "Done")"></td>
+                <td>
+                    <span class="@(task.Status == "Done" ? "text-decoration-line-through text-muted" : "")">
+                        @task.Title
+                    </span>
+                    <br><small class="text-muted">Giao cho: @(task.Assignee?.FullName)</small>
+                </td>
+                <td><small>Deadline: @task.Deadline.ToString("dd/MM")</small></td>
+                <td>
+                    <form asp-controller="Tasks" asp-action="UpdateStatus" method="post">
+                        <!-- Code form update status (như bước trước) -->
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

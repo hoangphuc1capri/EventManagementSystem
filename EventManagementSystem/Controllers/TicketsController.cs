@@ -56,7 +56,7 @@ namespace EventManagementSystem.Controllers
         public async Task<IActionResult> Print(string ticketCode)
         {
             var ticket = await _context.Registrations
-                .Include(r => r.Event).ThenInclude(e => e.Room)
+                .Include(r => r.Event).ThenInclude(e => e!.Room)
                 .Include(r => r.User)
                 .FirstOrDefaultAsync(r => r.TicketCode == ticketCode);
 
