@@ -29,12 +29,16 @@
                 </ul>
             </div>
         </div>
-        <div class="small text-muted d-flex justify-content-between">
-            <span><i class="bi bi-person"></i> @(Model.Assignee?.FullName ?? "N/A")</span>
-            <!-- Hiển thị điểm đánh giá của Manager -->
-            @if (Model.PerformanceRating.HasValue)
+        <div class="small text-muted">
+            <i class="bi bi-people-fill"></i>
+            @if (Model.TaskAssignments != null && Model.TaskAssignments.Any())
             {
-                <span class="fw-bold text-warning">@Model.PerformanceRating / 5 ★</span>
+                <!-- Hiển thị danh sách tên các staff, cách nhau bằng dấu phẩy -->
+                <span>@string.Join(", ", Model.TaskAssignments.Select(ta => ta.Staff?.FullName))</span>
+            }
+            else
+            {
+                <span class="text-danger">Chưa giao</span>
             }
         </div>
     </div>

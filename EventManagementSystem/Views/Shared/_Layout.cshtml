@@ -60,6 +60,11 @@
                                     <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
                                     <li><a class="dropdown-item" asp-controller="Events" asp-action="Index">Tất cả Sự kiện</a></li>
                                     <li><a class="dropdown-item" asp-controller="Events" asp-action="Create">Tạo Sự kiện mới</a></li>
+                                    <li>
+                                        <a asp-controller="Attendance" asp-action="Manage" asp-route-eventId="@Model.Id" class="btn btn-outline-warning">
+                                            <i class="bi bi-person-check"></i> Quản lý Chấm công
+                                        </a>
+                                    </li>
                                 </ul>
                             </li>
                         }

@@ -1,0 +1,70 @@
+﻿@model IEnumerable<EventManagementSystem.Models.TaskItem>
+
+@{
+    // Phân loại Task theo trạng thái
+    var pending = Model.Where(t => t.Status == "Pending").OrderBy(t => t.Deadline);
+    var inProgress = Model.Where(t => t.Status == "InProgress").OrderBy(t => t.Deadline);
+    var done = Model.Where(t => t.Status == "Done").OrderByDescending(t => t.CompletedAt);
+}
+
+<div class="row g-3">
+    <!-- CỘT 1: CHƯA BẮT ĐẦU -->
+    <div class="col-lg-4">
+        <div class="card bg-light border-0 h-100 rounded-3">
+            <div class="card-header bg-transparent border-bottom-0 fw-bold text-secondary d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-circle"></i> PENDING</span>
+                <span class="badge bg-secondary rounded-pill">@pending.Count()</span>
+            </div>
+            <div class="card-body p-2 vstack gap-2">
+                @foreach (var task in pending)
+                {
+                    @await Html.PartialAsync("_TaskCardPartial", task)
+                }
+                @if (!pending.Any())
+                {
+                    <div class="text-center text-muted small fst-italic py-4">Trống</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT 2: ĐANG THỰC HIỆN -->
+    <div class="col-lg-4">
+        <div class="card bg-light border-0 h-100 rounded-3">
+            <div class="card-header bg-transparent border-bottom-0 fw-bold text-primary d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-play-circle"></i> IN PROGRESS</span>
+                <span class="badge bg-primary rounded-pill">@inProgress.Count()</span>
+            </div>
+            <div class="card-body p-2 vstack gap-2">
+                @foreach (var task in inProgress)
+                {
+                    @await Html.PartialAsync("_TaskCardPartial", task)
+                }
+                @if (!inProgress.Any())
+                {
+                    <div class="text-center text-muted small fst-italic py-4">Trống</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT 3: HOÀN THÀNH -->
+    <div class="col-lg-4">
+        <div class="card bg-light border-0 h-100 rounded-3">
+            <div class="card-header bg-transparent border-bottom-0 fw-bold text-success d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-check-circle"></i> DONE</span>
+                <span class="badge bg-success rounded-pill">@done.Count()</span>
+            </div>
+            <div class="card-body p-2 vstack gap-2">
+                @foreach (var task in done)
+                {
+                    @await Html.PartialAsync("_TaskCardPartial", task)
+                }
+                @if (!done.Any())
+                {
+                    <div class="text-center text-muted small fst-italic py-4">Trống</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

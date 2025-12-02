@@ -15,5 +15,7 @@
         public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public bool IsSelected { get; set; } // Được chọn hay không
+        public string AssignedRole { get; set; } = string.Empty; // Để lưu Role được chọn
+
     }
 }

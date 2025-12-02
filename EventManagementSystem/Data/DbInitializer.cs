@@ -98,37 +98,37 @@ namespace EventManagementSystem.Data
             var designCourseEvent = events[2];
 
             // --- Dữ liệu cho Workshop Marketing (Sắp diễn ra) ---
-            context.StaffAssignments.AddRange(new StaffAssignment { EventId = marketingEvent.Id, StaffId = users["staff1"].Id });
-            context.Tasks.AddRange(
-                new TaskItem { Title = "In standee quảng cáo", Deadline = marketingEvent.StartDate.AddDays(-3), AssigneeId = users["staff1"].Id, EventId = marketingEvent.Id, Phase = "PreEvent", Status = "InProgress" },
-                new TaskItem { Title = "Chuẩn bị teabreak", Deadline = marketingEvent.StartDate.AddHours(-1), AssigneeId = users["staff1"].Id, EventId = marketingEvent.Id, Phase = "PreEvent", Status = "Pending" }
-            );
-            context.Budgets.AddRange(
-                new Budget { ItemName = "Thuê diễn giả", EstimatedCost = 10000000, EventId = marketingEvent.Id },
-                new Budget { ItemName = "Teabreak", EstimatedCost = 5000000, EventId = marketingEvent.Id }
-            );
-            context.Registrations.AddRange(
-                new Registration { EventId = marketingEvent.Id, UserId = users["user1"].Id, Status = "Pending" },
-                new Registration { EventId = marketingEvent.Id, UserId = users["user2"].Id, Status = "Pending" }
+            // 1. Tạo Task trước
+            var task1 = new TaskItem { Title = "In standee quảng cáo", Deadline = marketingEvent.StartDate.AddDays(-3), EventId = marketingEvent.Id, Phase = "PreEvent", Status = "InProgress" };
+            var task2 = new TaskItem { Title = "Chuẩn bị teabreak", Deadline = marketingEvent.StartDate.AddHours(-1), EventId = marketingEvent.Id, Phase = "PreEvent", Status = "Pending" };
+
+            context.Tasks.AddRange(task1, task2);
+            await context.SaveChangesAsync(); // Lưu để có ID Task
+
+            // 2. Phân công người làm (TaskAssignment)
+            context.TaskAssignments.AddRange(
+                new TaskAssignment { TaskId = task1.Id, StaffId = users["staff1"].Id },
+                new TaskAssignment { TaskId = task2.Id, StaffId = users["staff1"].Id }
             );
 
             // --- Dữ liệu cho Ngày hội Việc làm (Đang diễn ra) ---
-            context.StaffAssignments.AddRange(
-                new StaffAssignment { EventId = itJobFairEvent.Id, StaffId = users["staff1"].Id },
-                new StaffAssignment { EventId = itJobFairEvent.Id, StaffId = users["staff2"].Id }
+            var task3 = new TaskItem { Title = "Hỗ trợ check-in sảnh chính", Deadline = itJobFairEvent.StartDate.AddHours(1), EventId = itJobFairEvent.Id, Phase = "DuringEvent", Status = "InProgress" };
+            var task4 = new TaskItem { Title = "Điều phối khu vực phỏng vấn", Deadline = itJobFairEvent.StartDate.AddHours(2), EventId = itJobFairEvent.Id, Phase = "DuringEvent", Status = "Pending" };
+
+            context.Tasks.AddRange(task3, task4);
+            await context.SaveChangesAsync();
+
+            context.TaskAssignments.AddRange(
+                new TaskAssignment { TaskId = task3.Id, StaffId = users["staff1"].Id },
+                new TaskAssignment { TaskId = task4.Id, StaffId = users["staff2"].Id }
             );
-            context.Tasks.AddRange(
-                new TaskItem { Title = "Hỗ trợ check-in sảnh chính", Deadline = itJobFairEvent.StartDate.AddHours(1), AssigneeId = users["staff1"].Id, EventId = itJobFairEvent.Id, Phase = "DuringEvent", Status = "InProgress" },
-                new TaskItem { Title = "Điều phối khu vực phỏng vấn", Deadline = itJobFairEvent.StartDate.AddHours(2), AssigneeId = users["staff2"].Id, EventId = itJobFairEvent.Id, Phase = "DuringEvent", Status = "Pending" }
-            );
-            // Chấm công cho Staff 1
-            context.StaffAttendances.Add(new StaffAttendance { EventId = itJobFairEvent.Id, StaffId = users["staff1"].Id, CheckInTime = DateTime.Now.AddMinutes(-30) });
-            // Báo cáo sự cố
-            context.Incidents.Add(new Incident { Title = "Hỏng micro ở sân khấu phụ", Description = "Micro số 2 bị rè, cần thay thế gấp.", Severity = "Medium", EventId = itJobFairEvent.Id, ReportedByUserId = users["staff2"].Id });
 
             // --- Dữ liệu cho Khóa học Thiết kế (Đã kết thúc) ---
-            context.Tasks.Add(new TaskItem { Title = "Gửi email cảm ơn và feedback form", Deadline = designCourseEvent.EndDate.AddDays(1), AssigneeId = users["manager"].Id, EventId = designCourseEvent.Id, Phase = "PostEvent", Status = "Done", ReportContent = "Đã gửi email cho 18/20 người tham dự." });
-            context.Budgets.Add(new Budget { ItemName = "Thuê phòng", EstimatedCost = 3000000, ActualCost = 3000000, EventId = designCourseEvent.Id });
+            var task5 = new TaskItem { Title = "Gửi email cảm ơn", Deadline = designCourseEvent.EndDate.AddDays(1), EventId = designCourseEvent.Id, Phase = "PostEvent", Status = "Done", ReportContent = "Đã gửi xong." };
+            context.Tasks.Add(task5);
+            await context.SaveChangesAsync();
+
+            context.TaskAssignments.Add(new TaskAssignment { TaskId = task5.Id, StaffId = users["manager"].Id });
             // User đã tham gia và feedback
             context.Registrations.Add(new Registration { EventId = designCourseEvent.Id, UserId = users["user1"].Id, Status = "CheckedIn" });
             context.Feedbacks.Add(new Feedback { EventId = designCourseEvent.Id, UserId = users["user1"].Id, OverallRating = 5, ContentRating = 5, TimeRating = 4, OrganizationRating = 5, Comment = "Nội dung rất hay và bổ ích!" });

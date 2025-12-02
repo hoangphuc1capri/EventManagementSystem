@@ -22,72 +22,112 @@ namespace EventManagementSystem.Controllers
             _hubContext = hubContext;
         }
 
-
-        // GET: Hiển thị các nhiệm vụ của Staff
-        public async Task<IActionResult> MyTasks()
-        {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var tasks = await _context.Tasks
-                .Include(t => t.Event)
-                .Where(t => t.AssigneeId == userId)
-                .OrderBy(t => t.Deadline)
-                .ToListAsync();
-
-            return View(tasks);
-        }
-
-        // GET: Form tạo Task mới (Dành cho EventManager)
+        // GET: Create Task
         [Authorize(Roles = "EventManager")]
         public async Task<IActionResult> Create(int eventId)
         {
             var @event = await _context.Events.FindAsync(eventId);
             if (@event == null) return NotFound();
 
-            ViewBag.EventName = @event.Name;
-
-            // Lấy danh sách Staff đã được phân công cho sự kiện này
+            // Lấy danh sách Staff đã được phân công vào sự kiện này
             var staffIds = await _context.StaffAssignments
                 .Where(sa => sa.EventId == eventId)
                 .Select(sa => sa.StaffId)
                 .ToListAsync();
 
             var staffs = await _context.Users.Where(u => staffIds.Contains(u.Id)).ToListAsync();
-            ViewData["AssigneeId"] = new SelectList(staffs, "Id", "FullName");
 
-            return View(new TaskItem { EventId = eventId, Deadline = DateTime.Now.AddDays(1) });
+            var model = new TaskCreateViewModel
+            {
+                EventId = eventId,
+                EventName = @event.Name,
+                AvailableStaffs = staffs.Select(s => new SelectListItem
+                {
+                    Value = s.Id,
+                    Text = $"{s.FullName} ({s.Email})"
+                }).ToList()
+            };
+
+            return View(model);
         }
 
-        // POST: Lưu Task
+        // POST: Create Task
         [HttpPost]
         [Authorize(Roles = "EventManager")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(TaskItem taskItem)
+        public async Task<IActionResult> Create(TaskCreateViewModel model)
         {
             if (ModelState.IsValid)
             {
-                taskItem.Status = "Pending"; // Mặc định
-                _context.Add(taskItem);
-                await _context.SaveChangesAsync();
-                TempData["Success"] = $"Đã giao việc '{taskItem.Title}' thành công!";
-                return RedirectToAction("Details", "Events", new { id = taskItem.EventId });
+                // 1. Tạo Task
+                var task = new TaskItem
+                {
+                    EventId = model.EventId,
+                    Title = model.Title,
+                    Description = model.Description,
+                    Deadline = model.Deadline,
+                    Phase = model.Phase,
+                    Status = "Pending"
+                };
+                _context.Tasks.Add(task);
+                await _context.SaveChangesAsync(); // Lưu để lấy TaskId
+
+                // 2. Lưu danh sách người được giao vào bảng trung gian
+                if (model.SelectedStaffIds != null)
+                {
+                    foreach (var staffId in model.SelectedStaffIds)
+                    {
+                        _context.TaskAssignments.Add(new TaskAssignment
+                        {
+                            TaskId = task.Id,
+                            StaffId = staffId
+                        });
+                    }
+                    await _context.SaveChangesAsync();
+                }
+
+                TempData["Success"] = "Đã giao việc thành công!";
+                return RedirectToAction("Details", "Events", new { id = model.EventId });
             }
 
-            // Load lại ViewData nếu lỗi
-            var staffs = await _context.Users.Where(u => User.IsInRole("Staff")).ToListAsync();
-            ViewData["AssigneeId"] = new SelectList(staffs, "Id", "FullName", taskItem.AssigneeId);
-            return View(taskItem);
+            // Load lại nếu lỗi
+            // (Copy lại đoạn lấy Staff ở hàm GET Create paste vào đây)
+            return View(model);
+        }
+
+        // GET: MyTasks (Sửa lại logic tìm kiếm)
+        public async Task<IActionResult> MyTasks()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            // Tìm các Task mà userId nằm trong bảng phân công TaskAssignments
+            var tasks = await _context.Tasks
+                .Include(t => t.Event)
+                .Include(t => t.TaskAssignments).ThenInclude(ta => ta.Staff) // Include để hiển thị tên đồng đội
+                .Where(t => t.TaskAssignments.Any(ta => ta.StaffId == userId))
+                .OrderBy(t => t.Deadline)
+                .ToListAsync();
+
+            return View(tasks);
         }
 
         // POST: Staff/Manager cập nhật trạng thái
         [HttpPost]
         public async Task<IActionResult> UpdateStatus(int id, string newStatus, string? returnUrl)
         {
-            var task = await _context.Tasks.FindAsync(id);
+            // Include TaskAssignments để kiểm tra xem user có được giao việc này không
+            var task = await _context.Tasks
+                .Include(t => t.TaskAssignments)
+                .FirstOrDefaultAsync(t => t.Id == id);
+
             if (task == null) return NotFound();
 
-            // Logic kiểm tra quyền (ví dụ: chỉ người được giao mới được đổi status)
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (task.AssigneeId != currentUserId && !User.IsInRole("EventManager"))
+
+            // Logic mới: Kiểm tra xem User có nằm trong danh sách được phân công không
+            bool isAssigned = task.TaskAssignments.Any(ta => ta.StaffId == currentUserId);
+
+            if (!isAssigned && !User.IsInRole("EventManager"))
             {
                 return Forbid();
             }

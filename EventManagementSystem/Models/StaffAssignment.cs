@@ -12,8 +12,11 @@ namespace EventManagementSystem.Models
 
         public string StaffId { get; set; } = string.Empty;
         [ForeignKey("StaffId")]
+
         public AppUser? Staff { get; set; }
 
         public DateTime AssignedDate { get; set; } = DateTime.Now;
+        public string Role { get; set; } = "General"; // Ví dụ: Logistics, Media, Security, Reception
+
     }
 }

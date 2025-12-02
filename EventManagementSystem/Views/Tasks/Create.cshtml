@@ -1,0 +1,79 @@
+﻿@model EventManagementSystem.Models.TaskCreateViewModel
+@{
+    ViewData["Title"] = "Giao việc mới";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-header bg-gradient-primary text-white p-4 rounded-top-4">
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-list-task"></i> Giao việc (Nhiều người)</h4>
+                    <p class="mb-0 opacity-75">Sự kiện: @Model.EventName</p>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Create">
+                        <input type="hidden" asp-for="EventId" />
+
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label fw-bold">Tên công việc</label>
+                            <input asp-for="Title" class="form-control" placeholder="Ví dụ: Check-in khu vực A" />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Phase" class="form-label fw-bold">Giai đoạn thực hiện</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="bi bi-flag-fill text-primary"></i></span>
+                                    <select asp-for="Phase" class="form-select">
+                                        <option value="PreEvent">🏁 Trước sự kiện (Chuẩn bị)</option>
+                                        <option value="DuringEvent">🔥 Trong sự kiện (Vận hành)</option>
+                                        <option value="PostEvent">✨ Sau sự kiện (Tổng kết)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Deadline" class="form-label fw-bold">Hạn chót</label>
+                                <input asp-for="Deadline" type="date" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Chọn nhân sự thực hiện:</label>
+                            <div class="card p-3 bg-light" style="max-height: 200px; overflow-y: auto;">
+                                @if (Model.AvailableStaffs.Any())
+                                {
+                                    @foreach (var staff in Model.AvailableStaffs)
+                                    {
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="SelectedStaffIds" value="@staff.Value" id="staff_@staff.Value">
+                                            <label class="form-check-label" for="staff_@staff.Value">
+                                                @staff.Text
+                                            </label>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <p class="text-danger">Chưa có nhân viên nào được phân công vào sự kiện này.</p>
+                                    <a asp-controller="Events" asp-action="AssignStaff" asp-route-id="@Model.EventId">Phân công Staff vào sự kiện trước</a>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Mô tả chi tiết</label>
+                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.EventId" class="btn btn-secondary">Hủy</a>
+                            <button type="submit" class="btn btn-primary-custom px-4">Giao việc</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

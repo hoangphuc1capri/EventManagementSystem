@@ -31,6 +31,7 @@ namespace EventManagementSystem.Data
 
         public DbSet<StaffAttendance> StaffAttendances { get; set; }
         public DbSet<EventFile> EventFiles { get; set; }
+        public DbSet<TaskAssignment> TaskAssignments { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

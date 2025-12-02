@@ -10,7 +10,17 @@
                     <span class="@(task.Status == "Done" ? "text-decoration-line-through text-muted" : "")">
                         @task.Title
                     </span>
-                    <br><small class="text-muted">Giao cho: @(task.Assignee?.FullName)</small>
+                    <br><small class="text-muted">
+                        Giao cho:
+                        @if (task.TaskAssignments != null && task.TaskAssignments.Any())
+                        {
+                            <span>@string.Join(", ", task.TaskAssignments.Select(ta => ta.Staff?.FullName))</span>
+                        }
+                        else
+                        {
+                            <span class="text-danger">Chưa giao</span>
+                        }
+                    </small>
                 </td>
                 <td><small>Deadline: @task.Deadline.ToString("dd/MM")</small></td>
                 <td>

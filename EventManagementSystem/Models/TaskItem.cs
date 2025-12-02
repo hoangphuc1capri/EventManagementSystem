@@ -15,21 +15,18 @@ namespace EventManagementSystem.Models
 
         public string Status { get; set; } = "Pending"; // Pending, InProgress, Done
 
-        // Giao cho ai?
-        public string? AssigneeId { get; set; }
-        [ForeignKey("AssigneeId")]
-        public AppUser? Assignee { get; set; }
-
         // Thuộc sự kiện nào?
         public int EventId { get; set; }
         [ForeignKey("EventId")]
         public Event? Event { get; set; }
 
         public string Phase { get; set; } = "PreEvent"; // PreEvent, DuringEvent, PostEvent
-        public string? ReportContent { get; set; } // Nội dung báo cáo
-        public DateTime? CompletedAt { get; set; } // Thời gian hoàn thành
+        public ICollection<TaskAssignment> TaskAssignments { get; set; } = new List<TaskAssignment>();
 
-        public int? PerformanceRating { get; set; } // 1-5 sao
-        public string? ManagerComment { get; set; } // Nhận xét của quản lý
+        // Các thông tin báo cáo giữ nguyên
+        public string? ReportContent { get; set; }
+        public DateTime? CompletedAt { get; set; }
+        public int? PerformanceRating { get; set; }
+        public string? ManagerComment { get; set; }
     }
 }

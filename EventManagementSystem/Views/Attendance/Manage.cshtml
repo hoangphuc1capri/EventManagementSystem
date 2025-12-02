@@ -1,0 +1,41 @@
+﻿@model List<EventManagementSystem.Models.StaffAttendance>
+@{
+    ViewData["Title"] = "Quản lý Chấm công";
+    var evt = ViewBag.Event as Event;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bolder text-dark">Quản lý Chấm công</h1>
+            <p class="text-muted">Sự kiện: @evt?.Name</p>
+        </div>
+        <div>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addManualModal">
+                <i class="bi bi-plus-circle"></i> Thêm thủ công
+            </button>
+            <a asp-action="Export" asp-route-eventId="@evt?.Id" class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-excel"></i> Xuất Excel
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow border-0">
+        <div class="card-body">
+            <table class="table table-hover">
+                <!-- Code bảng hiển thị danh sách chấm công -->
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thêm thủ công -->
+<div class="modal fade" id="addManualModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="AddManualEntry" method="post">
+                <!-- Code form nhập giờ vào, giờ ra cho Manager -->
+            </form>
+        </div>
+    </div>
+</div>

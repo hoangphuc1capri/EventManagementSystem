@@ -416,6 +416,10 @@ namespace EventManagementSystem.Migrations
                     b.Property<int>("EventId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("StaffId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -459,7 +463,7 @@ namespace EventManagementSystem.Migrations
                     b.ToTable("StaffAttendances");
                 });
 
-            modelBuilder.Entity("EventManagementSystem.Models.TaskItem", b =>
+            modelBuilder.Entity("EventManagementSystem.Models.TaskAssignment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -467,8 +471,29 @@ namespace EventManagementSystem.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AssigneeId")
+                    b.Property<string>("StaffId")
+                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("TaskId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffId");
+
+                    b.HasIndex("TaskId");
+
+                    b.ToTable("TaskAssignments");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.TaskItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
@@ -504,8 +529,6 @@ namespace EventManagementSystem.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("AssigneeId");
 
                     b.HasIndex("EventId");
 
@@ -798,19 +821,32 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("Staff");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.TaskAssignment", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.AppUser", "Staff")
+                        .WithMany()
+                        .HasForeignKey("StaffId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EventManagementSystem.Models.TaskItem", "Task")
+                        .WithMany("TaskAssignments")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Staff");
+
+                    b.Navigation("Task");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.TaskItem", b =>
                 {
-                    b.HasOne("EventManagementSystem.Models.AppUser", "Assignee")
-                        .WithMany()
-                        .HasForeignKey("AssigneeId");
-
                     b.HasOne("EventManagementSystem.Models.Event", "Event")
                         .WithMany("Tasks")
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Assignee");
 
                     b.Navigation("Event");
                 });
@@ -888,6 +924,11 @@ namespace EventManagementSystem.Migrations
             modelBuilder.Entity("EventManagementSystem.Models.Room", b =>
                 {
                     b.Navigation("Events");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.TaskItem", b =>
+                {
+                    b.Navigation("TaskAssignments");
                 });
 #pragma warning restore 612, 618
         }

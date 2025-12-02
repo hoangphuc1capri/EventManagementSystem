@@ -1,17 +1,18 @@
 ﻿using ClosedXML.Excel; // Thêm thư viện
 using EventManagementSystem.Data;
+using EventManagementSystem.Hubs;
 using EventManagementSystem.Models;
 using Microsoft.AspNetCore.Authorization; // Để dùng [Authorize]
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims; // Nhớ thêm thư viện này để lấy User ID
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.SignalR;
-using EventManagementSystem.Hubs;
 
 namespace EventManagementSystem.Controllers
 {
@@ -21,13 +22,21 @@ namespace EventManagementSystem.Controllers
         private readonly Services.EmailService _emailService;
         private readonly IHubContext<EventHub> _hubContext; // Thêm dòng này
         private readonly IWebHostEnvironment _webHostEnvironment; // Inject để lấy đường dẫn wwwroot
+        private readonly UserManager<AppUser> _userManager;
 
-        public EventsController(ApplicationDbContext context, Services.EmailService emailService, IHubContext<EventHub> hubContext, IWebHostEnvironment webHostEnvironment)
+        public EventsController(
+            ApplicationDbContext context,
+            Services.EmailService emailService,
+            IHubContext<EventHub> hubContext,
+            IWebHostEnvironment webHostEnvironment,
+            UserManager<AppUser> userManager // <-- Add this parameter
+        )
         {
             _context = context;
             _emailService = emailService;
-            _hubContext = hubContext; // Gán giá trị
+            _hubContext = hubContext;
             _webHostEnvironment = webHostEnvironment;
+            _userManager = userManager; // <-- Assign here
         }
 
         // GET: Events
@@ -66,7 +75,7 @@ namespace EventManagementSystem.Controllers
                 // Include tất cả các bảng cần thiết cho cả 2 view
                 .Include(e => e.Room)
                 .Include(e => e.Creator)
-                .Include(e => e.Tasks).ThenInclude(t => t.Assignee)
+                .Include(e => e.Tasks).ThenInclude(t => t.TaskAssignments)
                 .Include(e => e.Budgets)
                 .Include(e => e.Registrations).ThenInclude(r => r.User)
                 .Include(e => e.Feedbacks).ThenInclude(f => f.User)
@@ -547,24 +556,10 @@ namespace EventManagementSystem.Controllers
             if (@event == null) return NotFound();
 
             // 1. Lấy danh sách tất cả user có Role là "Staff"
-            // Lưu ý: Cách này hơi thủ công, trong thực tế dùng UserManager.getUsersInRoleAsync
-            // Nhưng để đơn giản ta truy vấn bảng UserRoles
-            var staffRoleId = await _context.Roles
-                .Where(r => r.Name == "Staff")
-                .Select(r => r.Id)
-                .FirstOrDefaultAsync();
-
-            var staffUserIds = await _context.UserRoles
-                .Where(ur => ur.RoleId == staffRoleId)
-                .Select(ur => ur.UserId)
-                .ToListAsync();
-
-            var allStaffs = await _context.Users
-                .Where(u => staffUserIds.Contains(u.Id))
-                .ToListAsync();
+            var staffUsers = await _userManager.GetUsersInRoleAsync("Staff");
 
             // 2. Lấy danh sách nhân viên ĐÃ được gán cho sự kiện này
-            var currentAssignments = await _context.StaffAssignments
+            var currentlyAssignedStaffIds = await _context.StaffAssignments
                 .Where(sa => sa.EventId == id)
                 .Select(sa => sa.StaffId)
                 .ToListAsync();
@@ -574,44 +569,55 @@ namespace EventManagementSystem.Controllers
             {
                 EventId = @event.Id,
                 EventName = @event.Name,
-                AvailableStaffs = allStaffs.Select(s => new StaffSelection
-                {
-                    StaffId = s.Id,
-                    FullName = s.FullName,
-                    Email = s.Email ?? "",
-                    IsSelected = currentAssignments.Contains(s.Id)
+                // Trong vòng lặp tạo ViewModel:
+                AvailableStaffs = staffUsers.Select(s => {
+                    // Tìm assignment cũ (nếu có) để lấy Role cũ
+                    var existingAssignment = _context.StaffAssignments
+                        .FirstOrDefault(sa => sa.EventId == id && sa.StaffId == s.Id);
+
+                    return new StaffSelection
+                    {
+                        StaffId = s.Id,
+                        FullName = s.FullName,
+                        Email = s.Email,
+                        IsSelected = existingAssignment != null,
+                        AssignedRole = existingAssignment?.Role ?? "General" // Lấy Role cũ hoặc mặc định
+                    };
                 }).ToList()
             };
 
             return View(model);
         }
 
-        // POST: Lưu phân công
+        // POST: Lưu lại danh sách phân công
         [HttpPost]
         [Authorize(Roles = "EventManager")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AssignStaff(EventStaffViewModel model)
         {
-            // 1. Xóa phân công cũ
-            var oldRecords = _context.StaffAssignments.Where(x => x.EventId == model.EventId);
-            _context.StaffAssignments.RemoveRange(oldRecords);
+            // 1. Xóa hết các phân công cũ của sự kiện này
+            var oldAssignments = _context.StaffAssignments.Where(x => x.EventId == model.EventId);
+            _context.StaffAssignments.RemoveRange(oldAssignments);
 
-            // 2. Thêm phân công mới
-            foreach (var item in model.AvailableStaffs)
+            // 2. Thêm lại những nhân viên mới được chọn
+            if (model.AvailableStaffs != null)
             {
-                if (item.IsSelected)
+                foreach (var staffSelection in model.AvailableStaffs)
                 {
-                    _context.StaffAssignments.Add(new StaffAssignment
+                    if (staffSelection.IsSelected)
                     {
-                        EventId = model.EventId,
-                        StaffId = item.StaffId,
-                        AssignedDate = DateTime.Now
-                    });
+                        _context.StaffAssignments.Add(new StaffAssignment
+                        {
+                            EventId = model.EventId,
+                            StaffId = staffSelection.StaffId,
+                            Role = staffSelection.AssignedRole // <--- LƯU ROLE VÀO ĐÂY
+                        });
+                    }
                 }
             }
 
             await _context.SaveChangesAsync();
-            TempData["Success"] = "Đã cập nhật nhân sự thành công!";
+            TempData["Success"] = "Đã cập nhật danh sách nhân sự phụ trách thành công!";
             return RedirectToAction("Details", new { id = model.EventId });
         }
 

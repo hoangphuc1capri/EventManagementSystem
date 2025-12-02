@@ -1,0 +1,88 @@
+﻿@model EventManagementSystem.Models.EventStaffViewModel
+
+@{
+    ViewData["Title"] = "Phân công Nhân sự";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-header bg-gradient-primary text-white p-4 rounded-top-4">
+                    <h4 class="mb-0 fw-bold"><i class="bi bi-people-fill"></i> Phân Công Nhân Sự</h4>
+                    <p class="mb-0 opacity-75">Sự kiện: @Model.EventName</p>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="AssignStaff" method="post">
+                        <!-- Các hidden input để gửi về Controller -->
+                        <input type="hidden" asp-for="EventId" />
+                        <input type="hidden" asp-for="EventName" />
+
+                        @if (Model.AvailableStaffs == null || !Model.AvailableStaffs.Any())
+                        {
+                            <div class="alert alert-warning">
+                                <i class="bi bi-exclamation-triangle"></i> Hệ thống hiện chưa có tài khoản nào thuộc vai trò "Staff".
+                                <br>
+                                <a asp-controller="UserManagement" asp-action="Index">Vui lòng vào trang Quản lý Tài khoản để phân quyền trước.</a>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted">Tích chọn những nhân viên sẽ tham gia hỗ trợ sự kiện này.</p>
+
+                            <div class="table-responsive border rounded-3">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="text-center" style="width: 50px;">Chọn</th>
+                                            <th>Họ và Tên</th>
+                                            <th>Email</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Dùng vòng lặp for để Model Binding hoạt động chính xác -->
+                                        @for (int i = 0; i < Model.AvailableStaffs.Count; i++)
+                                        {
+                                            <tr>
+                                                <td class="text-center">
+                                                    <!-- Các hidden input cho từng item trong list -->
+                                                    <input type="hidden" asp-for="AvailableStaffs[i].StaffId" />
+                                                    <input type="hidden" asp-for="AvailableStaffs[i].FullName" />
+                                                    <input type="hidden" asp-for="AvailableStaffs[i].Email" />
+
+                                                    <!-- Checkbox chính -->
+                                                    <div class="form-check d-flex justify-content-center">
+                                                        <input class="form-check-input" type="checkbox" asp-for="AvailableStaffs[i].IsSelected" style="transform: scale(1.3);">
+                                                    </div>
+                                                </td>
+                                                <td class="fw-bold text-primary">@Model.AvailableStaffs[i].FullName</td>
+                                                <td>@Model.AvailableStaffs[i].Email</td>
+                                                <td>
+                                                    <select asp-for="AvailableStaffs[i].AssignedRole" class="form-select form-select-sm">
+                                                        <option value="General">Chung (General)</option>
+                                                        <option value="Logistics">Hậu cần (Logistics)</option>
+                                                        <option value="Media">Truyền thông (Media)</option>
+                                                        <option value="Security">An ninh (Security)</option>
+                                                        <option value="Reception">Lễ tân (Reception)</option>
+                                                        <option value="Technical">Kỹ thuật (Technical)</option>
+                                                    </select>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.EventId" class="btn btn-secondary">Quay lại</a>
+                            <button type="submit" class="btn btn-primary-custom fw-bold px-4 py-2">
+                                <i class="bi bi-save"></i> Lưu Phân Công
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
