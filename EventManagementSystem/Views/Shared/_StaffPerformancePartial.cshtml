@@ -1,0 +1,86 @@
+﻿@model IEnumerable<EventManagementSystem.Models.TaskItem>
+
+@{
+    // Logic mới: Lấy tất cả phân công của các Task đã hoàn thành
+    var ranking = Model
+        .Where(t => t.Status == "Done" && t.TaskAssignments != null) // Lấy task đã xong
+        .SelectMany(t => t.TaskAssignments) // Bung danh sách (Flatten)
+        .GroupBy(ta => ta.Staff) // Gom nhóm theo Nhân viên
+        .Select(g => new
+        {
+            Staff = g.Key,
+            TaskCount = g.Count(),
+            // Tính điểm trung bình dựa trên điểm của Task đó
+            AvgRating = g.Average(ta => ta.Task?.PerformanceRating ?? 0)
+        })
+        .OrderByDescending(x => x.AvgRating).ThenByDescending(x => x.TaskCount)
+        .ToList();
+}
+
+<div class="card border-warning shadow-sm h-100">
+    <div class="card-header bg-warning text-dark fw-bold">
+        <i class="bi bi-trophy-fill"></i> Bảng Vinh Danh Staff
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive" style="max-height: 300px;">
+            <table class="table table-striped mb-0 small">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nhân viên</th>
+                        <th class="text-center">Task</th>
+                        <th class="text-center">Điểm</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        int rank = 1;
+                    }
+                    @foreach (var item in ranking)
+                    {
+                        <tr>
+                            <td>
+                                @if (rank == 1)
+                                {
+                                    <span class="fs-5">🥇</span>
+                                }
+                                else if (rank == 2)
+                                {
+
+                                    <span class="fs-5">🥈</span>
+                                }
+                                else if (rank == 3)
+                                {
+
+                                    <span class="fs-5">🥉</span>
+                                }
+                                else
+                                {
+
+                                    <span>@rank</span>
+                                }
+                            </td>
+                            <td class="fw-bold">@(item.Staff?.FullName ?? "N/A")</td>
+                            <td class="text-center">@item.TaskCount</td>
+                            <td class="text-center">
+                                @if (item.AvgRating > 0)
+                                {
+                                    <span class="badge bg-success">@item.AvgRating.ToString("0.0") ★</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                        </tr>
+                        rank++;
+                    }
+                    @if (!ranking.Any())
+                    {
+                        <tr><td colspan="4" class="text-center text-muted py-3">Chưa có dữ liệu đánh giá.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

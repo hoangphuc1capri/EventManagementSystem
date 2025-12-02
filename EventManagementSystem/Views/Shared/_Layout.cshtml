@@ -60,11 +60,7 @@
                                     <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
                                     <li><a class="dropdown-item" asp-controller="Events" asp-action="Index">Tất cả Sự kiện</a></li>
                                     <li><a class="dropdown-item" asp-controller="Events" asp-action="Create">Tạo Sự kiện mới</a></li>
-                                    <li>
-                                        <a asp-controller="Attendance" asp-action="Manage" asp-route-eventId="@Model.Id" class="btn btn-outline-warning">
-                                            <i class="bi bi-person-check"></i> Quản lý Chấm công
-                                        </a>
-                                    </li>
+                                   
                                 </ul>
                             </li>
                         }
@@ -273,11 +269,21 @@
             addMsg(text, 'user-msg');
             input.value = '';
 
-            // Giả lập AI trả lời (Rule-based)
-            setTimeout(() => {
-                var reply = getBotReply(text);
-                addMsg(reply, 'bot-msg');
-            }, 500);
+            // Gọi API C#
+            fetch('/api/Chatbot/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: text })
+            })
+            .then(res => res.json())
+            .then(data => {
+                setTimeout(() => {
+                    addMsg(data.answer, 'bot-msg');
+                }, 500); // Giả vờ suy nghĩ 0.5s
+            })
+            .catch(err => {
+                addMsg("Lỗi kết nối server!", 'bot-msg');
+            });
         }
 
         function addMsg(text, className) {

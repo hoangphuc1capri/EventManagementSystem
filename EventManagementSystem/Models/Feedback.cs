@@ -38,5 +38,6 @@ namespace EventManagementSystem.Models
         // Thuộc tính tính toán: Điểm trung bình của 1 feedback này
         [NotMapped]
         public double AverageScore => (OverallRating + ContentRating + TimeRating + OrganizationRating) / 4.0;
+        public string? Sentiment { get; set; } // Positive, Negative, Neutral
     }
 }

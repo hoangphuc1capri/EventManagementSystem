@@ -40,5 +40,20 @@ namespace EventManagementSystem.Controllers
                 taskProgress = totalTasks > 0 ? (taskDoneCount * 100 / totalTasks) : 0
             });
         }
+        [HttpGet]
+        public async Task<IActionResult> GetRegistrationTrend(int eventId)
+        {
+            var data = await _context.Registrations
+                .Where(r => r.EventId == eventId)
+                .GroupBy(r => r.RegisterDate.Date) // Nhóm theo ngày
+                .Select(g => new {
+                    date = g.Key.ToString("dd/MM"),
+                    count = g.Count()
+                })
+                .OrderBy(x => x.date)
+                .ToListAsync();
+
+            return Json(data);
+        }
     }
 }

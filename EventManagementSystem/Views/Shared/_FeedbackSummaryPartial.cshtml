@@ -59,22 +59,25 @@ else
     <div class="vstack gap-3">
         @foreach (var fb in Model.OrderByDescending(f => f.SubmittedAt).Take(5))
         {
-            <div class="d-flex gap-3 border-bottom pb-3">
-                <!-- Avatar chữ cái -->
-                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center fw-bold text-primary" style="width: 45px; height: 45px; flex-shrink: 0;">
-                    @(fb.User?.FullName?.Substring(0, 1) ?? "U")
+            <div class="border-bottom pb-2">
+                <div class="d-flex justify-content-between">
+                    <strong>@(fb.User?.FullName)</strong>
+                    <span>
+                        @if (fb.Sentiment == "Positive")
+                        {
+                            <span class="badge bg-success"><i class="bi bi-emoji-laughing"></i> Tích cực</span>
+                        }
+                        else if (fb.Sentiment == "Negative")
+                        {
+                            <span class="badge bg-danger"><i class="bi bi-emoji-frown"></i> Tiêu cực</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary"><i class="bi bi-emoji-neutral"></i> Trung tính</span>
+                        }
+                    </span>
                 </div>
-                <!-- Nội dung comment -->
-                <div>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h6 class="fw-bold mb-0">@(fb.User?.FullName ?? "Người dùng ẩn danh")</h6>
-                        <small class="text-muted">@fb.SubmittedAt.ToString("dd/MM/yyyy")</small>
-                    </div>
-                    <div class="mb-1">
-                        <span class="badge bg-warning text-dark">@fb.AverageScore.ToString("0.0") ★</span>
-                    </div>
-                    <p class="mb-0 text-secondary">@(fb.Comment ?? "Không có bình luận.")</p>
-                </div>
+                <p class="mb-0 text-muted">@fb.Comment</p>
             </div>
         }
     </div>

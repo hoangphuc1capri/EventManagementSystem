@@ -1,0 +1,120 @@
+﻿@model EventManagementSystem.Models.Event
+@{
+    Layout = null;
+}
+ <!-- Không dùng Layout chung -->
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Báo cáo tổng kết: @Model.Name</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            padding: 40px;
+        }
+
+        .report-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 20px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            text-transform: uppercase;
+            background: #eee;
+            padding: 5px 10px;
+            margin-top: 20px;
+            border-left: 5px solid #000;
+        }
+
+        .summary-box {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        @@media print {
+            .no-print {
+                display: none;
+            }
+
+            body {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Nút in -->
+        <div class="no-print mb-4 text-center">
+            <button onclick="window.print()" class="btn btn-primary btn-lg">🖨️ In Báo Cáo / Lưu PDF</button>
+            <button onclick="window.close()" class="btn btn-secondary btn-lg">Đóng</button>
+        </div>
+
+        <!-- Header -->
+        <div class="report-header">
+            <h2>BÁO CÁO TỔNG KẾT SỰ KIỆN</h2>
+            <h1>@Model.Name</h1>
+            <p>Ngày xuất báo cáo: @DateTime.Now.ToString("dd/MM/yyyy")</p>
+        </div>
+
+        <!-- 1. Tổng quan -->
+        <div class="section-title">I. THÔNG TIN CHUNG</div>
+        <div class="row mt-3">
+            <div class="col-6"><strong>Thời gian:</strong> @Model.StartDate.ToString("dd/MM/yyyy HH:mm")</div>
+            <div class="col-6"><strong>Địa điểm:</strong> @(Model.Room?.Name)</div>
+            <div class="col-12 mt-2"><strong>Mô tả:</strong> @Model.Description</div>
+        </div>
+
+        <!-- 2. Chỉ số hiệu quả (KPI) -->
+        <div class="section-title">II. HIỆU QUẢ TỔ CHỨC</div>
+        <div class="row mt-3">
+            <div class="col-3"><div class="summary-box"><strong>Đăng ký</strong><br>@Model.Registrations.Count</div></div>
+            <div class="col-3"><div class="summary-box"><strong>Tham gia (Check-in)</strong><br>@Model.Registrations.Count(r => r.Status == "CheckedIn")</div></div>
+            <div class="col-3"><div class="summary-box"><strong>Ngân sách thực tế</strong><br>@Model.Budgets.Sum(b => b.ActualCost).ToString("N0")</div></div>
+            <div class="col-3"><div class="summary-box"><strong>Đánh giá TB</strong><br>@(Model.Feedbacks.Any() ? Model.Feedbacks.Average(f => f.OverallRating).ToString("0.0") : "N/A")</div></div>
+        </div>
+
+        <!-- 3. Tài chính -->
+        <div class="section-title">III. TÀI CHÍNH</div>
+        <table class="table table-bordered mt-2">
+            <thead><tr><th>Hạng mục</th><th class="text-end">Dự kiến</th><th class="text-end">Thực tế</th></tr></thead>
+            <tbody>
+                @foreach (var b in Model.Budgets)
+                {
+                    <tr>
+                        <td>@b.ItemName</td>
+                        <td class="text-end">@b.EstimatedCost.ToString("N0")</td>
+                        <td class="text-end">@b.ActualCost.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td>TỔNG</td>
+                    <td class="text-end">@Model.Budgets.Sum(b => b.EstimatedCost).ToString("N0")</td>
+                    <td class="text-end">@Model.Budgets.Sum(b => b.ActualCost).ToString("N0")</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- Chữ ký -->
+        <div class="row mt-5 pt-5">
+            <div class="col-6 text-center">
+                <p><strong>Người lập báo cáo</strong></p>
+                <p class="mt-5">(Ký tên)</p>
+            </div>
+            <div class="col-6 text-center">
+                <p><strong>Duyệt bởi Ban giám đốc</strong></p>
+                <p class="mt-5">(Ký tên)</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

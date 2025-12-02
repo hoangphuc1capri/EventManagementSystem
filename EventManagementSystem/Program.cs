@@ -36,7 +36,8 @@ builder.Services.AddTransient<EmailService>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages(); // Cần thiết cho Identity Pages
 builder.Services.AddSignalR(); // 1. Đăng ký dịch vụ
-
+builder.Services.AddSingleton<SentimentService>();
+   
 var app = builder.Build();
 
 // === SEED DATA (Tạo Admin mặc định) ===

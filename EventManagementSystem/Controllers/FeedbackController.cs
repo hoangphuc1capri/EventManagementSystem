@@ -1,5 +1,6 @@
 ﻿using EventManagementSystem.Data;
 using EventManagementSystem.Models;
+using EventManagementSystem.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +12,12 @@ namespace EventManagementSystem.Controllers
     public class FeedbackController : Controller
     {
         private readonly ApplicationDbContext _context;
-
-        public FeedbackController(ApplicationDbContext context)
+        private readonly SentimentService _sentimentService;
+        public FeedbackController(ApplicationDbContext context, SentimentService sentimentService)
         {
             _context = context;
+            _sentimentService = sentimentService;
+
         }
 
         // GET: Mở form đánh giá
@@ -66,6 +69,8 @@ namespace EventManagementSystem.Controllers
 
             if (ModelState.IsValid)
             {
+
+                feedback.Sentiment = _sentimentService.AnalyzeSentiment(feedback.Comment ?? "");
                 _context.Add(feedback);
                 await _context.SaveChangesAsync();
                 TempData["Success"] = "Cảm ơn đánh giá chi tiết của bạn!";

@@ -277,6 +277,9 @@ namespace EventManagementSystem.Migrations
                     b.Property<int>("OverallRating")
                         .HasColumnType("int");
 
+                    b.Property<string>("Sentiment")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("SubmittedAt")
                         .HasColumnType("datetime2");
 
