@@ -154,26 +154,30 @@
                 }
             </ul>
         </div>
+        @using EventManagementSystem.Helpers
+
         <div class="card-body p-4">
             <div class="tab-content" id="eventTabContent">
 
-                <!-- 1. OVERVIEW -->
-                <div class="tab-pane fade show active" id="overview-pane">
+                <!-- =================================================================================
+                     1. TAB TỔNG QUAN (OVERVIEW) - LUÔN HIỂN THỊ
+                     ================================================================================= -->
+                <div class="tab-pane fade show active" id="overview-pane" role="tabpanel">
                     <div class="row">
                         <div class="col-md-8">
-                            <h5 class="fw-bold text-navy">Event Description</h5>
-                            <p class="text-muted" style="white-space: pre-line;">@(Model.Description ?? "No description provided.")</p>
+                            <h5 class="fw-bold text-primary">Mô tả chi tiết</h5>
+                            <p class="text-secondary" style="white-space: pre-line;">@(Model.Description ?? "Chưa có mô tả chi tiết.")</p>
 
-                            <!-- Files -->
+                            <!-- FILE ĐÍNH KÈM -->
                             <div class="mt-4">
-                                <h6 class="fw-bold border-bottom pb-2"><i class="bi bi-paperclip text-teal"></i> Attachments</h6>
+                                <h6 class="fw-bold border-bottom pb-2"><i class="bi bi-paperclip"></i> Tài liệu đính kèm</h6>
                                 @if (Model.EventFiles != null && Model.EventFiles.Any())
                                 {
                                     <div class="list-group list-group-flush">
                                         @foreach (var file in Model.EventFiles)
                                         {
-                                            <a href="@file.FilePath" target="_blank" class="list-group-item list-group-item-action px-0 border-0 text-navy">
-                                                <i class="bi bi-file-earmark-text me-2"></i> @file.FileName
+                                            <a href="@file.FilePath" target="_blank" class="list-group-item list-group-item-action px-0 border-0">
+                                                <i class="bi bi-file-earmark-text text-danger me-2"></i> @file.FileName
                                                 <span class="badge bg-light text-secondary border ms-2">@((file.FileSize / 1024.0).ToString("N0")) KB</span>
                                             </a>
                                         }
@@ -182,20 +186,58 @@
                                 else
                                 {
 
-                                    <p class="text-muted small fst-italic">No files attached.</p>
+                                    <p class="text-muted small fst-italic">Không có tài liệu nào.</p>
                                 }
+                            </div>
+
+                            <!-- BIỂU ĐỒ TREND (Chỉ hiện nếu có dữ liệu) -->
+                            <div class="card mt-4 border-0 bg-light">
+                                <div class="card-body">
+                                    <h6 class="fw-bold"><i class="bi bi-graph-up"></i> Xu hướng đăng ký</h6>
+                                    <canvas id="trendChart" style="max-height: 250px;"></canvas>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Sidebar -->
+                        <!-- SIDEBAR PHẢI -->
                         <div class="col-md-4">
-                            <div class="card bg-light border-0 mb-3">
+                            <!-- Team Staff -->
+                            <div class="card bg-white border mb-3">
+                                <div class="card-header bg-light fw-bold"><i class="bi bi-people"></i> Đội ngũ nhân sự</div>
                                 <div class="card-body">
-                                    <h6 class="fw-bold text-navy"><i class="bi bi-person-badge"></i> Assigned Staff</h6>
-                                    <ul class="list-unstyled small mb-0">
-                                        @foreach (var sa in Model.StaffAssignments ?? Enumerable.Empty<EventManagementSystem.Models.StaffAssignment>())
+                                    @if (Model.StaffAssignments != null && Model.StaffAssignments.Any())
+                                    {
+                                        foreach (var team in Model.StaffAssignments.GroupBy(sa => sa.Role))
                                         {
-                                            <li class="mb-1"><i class="bi bi-check2-circle text-teal me-1"></i> @sa.Staff?.FullName <span class="text-muted">(@sa.Role)</span></li>
+                                            <div class="mb-2">
+                                                <span class="badge bg-primary bg-opacity-10 text-primary border text-uppercase mb-1">@team.Key</span>
+                                                <ul class="list-unstyled small mb-0 ps-2 ms-1 border-start border-2">
+                                                    @foreach (var mem in team)
+                                                    {
+                                                        <li>@mem.Staff?.FullName</li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        }
+                                    }
+                                    else
+                                    {
+
+                                        <span class="text-muted small">Chưa phân công.</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Thiết bị -->
+                            <div class="card bg-white border">
+                                <div class="card-header bg-light fw-bold"><i class="bi bi-box-seam"></i> Thiết bị</div>
+                                <div class="card-body">
+                                    <ul class="list-unstyled small mb-0">
+                                        @foreach (var eq in Model.EventEquipments ?? Enumerable.Empty<EventManagementSystem.Models.EventEquipment>())
+                                        {
+                                            <li class="d-flex justify-content-between border-bottom py-1">
+                                                <span>@eq.Equipment?.Name</span> <span class="fw-bold">x @eq.QuantityUsed</span>
+                                            </li>
                                         }
                                     </ul>
                                 </div>
@@ -204,61 +246,143 @@
                     </div>
                 </div>
 
-                <!-- 2. TASKS (Giữ nguyên logic partial, chỉ đổi text) -->
-                <div class="tab-pane fade" id="tasks-pane">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="m-0 text-navy fw-bold">Task Timeline</h5>
-                        @if (User.IsInRole("EventManager"))
-                        {
-                            <a asp-controller="Tasks" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary-ev btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> New Task</a>
-                        }
-                    </div>
-                    <!-- Tabs Giai đoạn -->
-                    <ul class="nav nav-pills mb-3 bg-light p-1 rounded-pill d-inline-flex" id="phaseTab" role="tablist">
-                        <li class="nav-item"><button class="nav-link active rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#pills-pre">Pre-Event</button></li>
-                        <li class="nav-item"><button class="nav-link rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#pills-during">During Event</button></li>
-                        <li class="nav-item"><button class="nav-link rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#pills-post">Post-Event</button></li>
-                    </ul>
+                <!-- =================================================================================
+                     2. TAB CÔNG VIỆC (TASKS) - HIỂN THỊ NẾU CẤU HÌNH CHO PHÉP
+                     ================================================================================= -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Tasks))
+                {
+                    <div class="tab-pane fade" id="tasks-pane" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-9">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5 class="m-0 text-primary fw-bold"><i class="bi bi-kanban"></i> Quản lý Công việc</h5>
+                                    @if (User.IsInRole("EventManager"))
+                                    {
+                                        <a asp-controller="Tasks" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> Giao việc</a>
+                                    }
+                                </div>
 
-                    <div class="tab-content">
-                        <div class="tab-pane fade show active" id="pills-pre">
-                            @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PreEvent"))
+                                <!-- Tabs Giai đoạn con -->
+                                <ul class="nav nav-pills mb-3 bg-light p-2 rounded justify-content-center" id="phaseTab" role="tablist">
+                                    <li class="nav-item"><button class="nav-link active rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#pills-pre">Trước sự kiện</button></li>
+                                    <li class="nav-item"><button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#pills-during">Trong sự kiện</button></li>
+                                    <li class="nav-item"><button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#pills-post">Sau sự kiện</button></li>
+                                </ul>
+
+                                <div class="tab-content">
+                                    <div class="tab-pane fade show active" id="pills-pre">
+                                        @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PreEvent"))
+                                    </div>
+                                    <div class="tab-pane fade" id="pills-during">
+                                        @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "DuringEvent"))
+                                    </div>
+                                    <div class="tab-pane fade" id="pills-post">
+                                        @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PostEvent"))
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <!-- BẢNG XẾP HẠNG STAFF -->
+                                @await Html.PartialAsync("_StaffPerformancePartial", allTasks)
+                            </div>
                         </div>
-                        <div class="tab-pane fade" id="pills-during">
-                            @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "DuringEvent"))
+                    </div>
+                }
+
+                <!-- =================================================================================
+                     3. TAB NGÂN SÁCH (BUDGET)
+                     ================================================================================= -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Budget))
+                {
+                    <div class="tab-pane fade" id="budget-pane" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="m-0 fw-bold"><i class="bi bi-wallet2 text-success"></i> Bảng kê Chi phí</h5>
+                            @if (User.IsInRole("EventManager"))
+                            {
+                                <a asp-controller="Budgets" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> Thêm chi phí</a>
+                            }
                         </div>
-                        <div class="tab-pane fade" id="pills-post">
-                            @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PostEvent"))
+                        @await Html.PartialAsync("_BudgetListPartial", Model.Budgets)
+                    </div>
+                }
+
+                <!-- =================================================================================
+                     4. TAB NGƯỜI THAM GIA (ATTENDEES)
+                     ================================================================================= -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Attendees))
+                {
+                    <div class="tab-pane fade" id="attendees-pane" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="m-0 fw-bold"><i class="bi bi-people-fill text-warning"></i> Danh sách đăng ký</h5>
+                            <a asp-action="ExportParticipants" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+                        </div>
+                        @await Html.PartialAsync("_AttendeeListPartial", Model.Registrations)
+                    </div>
+                }
+
+                <!-- =================================================================================
+                     5. TAB ĐÁNH GIÁ (FEEDBACK)
+                     ================================================================================= -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Feedback))
+                {
+                    <div class="tab-pane fade" id="feedback-pane" role="tabpanel">
+                        <h5 class="mb-3 fw-bold"><i class="bi bi-star-fill text-warning"></i> Thống kê Đánh giá</h5>
+                        @await Html.PartialAsync("_FeedbackSummaryPartial", Model.Feedbacks)
+                    </div>
+                }
+
+                <!-- =================================================================================
+                     6. CÁC TAB MỞ RỘNG (PLACEHOLDER CHO CÁC MODULE MỚI)
+                     ================================================================================= -->
+                <!-- Tab Gian hàng (Dành cho Triển lãm) -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Booths))
+                {
+                    <div class="tab-pane fade" id="booths-pane" role="tabpanel">
+                        <div class="text-center py-5">
+                            <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
+                                <i class="bi bi-shop-window fs-1 text-info"></i>
+                            </div>
+                            <h4 class="fw-bold text-navy">Quản lý Gian hàng & Triển lãm</h4>
+                            <p class="text-muted">Tính năng quản lý sơ đồ Booth và đơn vị thuê (Exhibitors) sẽ hiển thị ở đây.</p>
+                            <button class="btn btn-outline-primary rounded-pill disabled">Sắp ra mắt</button>
                         </div>
                     </div>
-                </div>
+                }
 
-                <!-- 3. BUDGET -->
-                <div class="tab-pane fade" id="budget-pane">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="m-0 text-navy fw-bold">Budget & Expenses</h5>
-                        @if (User.IsInRole("EventManager"))
-                        {
-                            <a asp-controller="Budgets" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary-ev btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> Add Item</a>
-                        }
+                <!-- Tab Đội thi đấu (Dành cho Thể thao / Team Building) -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Teams))
+                {
+                    <div class="tab-pane fade" id="teams-pane" role="tabpanel">
+                        <div class="text-center py-5">
+                            <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
+                                <i class="bi bi-trophy-fill fs-1 text-danger"></i>
+                            </div>
+                            <h4 class="fw-bold text-navy">Quản lý Đội & Tỉ số</h4>
+                            <p class="text-muted">Danh sách các đội đăng ký, bảng đấu (Bracket) và cập nhật tỉ số trực tiếp.</p>
+                            <button class="btn btn-outline-danger rounded-pill disabled">Sắp ra mắt</button>
+                        </div>
                     </div>
-                    @await Html.PartialAsync("_BudgetListPartial", Model.Budgets)
-                </div>
+                }
 
-                <!-- 4. ATTENDEES -->
-                <div class="tab-pane fade" id="attendees-pane">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="m-0 text-navy fw-bold">Registration List</h5>
-                        <a asp-action="ExportParticipants" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-success"><i class="bi bi-file-excel"></i> Export Excel</a>
+                <!-- TAB LỊCH TRÌNH (AGENDA) -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Schedule))
+                {
+                    <div class="tab-pane fade" id="schedule-pane" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="m-0 fw-bold text-navy"><i class="bi bi-list-columns-reverse me-2"></i> Lịch trình chi tiết</h5>
+                            @if (User.IsInRole("EventManager"))
+                            {
+                                <a asp-controller="Sessions" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary-ev btn-sm rounded-pill px-3 shadow-sm">
+                                    <i class="bi bi-plus-lg"></i> Thêm phiên (Session)
+                                </a>
+                            }
+                        </div>
+
+                        <!-- Gọi Partial View -->
+                        @await Html.PartialAsync("_AgendaPartial", Model.Sessions)
                     </div>
-                    @await Html.PartialAsync("_AttendeeListPartial", Model.Registrations)
-                </div>
+                }
 
-                <!-- 5. FEEDBACK -->
-                <div class="tab-pane fade" id="feedback-pane">
-                    <h5 class="mb-3 text-navy fw-bold">Feedback Analysis</h5>
-                    @await Html.PartialAsync("_FeedbackSummaryPartial", Model.Feedbacks)
-                </div>
             </div>
         </div>
     </div>

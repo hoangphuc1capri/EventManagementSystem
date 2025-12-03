@@ -81,6 +81,7 @@ namespace EventManagementSystem.Controllers
                 .Include(e => e.Feedbacks).ThenInclude(f => f.User)
                 .Include(e => e.StaffAssignments).ThenInclude(sa => sa.Staff)
                 .Include(e => e.EventEquipments).ThenInclude(ee => ee.Equipment)
+                .Include(e => e.Sessions).ThenInclude(s => s.Speaker) // <--- THÊM DÒNG NÀY
                 .AsNoTracking() // Dùng AsNoTracking để tăng hiệu suất vì chỉ hiển thị
                 .FirstOrDefaultAsync(m => m.Id == id);
 

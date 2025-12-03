@@ -42,7 +42,7 @@ namespace EventManagementSystem.Models
         public ICollection<StaffAssignment> StaffAssignments { get; set; } = new List<StaffAssignment>();
         public ICollection<Incident> Incidents { get; set; } = new List<Incident>();
         public ICollection<EventFile> EventFiles { get; set; } = new List<EventFile>();
-
+        public ICollection<EventSession> Sessions { get; set; } = new List<EventSession>();
 
     }
 }
