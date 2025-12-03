@@ -1,4 +1,5 @@
-﻿@model EventManagementSystem.Models.Event
+﻿@using EventManagementSystem.Helpers
+@model EventManagementSystem.Models.Event
 
 @{
     ViewData["Title"] = "Dashboard: " + Model.Name;
@@ -19,7 +20,12 @@
     <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
-                <h1 class="h3 fw-bolder text-navy mb-0">@Model.Name</h1>
+                <h1 class="h3 fw-bolder text-dark mb-1">
+                    @Model.Name
+                    <span class="badge bg-@EventTemplateConfig.GetTypeColor(Model.Type) fs-6 align-middle ms-2">
+                        @EventTemplateConfig.GetTypeName(Model.Type)
+                    </span>
+                </h1>
                 @if (!Model.IsActive)
                 {
                     <span class="badge bg-danger">Cancelled</span>
@@ -111,12 +117,41 @@
     <!-- TABS CONTENT -->
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white p-0 border-bottom">
-            <ul class="nav nav-tabs nav-tabs-ev" id="eventTab" role="tablist">
-                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#overview-pane">Overview</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tasks-pane">Tasks</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#budget-pane">Budget</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#attendees-pane">Attendees</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#feedback-pane">Feedback</button></li>
+            <ul class="nav nav-tabs nav-tabs-bordered" id="eventTab" role="tablist">
+                <!-- Tab Overview luôn hiện -->
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#overview-pane">Tổng quan</button></li>
+
+                <!-- Các Tab khác check theo Config -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Tasks))
+                {
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tasks-pane">Công việc</button></li>
+                }
+
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Budget))
+                {
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#budget-pane">Ngân sách</button></li>
+                }
+
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Attendees))
+                {
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#attendees-pane">Người tham gia</button></li>
+                }
+
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Feedback))
+                {
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#feedback-pane">Đánh giá</button></li>
+                }
+
+                <!-- TAB MỚI (CHƯA CÓ NỘI DUNG, HIỆN RA ĐỂ DEMO) -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Booths))
+                {
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#booths-pane">Gian hàng (Exhibition)</button></li>
+                }
+
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Teams))
+                {
+                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#teams-pane">Các đội (Sport)</button></li>
+                }
             </ul>
         </div>
         <div class="card-body p-4">

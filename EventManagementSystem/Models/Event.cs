@@ -28,6 +28,8 @@ namespace EventManagementSystem.Models
 
         [Column(TypeName = "decimal(18, 2)")]
         public decimal EstimatedBudget { get; set; } // Ngân sách dự kiến tổng
+        public EventType Type { get; set; } = EventType.Workshop;
+
 
         // --- Các Collection mới ---
         public ICollection<TaskItem> Tasks { get; set; } = new List<TaskItem>();
@@ -40,6 +42,7 @@ namespace EventManagementSystem.Models
         public ICollection<StaffAssignment> StaffAssignments { get; set; } = new List<StaffAssignment>();
         public ICollection<Incident> Incidents { get; set; } = new List<Incident>();
         public ICollection<EventFile> EventFiles { get; set; } = new List<EventFile>();
+
 
     }
 }

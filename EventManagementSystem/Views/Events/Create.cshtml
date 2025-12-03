@@ -17,7 +17,12 @@
 
                         <!-- Basic Info -->
                         <h6 class="fw-bold text-teal text-uppercase ls-1 mb-3 border-bottom pb-2">Basic Information</h6>
-
+                        <div class="mb-4 p-3 bg-light rounded border">
+                            <label asp-for="Type" class="form-label fw-bold text-uppercase text-primary">1. Chọn Loại hình Sự kiện</label>
+                            <select asp-for="Type" class="form-select form-select-lg" asp-items="Html.GetEnumSelectList<EventManagementSystem.Models.EventType>()">
+                            </select>
+                            <div class="form-text">Hệ thống sẽ tự động cấu hình các tính năng phù hợp với loại hình bạn chọn.</div>
+                        </div>
                         <div class="form-floating mb-3">
                             <input asp-for="Name" class="form-control bg-light border-0" placeholder="Event Name" />
                             <label asp-for="Name">Event Name</label>
