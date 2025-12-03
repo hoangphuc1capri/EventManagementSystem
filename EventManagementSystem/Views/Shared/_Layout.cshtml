@@ -3,25 +3,30 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - EMS Event</title>
-    <!-- Bootstrap 5 -->
+    <title>@ViewData["Title"] - Evensys</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <!-- Icon -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <!-- Custom CSS -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
-<body>
-    <header>
-        <!-- Thêm class navbar-custom vào đây -->
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark navbar-custom border-bottom box-shadow mb-3 py-3">
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- NAVBAR CHUẨN GLASSMORPHISM -->
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg navbar-evensys">
             <div class="container">
-                <a class="navbar-brand d-flex align-items-center" asp-area="" asp-controller="Home" asp-action="Index">
-                    <!-- Đổi Icon -->
-                    <i class="bi bi-calendar2-heart-fill me-2 text-warning" style="font-size: 1.5rem;"></i>
-                    <span>EMS EVENT</span>
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    <!-- Logo Icon (Mô phỏng hình mũi tên checkmark) -->
+                    <div class="d-flex align-items-center justify-content-center rounded-3 bg-gradient"
+                         style="width: 40px; height: 40px; background: linear-gradient(135deg, #0B2447, #00D2D3);">
+                        <i class="bi bi-check-lg text-white fs-4 fw-bold"></i>
+                    </div>
+                    <!-- Logo Text -->
+                    <span>
+                        <span class="brand-even">Even</span><span class="brand-sys">sys</span>
+                    </span>
                 </a>
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
+
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
@@ -30,12 +35,12 @@
                         <!-- 1. MENU CÔNG KHAI (AI CŨNG THẤY) -->
                         <li class="nav-item">
                             <a class="nav-link text-light" asp-area="" asp-controller="Home" asp-action="Index">
-                                <i class="bi bi-house-door-fill"></i> Trang chủ
+                                <i class="bi bi-house-door-fill"></i> Home
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link text-light" asp-area="" asp-controller="Home" asp-action="Calendar">
-                                <i class="bi bi-calendar3"></i> Lịch Sự kiện
+                                <i class="bi bi-calendar3"></i> Event Calendar
                             </a>
                         </li>
 
@@ -44,7 +49,7 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-info fw-bold" asp-controller="Tickets" asp-action="Index">
-                                    <i class="bi bi-ticket-perforated"></i> Vé của tôi
+                                    <i class="bi bi-ticket-perforated"></i> My Tickets
                                 </a>
                             </li>
                         }
@@ -54,12 +59,12 @@
                         {
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle text-success fw-bold" href="#" id="managerDropdown" role="button" data-bs-toggle="dropdown">
-                                    <i class="bi bi-briefcase-fill"></i> Quản lý Sự kiện
+                                    <i class="bi bi-briefcase-fill"></i> Event Management
                                 </a>
                                 <ul class="dropdown-menu" aria-labelledby="managerDropdown">
                                     <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Events" asp-action="Index">Tất cả Sự kiện</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Events" asp-action="Create">Tạo Sự kiện mới</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Events" asp-action="Index">Event List</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Events" asp-action="Create">Create event</a></li>
                                    
                                 </ul>
                             </li>
@@ -70,7 +75,7 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-warning fw-bold" asp-controller="Tasks" asp-action="MyTasks">
-                                    <i class="bi bi-list-task"></i> Nhiệm vụ của tôi
+                                    <i class="bi bi-list-task"></i> My Tasks
                                 </a>
                             </li>
                             <li class="nav-item">
@@ -80,7 +85,7 @@
                             </li>
                             <li class="nav-item">
                             <a class="nav-link text-warning" asp-controller="Attendance" asp-action="Index">
-                                <i class="bi bi-clock-history"></i> Chấm công
+                                    <i class="bi bi-clock-history"></i> Attendance
                             </a>
                              </li>
                         }
@@ -90,19 +95,19 @@
                         {
                             <li class="nav-item dropdown">
                                 <a class="nav-link dropdown-toggle text-danger fw-bold" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown">
-                                    <i class="bi bi-shield-lock-fill"></i> Quản trị Hệ thống
+                                    <i class="bi bi-shield-lock-fill"></i> System Admin
                                 </a>
                                 <ul class="dropdown-menu" aria-labelledby="adminDropdown">
-                                    <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard Tổng</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
                                     <li>
                                         <a class="dropdown-item" asp-controller="UserManagement" asp-action="Index">
-                                            <i class="bi bi-people-fill"></i> Quản lý Tài khoản
+                                            <i class="bi bi-people-fill"></i> Account Management
                                         </a>
                                     </li>
                                     @* <li><hr class="dropdown-divider"></li> *@
-                                    <li><a class="dropdown-item" asp-controller="Rooms" asp-action="Index">Quản lý Phòng</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Equipments" asp-action="Index">Quản lý Thiết bị</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Incidents" asp-action="Index">Xem Sự cố</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Rooms" asp-action="Index">Room Management</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Equipments" asp-action="Index">Technical Management</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Incidents" asp-action="Index">Report</a></li>
                                 </ul>
                             </li>
                         }
@@ -135,27 +140,12 @@
 
     <footer class="mt-5">
         <div class="container text-center">
-            <div class="row">
-                <div class="col-md-4 mb-3 text-md-start">
-                    <h5 class="text-white fw-bold"><i class="bi bi-rocket-takeoff text-success"></i> EMS Event</h5>
-                    <p class="small opacity-75">Hệ thống quản lý sự kiện chuyên nghiệp, hiện đại và tối ưu hóa trải nghiệm người dùng.</p>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <h6 class="text-uppercase fw-bold text-white-50">Liên kết</h6>
-                    <ul class="list-unstyled">
-                        <li><a href="#" class="text-decoration-none text-light opacity-75">Về chúng tôi</a></li>
-                        <li><a href="#" class="text-decoration-none text-light opacity-75">Liên hệ</a></li>
-                    </ul>
-                </div>
-                <div class="col-md-4 text-md-end">
-                    <p class="small opacity-50">&copy; 2024 Event Management System.</p>
-                    <div class="fs-5">
-                        <i class="bi bi-facebook me-3"></i>
-                        <i class="bi bi-instagram me-3"></i>
-                        <i class="bi bi-youtube"></i>
-                    </div>
-                </div>
+            <div class="mb-3">
+                <span class="fw-bold fs-4"><span class="text-white">Even</span><span class="text-teal">sys</span></span>
             </div>
+            <p class="text-white-50 small">Event Management Simplified by HoangPhuc</p>
+            <hr class="border-secondary opacity-25 my-4" />
+            <small class="text-white-50">&copy; 2025 Evensys. All rights reserved.</small>
         </div>
     </footer>
 
@@ -166,8 +156,8 @@
     <!-- CHATBOT WIDGET -->
     <div id="chatbot-container">
         <div id="chat-window" class="shadow-lg">
-            <div class="chat-header bg-gradient-primary text-white d-flex justify-content-between align-items-center p-3">
-                <span><i class="bi bi-robot"></i> Trợ lý ảo EMS</span>
+            <div class="chat-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-robot me-2"></i> Evensys AI Support</span>
                 <button onclick="toggleChat()" class="btn-close btn-close-white"></button>
             </div>
             <div id="chat-body" class="p-3">
@@ -188,50 +178,53 @@
     <style>
         #chatbot-container {
             position: fixed;
-            bottom: 20px;
-            right: 20px;
+            bottom: 30px;
+            right: 30px;
             z-index: 9999;
         }
 
         #chat-window {
-            width: 300px;
-            height: 400px;
+            width: 320px;
+            height: 450px;
             background: white;
-            border-radius: 15px;
+            border-radius: 16px;
             display: none;
             flex-direction: column;
             overflow: hidden;
+            box-shadow: 0 10px 40px rgba(11, 36, 71, 0.2);
+            border: 1px solid rgba(0,0,0,0.05);
         }
 
-        #chat-body {
-            flex: 1;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            font-size: 0.9rem;
+        /* Header màu Navy */
+        .chat-header {
+            background: linear-gradient(135deg, #0B2447, #19376D);
+            color: white;
+            padding: 15px;
+            font-weight: bold;
         }
 
-        .msg {
-            padding: 8px 12px;
-            border-radius: 15px;
-            max-width: 80%;
-        }
-
+        /* Tin nhắn Bot màu Xám nhạt */
         .bot-msg {
             background: #f1f5f9;
-            color: #333;
+            color: #334155;
             align-self: flex-start;
             border-bottom-left-radius: 2px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
         }
 
+        /* Tin nhắn User màu Teal */
         .user-msg {
-            background: #4f46e5;
-            color: white;
+            background: #00D2D3; /* Teal */
+            color: #0B2447; /* Navy text */
             align-self: flex-end;
             border-bottom-right-radius: 2px;
+            margin-bottom: 10px;
+            font-weight: 600;
+            box-shadow: 0 2px 5px rgba(0, 210, 211, 0.2);
         }
 
+        /* Nút Toggle tròn màu Teal */
         #chat-toggle-btn {
             width: 60px;
             height: 60px;
@@ -239,10 +232,14 @@
             align-items: center;
             justify-content: center;
             transition: transform 0.3s;
+            background: #00D2D3;
+            color: #0B2447;
+            border: none;
         }
 
             #chat-toggle-btn:hover {
                 transform: scale(1.1);
+                background: #00b8b9;
             }
     </style>
 

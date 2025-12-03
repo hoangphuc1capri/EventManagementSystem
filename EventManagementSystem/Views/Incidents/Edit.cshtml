@@ -1,0 +1,61 @@
+﻿@model EventManagementSystem.Models.Incident
+@{
+    ViewData["Title"] = "Edit Incident";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-lg border-top border-5 border-warning">
+                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                    <h3 class="fw-bold text-navy"><i class="bi bi-pencil-fill text-warning me-2"></i> Edit Incident Report</h3>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Edit">
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="EventId" /> <!-- Giữ nguyên Event -->
+                        <input type="hidden" asp-for="ReportedByUserId" /> <!-- Giữ nguyên người báo -->
+                        <input type="hidden" asp-for="ReportedTime" />
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Title" class="form-control bg-light border-0" />
+                            <label asp-for="Title">Issue Title</label>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <select asp-for="Severity" class="form-select bg-light border-0">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                            <label asp-for="Severity">Severity Level</label>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <textarea asp-for="Description" class="form-control bg-light border-0" style="height: 120px"></textarea>
+                            <label asp-for="Description">Description</label>
+                        </div>
+
+                        <div class="form-check form-switch mb-4">
+                            <input class="form-check-input" type="checkbox" asp-for="IsResolved">
+                            <label class="form-check-label fw-bold" asp-for="IsResolved">Mark as Resolved</label>
+                        </div>
+
+                        <div class="form-floating mb-4">
+                            <input asp-for="ResolutionNotes" class="form-control bg-light border-0" />
+                            <label asp-for="ResolutionNotes">Resolution Notes (Optional)</label>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-warning text-dark btn-lg shadow-sm fw-bold">
+                                Update Report
+                            </button>
+                            <a asp-action="Index" class="btn btn-light text-muted">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

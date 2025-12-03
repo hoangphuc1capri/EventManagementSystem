@@ -1,297 +1,197 @@
-﻿/* IMPORT FONT "Inter" */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+﻿/* --- 1. IMPORT FONTS & VARIABLES --- */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-    /* BẢNG MÀU INDIGO - VIOLET (MODERN TECH) */
-    --primary: #4f46e5; /* Indigo 600 - Màu chủ đạo tin cậy */
-    --primary-dark: #3730a3; /* Indigo 800 */
-    --primary-light: #e0e7ff; /* Indigo 100 */
+    /* Brand Colors based on "Evensys" Logo */
+    --ev-navy: #0B2447; /* Dark Blue */
+    --ev-blue: #19376D; /* Medium Blue */
+    --ev-teal: #00D2D3; /* Bright Cyan/Teal */
+    --ev-light-teal: #A5F1E9; /* Light Cyan */
 
-    --secondary: #64748b; /* Slate 500 */
-    --accent: #f43f5e; /* Rose 500 - Màu nhấn (Nút bấm quan trọng) */
-
-    --bg-body: #f8fafc; /* Slate 50 - Nền xám xanh cực nhạt */
-    --glass: rgba(255, 255, 255, 0.9);
+    --bg-body: #F8F9FA; /* Light Gray Background */
+    --text-main: #2D3748;
+    --text-muted: #718096;
+    /* Gradients */
+    --gradient-brand: linear-gradient(135deg, var(--ev-navy) 0%, var(--ev-blue) 50%, var(--ev-teal) 100%);
+    --gradient-hover: linear-gradient(135deg, var(--ev-blue) 0%, var(--ev-teal) 100%);
+    /* Effects */
+    --shadow-sm: 0 2px 4px rgba(11, 36, 71, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(11, 36, 71, 0.1), 0 2px 4px -1px rgba(11, 36, 71, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(11, 36, 71, 0.1), 0 4px 6px -2px rgba(11, 36, 71, 0.05);
+    --shadow-glow: 0 0 15px rgba(0, 210, 211, 0.3);
+    --radius: 16px;
 }
 
 body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     background-color: var(--bg-body);
-    color: #334155;
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    margin: 0;
+    color: var(--text-main);
+    overflow-x: hidden;
 }
 
-/* --- NAVBAR (Gradient Indigo -> Violet) --- */
-.navbar-custom {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-    padding: 0.8rem 0;
-    box-shadow: 0 4px 20px rgba(79, 70, 229, 0.25);
+/* --- 2. NAVBAR (GLASSMORPHISM) --- */
+.navbar-evensys {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: var(--shadow-sm);
+    padding: 1rem 0;
+    transition: all 0.3s ease;
 }
 
 .navbar-brand {
     font-weight: 800;
-    font-size: 1.6rem;
+    font-size: 1.75rem;
     letter-spacing: -0.5px;
-    color: white !important;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.brand-even {
+    color: var(--ev-navy);
+}
+
+.brand-sys {
+    color: var(--ev-teal);
+    background: linear-gradient(90deg, var(--ev-teal), #2ecc71);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
 }
 
 .nav-link {
-    font-weight: 500;
-    color: rgba(255,255,255,0.85) !important;
-    margin: 0 5px;
-    padding: 8px 15px !important;
-    border-radius: 8px;
-    transition: all 0.3s;
-}
-
-    .nav-link:hover, .nav-link:focus {
-        background: rgba(255,255,255,0.15);
-        color: #fff !important;
-        transform: translateY(-1px);
-    }
-
-/* --- MAIN CONTENT --- */
-main {
-    flex: 1;
-    padding-bottom: 3rem;
-}
-
-/* --- CARDS (Thẻ Sự Kiện) --- */
-.event-card {
-    background: white;
-    border: 1px solid rgba(79, 70, 229, 0.1);
-    border-radius: 1.25rem;
-    overflow: hidden;
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
-    height: 100%;
-}
-
-    .event-card:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(79, 70, 229, 0.15);
-        border-color: var(--primary);
-    }
-
-.card-img-wrapper {
-    position: relative;
-    height: 220px;
-    overflow: hidden;
-}
-
-    .card-img-wrapper img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        transition: transform 0.6s ease;
-    }
-
-.event-card:hover .card-img-wrapper img {
-    transform: scale(1.15);
-}
-
-/* --- BADGES --- */
-.date-badge {
-    position: absolute;
-    top: 15px;
-    left: 15px;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 10px;
-    padding: 6px 12px;
-    text-align: center;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-    z-index: 10;
-    min-width: 55px;
-}
-
-    .date-badge .day {
-        font-size: 1.3rem;
-        font-weight: 800;
-        color: var(--primary);
-        line-height: 1;
-    }
-
-    .date-badge .month {
-        font-size: 0.7rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: var(--secondary);
-        margin-top: 2px;
-    }
-
-/* --- BUTTONS --- */
-.btn-primary-custom {
-    background: linear-gradient(to right, #4f46e5, #4338ca);
-    border: none;
-    color: white;
-    padding: 10px 25px;
-    border-radius: 10px;
+    color: var(--ev-navy) !important;
     font-weight: 600;
+    margin: 0 5px;
+    padding: 8px 16px !important;
+    border-radius: 50px;
     transition: all 0.3s;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
 }
 
-    .btn-primary-custom:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(79, 70, 229, 0.4);
-        color: white;
+    .nav-link:hover, .nav-link.active {
+        background-color: rgba(0, 210, 211, 0.1);
+        color: var(--ev-teal) !important;
     }
 
-/* Nút Accent (Màu đỏ hồng - Dùng cho Đăng ký/Mua vé) */
-.btn-accent {
-    background: linear-gradient(to right, #f43f5e, #e11d48);
-    color: white;
+/* --- 3. BUTTONS (MODERN) --- */
+.btn {
+    border-radius: 50px; /* Pill shape */
+    padding: 0.6rem 1.5rem;
+    font-weight: 700;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     border: none;
-    box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
 }
 
-    .btn-accent:hover {
-        background: linear-gradient(to right, #e11d48, #be123c);
-        color: white;
+.btn-primary-ev {
+    background: var(--gradient-brand);
+    color: white;
+    box-shadow: 0 4px 10px rgba(11, 36, 71, 0.2);
+}
+
+    .btn-primary-ev:hover {
+        background: var(--gradient-hover);
         transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(244, 63, 94, 0.4);
+        box-shadow: 0 8px 20px rgba(0, 210, 211, 0.3); /* Glow effect */
+        color: white;
     }
 
-/* --- FOOTER --- */
+.btn-outline-ev {
+    background: white;
+    border: 2px solid var(--ev-navy);
+    color: var(--ev-navy);
+}
+
+    .btn-outline-ev:hover {
+        background: var(--ev-navy);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+/* --- 4. CARDS (HOVER LIFT) --- */
+.card-ev {
+    background: white;
+    border: 1px solid rgba(0,0,0,0.05);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    transition: all 0.4s ease;
+    overflow: hidden;
+}
+
+    .card-ev:hover {
+        transform: translateY(-8px);
+        box-shadow: var(--shadow-lg), var(--shadow-glow); /* Kết hợp đổ bóng thường và glow màu xanh */
+        border-color: var(--ev-teal);
+    }
+
+    .card-ev .card-img-top {
+        height: 200px;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .card-ev:hover .card-img-top {
+        transform: scale(1.05);
+    }
+
+/* --- 5. UTILITIES & ANIMATIONS --- */
+.text-navy {
+    color: var(--ev-navy) !important;
+}
+
+.text-teal {
+    color: var(--ev-teal) !important;
+}
+
+.bg-navy {
+    background-color: var(--ev-navy) !important;
+}
+
+/* Animation Fade In Up */
+.animate-up {
+    animation: fadeInUp 0.8s ease-out forwards;
+    opacity: 0;
+    transform: translateY(30px);
+}
+
+.delay-1 {
+    animation-delay: 0.1s;
+}
+
+.delay-2 {
+    animation-delay: 0.2s;
+}
+
+.delay-3 {
+    animation-delay: 0.3s;
+}
+
+@keyframes fadeInUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--ev-blue);
+    border-radius: 4px;
+}
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--ev-teal);
+    }
+
+/* Footer */
 footer {
-    background: #0f172a; /* Slate 900 */
-    color: #94a3b8;
+    background: var(--ev-navy);
+    color: white;
     padding: 3rem 0;
     margin-top: auto;
-    border-top: 4px solid var(--primary);
 }
-
-/* --- HELPERS --- */
-.text-primary-custom {
-    color: var(--primary) !important;
-}
-
-.bg-light-indigo {
-    background-color: var(--primary-light);
-    color: var(--primary-dark);
-}
-/* --- TICKET STYLING (Vé của tôi) --- */
-.ticket-card {
-    background: white;
-    border-radius: 1rem;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    border: 1px solid rgba(0,0,0,0.05);
-    transition: transform 0.3s;
-}
-
-    .ticket-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 25px rgba(79, 70, 229, 0.15);
-    }
-
-.ticket-left {
-    padding: 1.5rem;
-    border-right: 2px dashed #cbd5e1; /* Đường cắt vé */
-    position: relative;
-}
-    /* Tạo hình bán nguyệt ở đường cắt vé */
-    .ticket-left::after, .ticket-left::before {
-        content: "";
-        position: absolute;
-        right: -10px;
-        width: 20px;
-        height: 20px;
-        background-color: var(--bg-body);
-        border-radius: 50%;
-    }
-
-    .ticket-left::after {
-        top: -10px;
-    }
-
-    .ticket-left::before {
-        bottom: -10px;
-    }
-
-.ticket-right {
-    background-color: #f8fafc;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-}
-
-/* --- DASHBOARD CARDS --- */
-.stats-card {
-    border-left: 4px solid;
-    transition: 0.3s;
-}
-
-.stats-card-primary {
-    border-color: var(--primary);
-}
-
-.stats-card-success {
-    border-color: var(--success-color);
-}
-
-.stats-card-warning {
-    border-color: var(--warning-color);
-}
-
-.stats-card-info {
-    border-color: var(--info-color);
-}
-
-.stats-icon {
-    opacity: 0.2;
-    transform: rotate(15deg);
-}
-/* --- NÂNG CẤP GIAO DIỆN TRANG DETAILS --- */
-
-/* 1. Làm đẹp các thẻ KPI Card */
-.kpi-card {
-    background-color: #f8f9fc; /* Nền xám xanh cực nhạt */
-    border: 1px solid #e3e6f0;
-    border-radius: 0.75rem;
-    transition: all 0.3s;
-}
-
-    .kpi-card:hover {
-        border-color: var(--primary);
-        box-shadow: 0 0.5rem 1rem rgba(0,0,0,.1);
-    }
-
-/* === NÂNG CẤP GIAO DIỆN TAB (PHIÊN BẢN SỬA LỖI) === */
-
-/* Bọc bên ngoài thanh Tab */
-.card-header .nav-tabs-bordered {
-    border-bottom: 1px solid #dee2e6; /* Đường kẻ ngang mờ cho cả thanh */
-}
-
-/* Các nút Tab (Cả active và inactive) */
-.nav-tabs-bordered .nav-link {
-    margin-bottom: -1px; /* Quan trọng: để border của nút active đè lên border chung */
-    border: none; /* Bỏ hết viền mặc định */
-    color: #6c757d; /* Màu xám cho các tab không được chọn */
-    background: none;
-    padding: 1rem 1.25rem;
-    font-weight: 600;
-    transition: color 0.2s ease-in-out, border-color 0.2s ease-in-out;
-}
-
-    /* Khi di chuột vào Tab */
-    .nav-tabs-bordered .nav-link:hover,
-    .nav-tabs-bordered .nav-link:focus {
-        color: #4f46e5; /* Đổi sang màu Indigo */
-        border-bottom: 3px solid #a5b4fc; /* Hiện đường kẻ nhạt */
-    }
-
-    /* Tab đang được chọn (active) - Quan trọng nhất */
-    .nav-tabs-bordered .nav-link.active {
-        color: #4f46e5 !important; /* Dùng !important để ghi đè mọi style khác */
-        background-color: transparent !important;
-        border-bottom: 3px solid #4f46e5 !important; /* Đường kẻ xanh đậm và rõ ràng */
-    }

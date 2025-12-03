@@ -1,91 +1,60 @@
 ﻿@model EventManagementSystem.Models.DashboardViewModel
 @{
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "System Analytics";
 }
 
 <div class="container-fluid py-4">
-    <div class="d-sm-flex align-items-center justify-content-between mb-4">
-        <h1 class="h3 mb-0 text-gray-800 fw-bold border-start border-5 border-primary ps-3">Dashboard Tổng Quan</h1>
-        <a href="#" class="d-none d-sm-inline-block btn btn-sm btn-primary-custom shadow-sm"><i class="bi bi-download"></i> Tải báo cáo</a>
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 fw-bold text-navy">Overview Analytics</h1>
+        <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i> Export Report</button>
     </div>
 
-    <!-- Hàng thẻ thống kê -->
+    <!-- STATS CARDS -->
     <div class="row g-4 mb-4">
-        <!-- Tổng sự kiện -->
+        <!-- Events -->
         <div class="col-xl-3 col-md-6">
-            <div class="card stats-card stats-card-primary shadow h-100 py-2">
+            <div class="card h-100 border-0 shadow-sm border-start border-4" style="border-color: var(--ev-navy) !important;">
                 <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Tổng Sự Kiện</div>
-                            <div class="h3 mb-0 fw-bold text-gray-800">@Model.TotalEvents</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="bi bi-calendar2-event-fill fa-2x text-gray-300 fs-1 stats-icon text-primary"></i>
-                        </div>
-                    </div>
+                    <div class="text-xs fw-bold text-navy text-uppercase mb-1">Total Events</div>
+                    <div class="h3 mb-0 fw-bold text-dark">@Model.TotalEvents</div>
                 </div>
             </div>
         </div>
-
-        <!-- Thành viên -->
+        <!-- Users -->
         <div class="col-xl-3 col-md-6">
-            <div class="card stats-card stats-card-success shadow h-100 py-2">
+            <div class="card h-100 border-0 shadow-sm border-start border-4" style="border-color: var(--ev-teal) !important;">
                 <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Thành viên</div>
-                            <div class="h3 mb-0 fw-bold text-gray-800">@Model.TotalUsers</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="bi bi-people-fill fa-2x text-gray-300 fs-1 stats-icon text-success"></i>
-                        </div>
-                    </div>
+                    <div class="text-xs fw-bold text-teal text-uppercase mb-1">Total Users</div>
+                    <div class="h3 mb-0 fw-bold text-dark">@Model.TotalUsers</div>
                 </div>
             </div>
         </div>
-
-        <!-- Lượt đăng ký -->
+        <!-- Registrations -->
         <div class="col-xl-3 col-md-6">
-            <div class="card stats-card stats-card-info shadow h-100 py-2">
+            <div class="card h-100 border-0 shadow-sm border-start border-4 border-info">
                 <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs fw-bold text-info text-uppercase mb-1">Lượt Đăng Ký</div>
-                            <div class="h3 mb-0 fw-bold text-gray-800">@Model.TotalRegistrations</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="bi bi-ticket-perforated-fill fa-2x text-gray-300 fs-1 stats-icon text-info"></i>
-                        </div>
-                    </div>
+                    <div class="text-xs fw-bold text-info text-uppercase mb-1">Registrations</div>
+                    <div class="h3 mb-0 fw-bold text-dark">@Model.TotalRegistrations</div>
                 </div>
             </div>
         </div>
-
-        <!-- Check-in -->
+        <!-- Check-ins -->
         <div class="col-xl-3 col-md-6">
-            <div class="card stats-card stats-card-warning shadow h-100 py-2">
+            <div class="card h-100 border-0 shadow-sm border-start border-4 border-success">
                 <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">Đã Check-in</div>
-                            <div class="h3 mb-0 fw-bold text-gray-800">@Model.CheckInCount</div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="bi bi-qr-code-scan fa-2x text-gray-300 fs-1 stats-icon text-warning"></i>
-                        </div>
-                    </div>
+                    <div class="text-xs fw-bold text-success text-uppercase mb-1">Check-ins</div>
+                    <div class="h3 mb-0 fw-bold text-dark">@Model.CheckInCount</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Hàng biểu đồ -->
-    <div class="row">
+    <!-- CHARTS -->
+    <div class="row g-4">
         <div class="col-xl-8 col-lg-7">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3 bg-white d-flex flex-row align-items-center justify-content-between">
-                    <h6 class="m-0 fw-bold text-primary">Biểu đồ sự kiện theo tháng</h6>
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-navy">Events per Month</h6>
                 </div>
                 <div class="card-body">
                     <div class="chart-area">
@@ -96,9 +65,9 @@
         </div>
 
         <div class="col-xl-4 col-lg-5">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3 bg-white">
-                    <h6 class="m-0 fw-bold text-primary">Tỷ lệ tham gia</h6>
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-navy">Attendance Rate</h6>
                 </div>
                 <div class="card-body">
                     <div class="chart-pie pt-4 pb-2">
@@ -111,26 +80,28 @@
 </div>
 
 @section Scripts {
-    <!-- Thư viện Chart.js (CDN) -->
+    <!-- Chart.js Library -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <script>
-        // --- 1. CHUẨN BỊ DỮ LIỆU (Từ C# -> JavaScript) ---
-        // Sử dụng System.Text.Json để chuyển đổi dữ liệu an toàn
-          
-        // --- SỬA ĐOẠN NÀY ---
-             const checkInCount = Number('@Model.CheckInCount');
-        const noShowCount = Number('@Model.NoShowCount');
+        // --- 1. PREPARE DATA (C# -> JS) ---
+        // Brand Colors
+        const colorNavy = '#0B2447';
+        const colorTeal = '#00D2D3';
+        const colorGray = '#e2e8f0';
 
-        // 2. Dữ liệu mảng (Bọc trong dấu nháy đơn '...' và dùng Html.Raw)
-        const monthLabels = JSON.parse('@Html.Raw(Json.Serialize(Model.Labels ?? new List<string>()))');
-        const monthData = JSON.parse('@Html.Raw(Json.Serialize(Model.DataValues ?? new List<int>()))');
+        const checkInCount = @Model.CheckInCount;
+        const noShowCount = @Model.NoShowCount;
 
-        // Cấu hình Font và Màu mặc định cho biểu đồ
-        Chart.defaults.font.family = "'Inter', 'Nunito', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', sans-serif";
-        Chart.defaults.color = '#858796';
+        // Use JsonSerializer for safe data transfer
+        const monthLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Labels ?? new List<string>()));
+        const monthData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DataValues ?? new List<int>()));
 
-        // --- 2. VẼ BIỂU ĐỒ CỘT (BAR CHART) - SỰ KIỆN THEO THÁNG ---
+        // Global Defaults
+        Chart.defaults.font.family = "'Plus Jakarta Sans', 'Inter', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        // --- 2. BAR CHART (Events per Month) ---
         const ctxArea = document.getElementById("myAreaChart");
         if (ctxArea) {
             new Chart(ctxArea, {
@@ -138,96 +109,81 @@
                 data: {
                     labels: monthLabels,
                     datasets: [{
-                        label: "Số sự kiện",
-                        backgroundColor: "#4f46e5", // Màu Indigo chủ đạo
-                        hoverBackgroundColor: "#3730a3",
-                        borderColor: "#4f46e5",
-                        borderRadius: 5, // Bo tròn đầu cột cho hiện đại
+                        label: "Events",
+                        backgroundColor: colorNavy, // Brand Navy
+                        hoverBackgroundColor: "#19376D",
+                        borderRadius: 6, // Rounded bars
                         data: monthData,
                         barPercentage: 0.6,
                     }],
                 },
                 options: {
                     maintainAspectRatio: false,
-                    layout: {
-                        padding: { left: 10, right: 25, top: 25, bottom: 0 }
-                    },
+                    layout: { padding: { left: 10, right: 25, top: 25, bottom: 0 } },
                     scales: {
                         x: {
                             grid: { display: false, drawBorder: false },
                             ticks: { maxTicksLimit: 12 }
                         },
                         y: {
-                            ticks: {
-                                maxTicksLimit: 5,
-                                padding: 10,
-                                callback: function(value) { return value; } // Format số
-                            },
                             grid: {
-                                color: "rgb(234, 236, 244)",
-                                zeroLineColor: "rgb(234, 236, 244)",
-                                drawBorder: false,
                                 borderDash: [2],
-                                zeroLineBorderDash: [2]
-                            }
+                                drawBorder: false,
+                                color: "#f1f5f9",
+                                zeroLineColor: "#f1f5f9"
+                            },
+                            ticks: { maxTicksLimit: 5, padding: 10 }
                         }
                     },
                     plugins: {
-                        legend: { display: false }, // Ẩn chú thích vì chỉ có 1 cột
+                        legend: { display: false },
                         tooltip: {
                             backgroundColor: "rgb(255,255,255)",
-                            bodyColor: "#858796",
-                            titleColor: '#6e707e',
-                            titleMarginBottom: 10,
-                            borderColor: '#dddfeb',
+                            bodyColor: "#1e293b",
+                            titleColor: '#1e293b',
+                            borderColor: '#e2e8f0',
                             borderWidth: 1,
-                            xPadding: 15,
-                            yPadding: 15,
+                            padding: 12,
                             displayColors: false,
-                            intersect: false,
-                            mode: 'index',
-                            caretPadding: 10,
                         }
                     }
                 }
             });
         }
 
-        // --- 3. VẼ BIỂU ĐỒ TRÒN (DOUGHNUT CHART) - TỶ LỆ THAM GIA ---
+        // --- 3. DOUGHNUT CHART (Attendance Rate) ---
         const ctxPie = document.getElementById("myPieChart");
         if (ctxPie) {
             new Chart(ctxPie, {
                 type: 'doughnut',
                 data: {
-                    labels: ["Đã Check-in", "Vắng mặt"],
+                    labels: ["Checked In", "No Show"],
                     datasets: [{
                         data: [checkInCount, noShowCount],
-                        backgroundColor: ['#1cc88a', '#e74a3b'], // Xanh lá (Success) & Đỏ (Danger)
-                        hoverBackgroundColor: ['#17a673', '#be2617'],
-                        hoverBorderColor: "rgba(234, 236, 244, 1)",
+                        backgroundColor: [colorTeal, colorGray], // Brand Teal & Gray
+                        hoverBackgroundColor: ["#2dd4bf", "#cbd5e1"],
+                        borderWidth: 0,
                     }],
                 },
                 options: {
                     maintainAspectRatio: false,
-                    cutout: '75%', // Độ mỏng của vòng tròn
+                    cutout: '75%',
                     plugins: {
                         legend: {
                             display: true,
                             position: 'bottom',
                             labels: {
                                 usePointStyle: true,
-                                padding: 20
+                                padding: 20,
+                                font: { size: 12 }
                             }
                         },
                         tooltip: {
                             backgroundColor: "rgb(255,255,255)",
-                            bodyColor: "#858796",
-                            borderColor: '#dddfeb',
+                            bodyColor: "#1e293b",
+                            borderColor: '#e2e8f0',
                             borderWidth: 1,
-                            xPadding: 15,
-                            yPadding: 15,
-                            displayColors: true,
-                            caretPadding: 10,
+                            padding: 12
                         }
                     },
                 },

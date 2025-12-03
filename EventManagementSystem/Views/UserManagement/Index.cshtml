@@ -1,33 +1,42 @@
 ﻿@model IEnumerable<UserViewModel>
 @{
-    ViewData["Title"] = "Quản lý Tài khoản";
+    ViewData["Title"] = "User Management";
 }
 
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 fw-bolder text-dark">Quản lý Tài khoản</h1>
-        <!-- Nút tạo tài khoản mới (sẽ làm sau) -->
-        <a href="#" class="btn btn-primary-custom disabled"><i class="bi bi-person-plus-fill"></i> Tạo tài khoản mới</a>
+        <h1 class="h3 fw-bold text-navy">User Management</h1>
+        <button class="btn btn-primary-ev rounded-pill px-4 shadow-sm disabled"><i class="bi bi-person-plus-fill me-2"></i> Add New User</button>
     </div>
 
-    <div class="card shadow border-0">
-        <div class="card-body">
+    <div class="card card-ev border-0 shadow-sm">
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead class="table-light">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
                         <tr>
-                            <th>Họ và Tên</th>
-                            <th>Email</th>
-                            <th>Vai trò (Roles)</th>
-                            <th class="text-end">Hành động</th>
+                            <th class="ps-4 text-uppercase text-secondary small fw-bold">User</th>
+                            <th class="text-uppercase text-secondary small fw-bold">Email</th>
+                            <th class="text-uppercase text-secondary small fw-bold">Assigned Roles</th>
+                            <th class="text-end pe-4">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var user in Model)
                         {
                             <tr>
-                                <td class="fw-bold">@user.FullName</td>
-                                <td>@user.Email</td>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-light-indigo text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; font-weight: bold;">
+                                            @(user.FullName?.Substring(0, 1).ToUpper() ?? "U")
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-navy">@user.FullName</div>
+                                            <div class="small text-muted">ID: @user.Id.Substring(0, 8)...</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-muted">@user.Email</td>
                                 <td>
                                     @foreach (var role in user.Roles)
                                     {
@@ -36,12 +45,12 @@
                                         else if (role == "EventManager") { badgeClass = "bg-success"; }
                                         else if (role == "Staff") { badgeClass = "bg-warning text-dark"; }
                                         else if (role == "User") { badgeClass = "bg-info"; }
-                                        <span class="badge @badgeClass me-1">@role</span>
+                                        <span class="badge @badgeClass me-1 shadow-sm">@role</span>
                                     }
                                 </td>
-                                <td class="text-end">
-                                    <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary">
-                                        <i class="bi bi-shield-check"></i> Sửa quyền
+                                <td class="text-end pe-4">
+                                    <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        <i class="bi bi-shield-lock me-1"></i> Manage Roles
                                     </a>
                                 </td>
                             </tr>

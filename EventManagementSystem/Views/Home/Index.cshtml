@@ -1,136 +1,197 @@
 ﻿@model IEnumerable<EventManagementSystem.Models.Event>
 @{
-    ViewData["Title"] = "Trang chủ";
+    ViewData["Title"] = "Home";
 }
 
-<!-- HERO SECTION: Indigo - Violet Modern -->
-<div class="p-5 mb-5 rounded-4 text-white shadow-lg position-relative overflow-hidden"
-     style="background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 100%); min-height: 450px; display: flex; align-items: center;">
-
-    <!-- Họa tiết trang trí chìm -->
-    <div class="position-absolute top-0 end-0 opacity-10">
-        <i class="bi bi-calendar-event" style="font-size: 400px; transform: rotate(15deg) translate(50px, -50px); color: #fff;"></i>
+<!-- 1. HERO SECTION -->
+<section class="position-relative overflow-hidden text-white" style="background: radial-gradient(circle at top right, #19376D, #0B2447); padding: 140px 0 100px;">
+    <!-- Abstract Background -->
+    <div class="position-absolute top-0 end-0 opacity-25">
+        <svg width="600" height="600" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <path fill="#00D2D3" d="M44.7,-76.4C58.9,-69.2,71.8,-59.1,81.6,-46.6C91.4,-34.1,98.1,-19.2,95.8,-5.3C93.5,8.6,82.2,21.5,71.2,32.7C60.2,43.9,49.5,53.4,37.6,61.7C25.7,70,12.6,77.1,-1.2,79.2C-15,81.3,-28.3,78.4,-40.4,71.1C-52.5,63.8,-63.4,52.1,-71.4,39C-79.4,25.9,-84.5,11.4,-82.9,-2.4C-81.3,-16.2,-73,-29.3,-62.7,-39.8C-52.4,-50.3,-40.1,-58.2,-27.6,-66.2C-15.1,-74.2,-2.4,-82.3,12,-84.6C26.4,-86.9,40,-83.4,44.7,-76.4Z" transform="translate(100 100)" />
+        </svg>
     </div>
-    @* <div class="position-absolute bottom-0 start-0 opacity-10">
-        <i class="bi bi-ticket-perforated-fill" style="font-size: 200px; transform: translate(-30px, 30px); color: #fff;"></i>
-    </div> *@
 
-    <!-- Nội dung chính -->
-    <div class="container position-relative z-1">
-        <div class="row align-items-center">
-            <div class="col-lg-7">
-                <span class="badge bg-white text-primary fw-bold px-3 py-2 rounded-pill mb-3 shadow-sm">
-                    <i class="bi bi-lightning-fill text-warning"></i> Nền tảng tổ chức sự kiện 4.0
-                </span>
-                <h1 class="display-3 fw-bolder mb-3" style="letter-spacing: -1px; text-shadow: 0 4px 10px rgba(0,0,0,0.2);">
-                    Kết Nối Đam Mê <br /> Lan Tỏa Giá Trị
-                </h1>
-                <p class="lead mb-4 fw-normal opacity-90 pe-5">
-                    Hệ thống quản lý sự kiện toàn diện. Tìm kiếm, đăng ký và check-in chỉ trong vài giây.
-                </p>
-                <div class="d-flex gap-3">
-                    <a asp-controller="Events" asp-action="Index" class="btn btn-light text-primary fw-bold px-5 py-3 rounded-pill shadow-lg hover-scale">
-                        <i class="bi bi-search me-1"></i> Tìm Sự Kiện
-                    </a>
-                    @if (User.Identity is { IsAuthenticated: true })
-                    {
-                        <a href="/Identity/Account/Register" class="btn btn-accent fw-bold px-5 py-3 rounded-pill hover-scale">
-                            Đăng Ký Ngay
-                        </a>
-                    }
+    <div class="container position-relative z-1 text-center">
+        <span class="badge bg-white bg-opacity-10 border border-light border-opacity-25 rounded-pill px-3 py-2 fw-bold mb-4">
+            <i class="bi bi-stars text-info me-1"></i> The #1 Event Management Platform
+        </span>
+        <h1 class="display-3 fw-bolder mb-4" style="line-height: 1.1;">
+            Experience Events <br /> <span style="color: #00D2D3;">Like Never Before</span>
+        </h1>
+        <p class="lead text-white-50 mb-5 mx-auto" style="max-width: 650px;">
+            Discover, register, and manage events seamlessly. From tech conferences to music festivals, Evensys handles it all.
+        </p>
+        <div class="d-flex justify-content-center gap-3">
+            <a asp-controller="Events" asp-action="Index" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg border-0" style="background: linear-gradient(135deg, #00D2D3 0%, #00a8a9 100%); color: #0B2447; font-weight: 800;">
+                Explore Events
+            </a>
+            @if (!User.Identity.IsAuthenticated)
+            {
+                <a href="/Identity/Account/Register" class="btn btn-outline-light btn-lg px-5 py-3 rounded-pill fw-bold">
+                    Join for Free
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- 2. STATS SECTION -->
+<div class="container mt-n5 position-relative z-2">
+    <div class="card border-0 shadow-lg bg-white rounded-4 overflow-hidden">
+        <div class="card-body p-4 p-lg-5">
+            <div class="row text-center">
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <h2 class="fw-bolder display-5" style="color: #0B2447;">10k+</h2>
+                    <p class="text-muted mb-0 fw-bold text-uppercase small ls-1">Active Users</p>
+                </div>
+                <div class="col-md-4 mb-3 mb-md-0 border-start border-end">
+                    <h2 class="fw-bolder display-5" style="color: #00D2D3;">500+</h2>
+                    <p class="text-muted mb-0 fw-bold text-uppercase small ls-1">Events Hosted</p>
+                </div>
+                <div class="col-md-4">
+                    <h2 class="fw-bolder display-5" style="color: #0B2447;">4.9/5</h2>
+                    <p class="text-muted mb-0 fw-bold text-uppercase small ls-1">User Rating</p>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- EVENT LIST -->
-<div class="container pb-5">
-    <div class="d-flex justify-content-between align-items-end mb-4">
-        <div>
-            <h6 class="text-success fw-bold text-uppercase ls-1 mb-1">Cập nhật mới nhất</h6>
-            <h2 class="fw-bold text-dark mb-0">🔥 Sự Kiện Sắp Diễn Ra</h2>
+<!-- 3. TRENDING EVENTS (ĐÃ FIX LỖI ẢNH) -->
+<section class="py-5 bg-light" style="padding-top: 80px !important;">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-5">
+            <div>
+                <h6 class="fw-bold text-uppercase ls-1" style="color: #00D2D3;">Upcoming</h6>
+                <h2 class="fw-bold mb-0" style="color: #0B2447;">Trending Events</h2>
+            </div>
+            <a asp-controller="Events" asp-action="Index" class="btn btn-link text-decoration-none fw-bold" style="color: #0B2447;">
+                View All <i class="bi bi-arrow-right ms-1"></i>
+            </a>
         </div>
-        <a asp-controller="Events" asp-action="Index" class="btn btn-outline-success rounded-pill px-4 fw-bold">
-            Xem tất cả <i class="bi bi-arrow-right"></i>
-        </a>
-    </div>
 
-    @if (!Model.Any())
-    {
-        <div class="text-center py-5 text-muted bg-white rounded-4 shadow-sm border border-success border-opacity-10">
-            <i class="bi bi-calendar-x fs-1 text-success opacity-50"></i>
-            <p class="mt-3 fw-bold">Hiện chưa có sự kiện nào nổi bật.</p>
-        </div>
-    }
-    else
-    {
         <div class="row g-4">
-            @foreach (var item in Model.Take(6))
+            @if (!Model.Any())
             {
-                <div class="col-md-4">
-                    <div class="event-card h-100 position-relative">
-                        <!-- Ảnh sự kiện -->
-                        <div class="card-img-wrapper">
-                            <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://placehold.co/600x400" : item.ImageUrl)" alt="@item.Name">
+                <div class="text-center py-5 w-100">
+                    <div class="bg-white rounded-circle d-inline-flex p-4 shadow-sm mb-3">
+                        <i class="bi bi-calendar-x fs-1 text-muted"></i>
+                    </div>
+                    <h5 class="text-muted">No upcoming events found.</h5>
+                </div>
+            }
+            else
+            {
+                @foreach (var item in Model.Take(3)) // Chỉ lấy 3 sự kiện mới nhất
+                {
+                    <div class="col-lg-4 col-md-6">
+                        <div class="card h-100 border-0 shadow-sm overflow-hidden card-ev">
 
-                            <!-- Badge ngày tháng -->
-                            <div class="date-badge">
-                                <div class="day">@item.StartDate.Day</div>
-                                <div class="month">Thg @item.StartDate.Month</div>
+                            <!-- ẢNH ĐÃ FIX: Cố định chiều cao 220px -->
+                            <div class="position-relative" style="height: 220px; overflow: hidden;">
+                                <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://placehold.co/600x400" : item.ImageUrl)"
+                                     class="w-100 h-100"
+                                     style="object-fit: cover; transition: transform 0.5s ease;"
+                                     alt="@item.Name">
+
+                                <!-- Ngày tháng -->
+                                <div class="position-absolute top-0 start-0 m-3 bg-white rounded-3 text-center p-2 shadow-sm" style="min-width: 60px;">
+                                    <div class="fw-bold h5 mb-0" style="color: #0B2447;">@item.StartDate.Day</div>
+                                    <div class="small fw-bold text-uppercase text-secondary" style="font-size: 0.7rem;">@item.StartDate.ToString("MMM")</div>
+                                </div>
                             </div>
 
-                            <!-- Badge Địa điểm (Overlay ảnh) -->
-                            <div class="position-absolute bottom-0 start-0 w-100 p-3" style="background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);">
-                                <span class="text-white small fw-bold">
-                                    <i class="bi bi-geo-alt-fill text-warning"></i> @(item.Room?.Name ?? "Online")
+                            <div class="card-body p-4 d-flex flex-column">
+                                <span class="badge bg-light border w-auto align-self-start mb-3" style="color: #0B2447;">
+                                    <i class="bi bi-geo-alt-fill me-1" style="color: #00D2D3;"></i> @(item.Room?.Name ?? "Online")
                                 </span>
+
+                                <h5 class="card-title fw-bold mb-3">
+                                    <a asp-controller="Events" asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none stretched-link" style="color: #0B2447;">
+                                        @item.Name
+                                    </a>
+                                </h5>
+
+                                <div class="mt-auto d-flex justify-content-between align-items-center pt-3 border-top">
+                                    <div class="text-muted small">
+                                        <i class="bi bi-clock me-1" style="color: #00D2D3;"></i> @item.StartDate.ToString("HH:mm")
+                                    </div>
+                                    <span class="fw-bold small" style="color: #00D2D3;">Get Ticket &rarr;</span>
+                                </div>
                             </div>
                         </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</section>
+<!-- 4. FEATURES SECTION (PHẦN BỊ THIẾU) -->
+<section class="py-5 bg-white">
+    <div class="container py-5">
+        <div class="row align-items-center">
+            <div class="col-lg-5 mb-4 mb-lg-0">
+                <span class="fw-bold text-uppercase ls-1" style="color: #00D2D3;">Why Evensys?</span>
+                <h2 class="fw-bolder display-6 mt-2 mb-4" style="color: #0B2447;">Everything you need to run your event.</h2>
+                <p class="text-muted mb-4">From ticketing to check-in, we provide a complete suite of tools to make your event a success.</p>
 
-                        <div class="card-body p-4 d-flex flex-column">
-                            <h5 class="card-title fw-bold text-dark mb-2 text-truncate" title="@item.Name">
-                                <a asp-controller="Events" asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none text-dark stretched-link">
-                                    @item.Name
-                                </a>
-                            </h5>
-
-                            <p class="card-text text-muted small flex-grow-1 text-truncate-2">
-                                @(item.Description ?? "Không có mô tả.")
-                            </p>
-
-                            <div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center">
-                                <div class="small fw-bold text-secondary">
-                                    <i class="bi bi-clock text-success me-1"></i> @item.StartDate.ToString("HH:mm")
-                                </div>
-                                <span class="btn-primary-custom btn-sm rounded-pill px-3 shadow-none">
-                                    Chi tiết
-                                </span>
+                <div class="d-flex align-items-start mb-3">
+                    <div class="p-2 rounded me-3" style="background-color: #e0f2f1; color: #009688;"><i class="bi bi-qr-code-scan fs-4"></i></div>
+                    <div>
+                        <h6 class="fw-bold" style="color: #0B2447;">Smart Check-in</h6>
+                        <p class="text-muted small">Scan QR codes instantly with our staff app.</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-start">
+                    <div class="p-2 rounded me-3" style="background-color: #e3f2fd; color: #1976d2;"><i class="bi bi-graph-up-arrow fs-4"></i></div>
+                    <div>
+                        <h6 class="fw-bold" style="color: #0B2447;">Real-time Analytics</h6>
+                        <p class="text-muted small">Track registrations and attendance live.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 offset-lg-1">
+                <div class="position-relative">
+                    <!-- Abstract graphic simulation -->
+                    <div class="card border-0 shadow-lg text-white p-4 rounded-4" style="background-color: #0B2447; transform: rotate(-2deg);">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="mb-0">Live Dashboard</h5>
+                            <span class="badge bg-danger">Live</span>
+                        </div>
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <h3 class="fw-bold" style="color: #00D2D3;">124</h3>
+                                <small class="text-white-50">Checked In</small>
+                            </div>
+                            <div class="col-4 border-start border-end border-secondary">
+                                <h3 class="fw-bold text-white">350</h3>
+                                <small class="text-white-50">Registered</small>
+                            </div>
+                            <div class="col-4">
+                                <h3 class="fw-bold text-warning">98%</h3>
+                                <small class="text-white-50">Satisfaction</small>
                             </div>
                         </div>
                     </div>
                 </div>
-            }
+            </div>
         </div>
-    }
-</div>
+    </div>
+</section>
 
+<!-- CSS RIÊNG -->
 <style>
-    /* Custom style cho trang chủ */
-    .hover-scale:hover {
-        transform: scale(1.05);
-        transition: 0.3s;
+    .card-ev:hover img {
+        transform: scale(1.1);
     }
 
-    .hover-bg-white:hover {
-        background: white;
-        color: #10b981 !important;
+    .card-ev {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
 
-    .text-truncate-2 {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
+        .card-ev:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+        }
 </style>

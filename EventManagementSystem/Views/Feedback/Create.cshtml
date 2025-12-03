@@ -1,13 +1,13 @@
 ﻿@model EventManagementSystem.Models.Feedback
 @{
-    ViewData["Title"] = "Gửi đánh giá";
+    ViewData["Title"] = "Submit Feedback";
 }
 
 <style>
-    /* CSS Sao đơn giản */
+    /* Star Rating Styling */
     .star-rating {
         direction: rtl;
-        display: inline-block;
+        display: inline-flex;
     }
 
         .star-rating input {
@@ -15,73 +15,75 @@
         }
 
         .star-rating label {
-            color: #ddd;
-            font-size: 2rem;
-            padding: 0;
+            color: #e2e8f0;
+            font-size: 1.8rem;
+            padding: 0 2px;
             cursor: pointer;
-            float: right;
             transition: all 0.2s;
         }
 
         .star-rating input:checked ~ label {
-            color: #ffc107;
+            color: #f59e0b;
         }
-
+        /* Amber */
         .star-rating input:not(:checked) ~ label:hover,
         .star-rating input:not(:checked) ~ label:hover ~ label {
-            color: #ffdb70;
+            color: #fcd34d;
         }
 </style>
 
 <div class="container py-5">
     <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow border-0 rounded-4">
-                <div class="card-header bg-gradient-primary text-white p-4 rounded-top-4">
-                    <h4 class="mb-0 fw-bold"><i class="bi bi-star-half"></i> Khảo sát ý kiến</h4>
-                    <p class="mb-0 opacity-75">Sự kiện: @ViewBag.EventName</p>
+        <div class="col-md-7">
+            <div class="card card-ev border-0 shadow-lg">
+                <div class="card-header bg-navy text-white p-4 rounded-top-4" style="background: linear-gradient(135deg, var(--ev-navy), var(--ev-blue));">
+                    <h4 class="mb-1 fw-bold"><i class="bi bi-star-half me-2 text-teal"></i> Event Feedback</h4>
+                    <p class="mb-0 opacity-75">Event: <span class="fw-bold text-white">@ViewBag.EventName</span></p>
                 </div>
                 <div class="card-body p-4">
                     <form asp-action="Create">
                         <input type="hidden" asp-for="EventId" />
 
-                        <!-- Helper để render 1 dòng sao -->
+                        <!-- Helper function for stars -->
                         @{
                             void RenderStars(string name, string label, string fieldName)
                             {
-                                <div class="mb-4 d-flex align-items-center justify-content-between border-bottom pb-2">
-                                    <label class="fw-bold text-secondary">@label</label>
+                                <div class="mb-4 d-flex align-items-center justify-content-between border-bottom pb-2 border-light">
+                                    <label class="fw-bold text-navy">@label</label>
                                     <div class="star-rating">
                                         @for (int i = 5; i >= 1; i--)
                                         {
                                             <input type="radio" id="@name-@i" name="@fieldName" value="@i" required />
-                                            <label for="@name-@i" title="@i sao">★</label>
+                                            <label for="@name-@i" title="@i stars"><i class="bi bi-star-fill"></i></label>
                                         }
                                     </div>
                                 </div>
                             }
-                        }
+                        
+}
 
                         @{
-                            RenderStars("overall", "1. Mức độ hài lòng chung", "OverallRating");
+                            RenderStars("overall", "Overall Satisfaction", "OverallRating");
                         }
                         @{
-                            RenderStars("content", "2. Nội dung chương trình", "ContentRating");
+                            RenderStars("content", "Content Quality", "ContentRating");
                         }
                         @{
-                            RenderStars("time", "3. Thời lượng & Phân bổ", "TimeRating");
+                            RenderStars("time", "Time & Duration", "TimeRating");
                         }
                         @{
-                            RenderStars("org", "4. Công tác tổ chức", "OrganizationRating");
+                            RenderStars("org", "Organization", "OrganizationRating");
                         }
 
                         <div class="mb-4">
-                            <label class="fw-bold text-secondary mb-2">Góp ý thêm (Tùy chọn)</label>
-                            <textarea asp-for="Comment" class="form-control bg-light" rows="3" placeholder="Bạn có điều gì muốn nhắn nhủ BTC không?"></textarea>
+                            <label class="fw-bold text-navy mb-2">Additional Comments</label>
+                            <textarea asp-for="Comment" class="form-control bg-light border-0" rows="4" placeholder="Tell us what you liked or how we can improve..."></textarea>
                         </div>
 
                         <div class="d-grid">
-                            <button type="submit" class="btn btn-primary-custom btn-lg fw-bold">Gửi Đánh Giá</button>
+                            <button type="submit" class="btn btn-primary-ev btn-lg py-3 rounded-pill fw-bold shadow-glow">
+                                Submit Feedback
+                            </button>
                         </div>
                     </form>
                 </div>

@@ -1,32 +1,32 @@
 ﻿@{
-    ViewData["Title"] = "Staff Check-in";
+    ViewData["Title"] = "Scanner";
 }
 
-<div class="container py-4 text-center">
+<div class="container py-5 text-center">
     <div class="mb-4">
-        <h2 class="fw-bold text-dark"><i class="bi bi-qr-code-scan text-primary"></i> Quét Vé Sự Kiện</h2>
-        <p class="text-muted">Đưa mã QR của khách vào khung hình bên dưới</p>
+        <h2 class="fw-bold text-navy"><i class="bi bi-qr-code-scan text-teal"></i> Ticket Scanner</h2>
+        <p class="text-muted">Align QR code within the frame to check in.</p>
     </div>
 
     <div class="row justify-content-center">
         <div class="col-md-5">
-            <!-- Khung Camera có viền đẹp -->
-            <div class="card shadow-lg overflow-hidden border-0 rounded-4 bg-dark">
+            <!-- CAMERA BOX -->
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden bg-dark">
                 <div id="reader" style="width: 100%; min-height: 300px;"></div>
             </div>
 
-            <!-- Khu vực kết quả -->
+            <!-- RESULT AREA -->
             <div id="result-area" class="mt-4 d-none">
-                <div class="card border-0 shadow-sm" id="result-card">
+                <div class="card border-0 shadow-lg" id="result-card">
                     <div class="card-body p-4">
                         <div id="status-icon" class="mb-3 display-1"></div>
                         <h3 class="fw-bold" id="status-title"></h3>
                         <p class="lead" id="status-message"></p>
-                        <hr class="my-3 opacity-25">
-                        <div class="text-start bg-light p-3 rounded" id="detail-info"></div>
 
-                        <button id="btn-scan-again" class="btn btn-primary-custom w-100 mt-3 py-3 rounded-pill" onclick="resetScanner()">
-                            <i class="bi bi-arrow-repeat"></i> Quét người tiếp theo
+                        <div class="text-start bg-light p-3 rounded mt-3" id="detail-info"></div>
+
+                        <button onclick="resetScanner()" class="btn btn-primary-ev w-100 mt-3 py-3 rounded-pill fw-bold">
+                            <i class="bi bi-camera-fill me-2"></i> Scan Next
                         </button>
                     </div>
                 </div>
@@ -35,67 +35,110 @@
     </div>
 </div>
 
-<!-- Âm thanh -->
+<!-- SOUNDS & SCRIPTS (Giữ nguyên logic cũ) -->
 <audio id="audio-success" src="https://actions.google.com/sounds/v1/science_fiction/scifi_laser.ogg"></audio>
 <audio id="audio-fail" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
 
 @section Scripts {
+    <!-- QR Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
     <script>
-        // Giữ nguyên logic JS cũ của bạn, chỉ cần sửa đoạn showResult để update UI đẹp hơn
         var html5QrcodeScanner;
 
+        // --- SCAN HANDLER ---
         function onScanSuccess(decodedText, decodedResult) {
+            // Stop scanning temporarily
             html5QrcodeScanner.clear();
+
+            // Call API to verify ticket
             verifyTicket(decodedText);
         }
 
+        function onScanFailure(error) {
+            // Handle scan failure (optional logging)
+            // console.warn(`Code scan error = ${error}`);
+        }
+
+        // --- INITIALIZE CAMERA ---
         function startScanner() {
-            html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 250, height: 250 } }, false);
-            html5QrcodeScanner.render(onScanSuccess, (err) => {});
+            html5QrcodeScanner = new Html5QrcodeScanner(
+                "reader",
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                /* verbose= */ false
+            );
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+
+            // Hide previous results
             document.getElementById('result-area').classList.add('d-none');
         }
 
+        // --- API CALL ---
         function verifyTicket(code) {
+            // Show loading state if needed
             $.ajax({
                 url: '/CheckIn/VerifyTicket',
                 type: 'POST',
                 data: { ticketCode: code },
-                success: function (res) { showResult(res); },
-                error: function () { alert("Lỗi mạng!"); resetScanner(); }
+                success: function (res) {
+                    showResult(res);
+                },
+                error: function (err) {
+                    alert("Network Error! Please try again.");
+                    resetScanner();
+                }
             });
         }
 
+        // --- UI UPDATE ---
         function showResult(res) {
-            var area = document.getElementById('result-area');
-            var card = document.getElementById('result-card');
-            var icon = document.getElementById('status-icon');
+            var resultArea = document.getElementById('result-area');
+            var resultCard = document.getElementById('result-card');
+            var statusIcon = document.getElementById('status-icon');
+            var statusTitle = document.getElementById('status-title');
+            var statusMsg = document.getElementById('status-message');
+            var detailInfo = document.getElementById('detail-info');
 
-            area.classList.remove('d-none');
+            resultArea.classList.remove('d-none');
 
             if (res.success) {
-                // Giao diện Xanh (Thành công)
-                card.className = "card border-0 shadow-lg bg-success text-white";
-                icon.innerHTML = '<i class="bi bi-check-circle-fill"></i>';
-                document.getElementById('status-title').innerText = "HỢP LỆ";
-                document.getElementById('status-message').innerText = "Check-in thành công!";
-                document.getElementById('detail-info').innerHTML = `
-                    <div class="d-flex justify-content-between text-dark"><span>Khách:</span> <strong>${res.userName}</strong></div>
-                    <div class="d-flex justify-content-between text-dark"><span>Sự kiện:</span> <strong>${res.eventName}</strong></div>
+                // SUCCESS STATE (Green)
+                resultCard.className = "card border-0 shadow-lg bg-success text-white";
+                statusIcon.innerHTML = '<i class="bi bi-check-circle-fill"></i>';
+                statusTitle.innerText = "VALID TICKET";
+                statusMsg.innerText = "Check-in Successful!";
+
+                // Details (Translating labels to English)
+                detailInfo.innerHTML = `
+                    <div class="d-flex justify-content-between text-dark mb-1">
+                        <span>Guest:</span> <strong class="text-navy">${res.userName}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between text-dark">
+                        <span>Event:</span> <strong>${res.eventName}</strong>
+                    </div>
                 `;
+
+                // Play Sound
                 document.getElementById('audio-success').play();
             } else {
-                // Giao diện Đỏ (Lỗi)
-                card.className = "card border-0 shadow-lg bg-danger text-white";
-                icon.innerHTML = '<i class="bi bi-x-circle-fill"></i>';
-                document.getElementById('status-title').innerText = "KHÔNG HỢP LỆ";
-                document.getElementById('status-message').innerText = res.message;
-                document.getElementById('detail-info').innerHTML = "";
+                // ERROR STATE (Red)
+                resultCard.className = "card border-0 shadow-lg bg-danger text-white";
+                statusIcon.innerHTML = '<i class="bi bi-x-circle-fill"></i>';
+                statusTitle.innerText = "INVALID TICKET";
+                statusMsg.innerText = res.message; // Message from server (Ensure server sends English or handle mapping here)
+                detailInfo.innerHTML = ""; // Clear details
+
+                // Play Sound
                 document.getElementById('audio-fail').play();
             }
         }
 
-        function resetScanner() { startScanner(); }
+        // --- RESET ---
+        function resetScanner() {
+            startScanner();
+        }
+
+        // Start on load
         startScanner();
     </script>
 }

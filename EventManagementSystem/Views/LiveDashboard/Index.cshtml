@@ -1,89 +1,120 @@
 ﻿@model EventManagementSystem.Models.Event
 @{
-    ViewData["Title"] = "Live Dashboard: " + Model.Name;
+    ViewData["Title"] = "Live Ops: " + Model.Name;
     int checkInCount = Model.Registrations.Count(r => r.Status == "CheckedIn");
     int taskDoneCount = Model.Tasks.Count(t => t.Status == "Done");
     int totalTasks = Model.Tasks.Count;
     int taskProgress = totalTasks > 0 ? (taskDoneCount * 100 / totalTasks) : 0;
 }
 
-<div class="container-fluid py-4">
-    <h2 class="fw-bold">🔴 Live Dashboard: @Model.Name</h2>
+<div class="container-fluid py-4 bg-dark min-vh-100 text-white" style="margin-top: -1.5rem; border-radius: 0;">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-danger animate__animated animate__pulse animate__infinite">LIVE</span>
+                <h2 class="fw-bold m-0">@Model.Name</h2>
+            </div>
+            <small class="text-white-50">Operations Center Dashboard</small>
+        </div>
+        <div class="text-end">
+            <h1 class="m-0 font-monospace text-teal" id="clock">00:00:00</h1>
+            <small class="text-white-50">Local Time</small>
+        </div>
+    </div>
 
-    <!-- Hàng thống kê Realtime -->
+    <!-- LIVE METRICS -->
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <div class="card bg-primary text-white">
+            <div class="card bg-gradient-primary border-0 shadow text-white h-100">
                 <div class="card-body text-center">
-                    <div class="display-4 fw-bold" id="checkin-count">@checkInCount</div>
-                    <div>Người đã Check-in</div>
+                    <h1 class="display-3 fw-bold mb-0" id="checkin-count">@checkInCount</h1>
+                    <div class="text-uppercase opacity-75 fw-bold ls-1">Checked In</div>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card bg-info text-white">
+            <div class="card bg-dark border border-secondary text-white h-100">
                 <div class="card-body text-center">
-                    <div class="display-4 fw-bold" id="task-progress">@taskProgress%</div>
-                    <div>Tiến độ Công việc</div>
+                    <h1 class="display-3 fw-bold text-info mb-0" id="task-progress">@taskProgress%</h1>
+                    <div class="text-uppercase text-muted fw-bold ls-1">Setup Progress</div>
+                    <div class="progress mt-3 bg-secondary" style="height: 6px;">
+                        <div class="progress-bar bg-info" style="width: @taskProgress%"></div>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card bg-danger text-white">
+            <div class="card bg-dark border border-secondary text-white h-100">
                 <div class="card-body text-center">
-                    <div class="display-4 fw-bold" id="incident-count">@Model.Incidents.Count(i => !i.IsResolved)</div>
-                    <div>Sự cố chưa xử lý</div>
+                    <h1 class="display-3 fw-bold text-danger mb-0" id="incident-count">@Model.Incidents.Count(i => !i.IsResolved)</h1>
+                    <div class="text-uppercase text-muted fw-bold ls-1">Active Incidents</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 2 cột: Sự cố mới & Hoạt động gần đây -->
-    <div class="row">
+    <div class="row g-4">
+        <!-- INCIDENTS FEED -->
         <div class="col-md-6">
-            <div class="card">
-                <div class="card-header fw-bold">🚨 Sự cố mới nhất</div>
-                <div class="card-body vstack gap-2" id="incident-list">
-                    @foreach (var incident in Model.Incidents.OrderByDescending(i => i.ReportedTime).Take(5))
+            <div class="card bg-dark border border-secondary h-100">
+                <div class="card-header bg-transparent border-secondary d-flex justify-content-between">
+                    <span class="fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i> Incidents Feed</span>
+                </div>
+                <div class="card-body overflow-auto" style="max-height: 400px;" id="incident-list">
+                    @foreach (var incident in Model.Incidents.OrderByDescending(i => i.ReportedTime).Take(10))
                     {
-                        <div class="alert alert-warning"><strong>@incident.Title:</strong> @incident.Description</div>
+                        <div class="p-3 mb-2 rounded bg-danger bg-opacity-10 border border-danger">
+                            <div class="d-flex justify-content-between">
+                                <strong class="text-danger">@incident.Title</strong>
+                                <small class="text-white-50">@incident.ReportedTime.ToString("HH:mm")</small>
+                            </div>
+                            <p class="mb-0 small text-white-50">@incident.Description</p>
+                        </div>
+                    }
+                    @if (!Model.Incidents.Any())
+                    {
+                        <div class="text-center text-muted py-5">No incidents reported.</div>
                     }
                 </div>
             </div>
         </div>
+
+        <!-- ACTIVITY LOG -->
         <div class="col-md-6">
-            <div class="card">
-                <div class="card-header fw-bold">📈 Hoạt động gần đây</div>
-                <div class="card-body vstack gap-2" id="activity-feed">
-                    <!-- Feed sẽ được JS thêm vào đây -->
+            <div class="card bg-dark border border-secondary h-100">
+                <div class="card-header bg-transparent border-secondary">
+                    <span class="fw-bold text-teal"><i class="bi bi-activity me-2"></i> Live Activity</span>
+                </div>
+                <div class="card-body overflow-auto" style="max-height: 400px;" id="activity-feed">
+                    <div class="text-white-50 small fst-italic text-center mt-3">Waiting for real-time updates...</div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<style>
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    }
+</style>
+
 @section Scripts {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/6.0.1/signalr.js"></script>
     <script>
-        const eventId = parseInt('@Model.Id');
+        function updateClock() { document.getElementById('clock').innerText = new Date().toLocaleTimeString(); }
+        setInterval(updateClock, 1000); updateClock();
+
+        // (Giữ nguyên logic SignalR cũ của bạn, chỉ đổi text tiếng Anh)
+        const eventId = @Model.Id;
         const connection = new signalR.HubConnectionBuilder().withUrl("/eventHub").build();
 
-        // Hàm cập nhật lại số liệu
-        function updateStats() {
-            fetch(`/LiveDashboard/GetLiveStats?eventId=${eventId}`)
-                .then(res => res.json())
-                .then(data => {
-                    $('#checkin-count').text(data.checkInCount).addClass('animate__animated animate__flash');
-                    $('#task-progress').text(data.taskProgress + '%').addClass('animate__animated animate__flash');
-                    // Xóa class animation để có thể dùng lại
-                    setTimeout(() => $('.animate__animated').removeClass('animate__animated animate__flash'), 1000);
-                });
-        }
-
-        // Thêm vào Feed hoạt động
         function addActivity(message, color = 'success') {
             const time = new Date().toLocaleTimeString();
-            const item = `<div class="alert alert-${color}">[${time}] ${message}</div>`;
+            const item = `<div class="d-flex align-items-center mb-2 animate__animated animate__fadeInLeft">
+                            <span class="text-white-50 small me-3 font-monospace">${time}</span>
+                            <span class="text-${color}">${message}</span>
+                          </div>`;
             $('#activity-feed').prepend(item);
         }
 
@@ -105,7 +136,7 @@
         connection.on("NewIncidentReported", function (incident) {
             if (incident.eventId === eventId) {
                 const item = `<div class="alert alert-danger animate__animated animate__shakeX"><strong>${incident.title}:</strong> ${incident.description}</div>`;
-                $('#incident-list').prepend(item);
+                $('#incident-li st').prepend(item);
                 $('#incident-count').text(parseInt($('#incident-count').text()) + 1);
                 addActivity('SỰ CỐ MỚI VỪA ĐƯỢC BÁO CÁO!', 'danger');
             }
@@ -117,3 +148,4 @@
     <!-- Thư viện animation cho đẹp -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
 }
+

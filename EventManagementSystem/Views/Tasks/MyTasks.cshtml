@@ -1,90 +1,65 @@
 ﻿@model IEnumerable<EventManagementSystem.Models.TaskItem>
 @{
-    ViewData["Title"] = "Nhiệm vụ của tôi";
-
-    // Phân loại Task thành 2 danh sách để hiển thị
+    ViewData["Title"] = "My Tasks";
     var pendingTasks = Model.Where(t => t.Status != "Done").OrderBy(t => t.Deadline).ToList();
     var doneTasks = Model.Where(t => t.Status == "Done").OrderByDescending(t => t.CompletedAt).ToList();
 }
 
-<div class="container py-4">
-    <div class="text-center mb-5">
-        <h2 class="fw-bolder text-primary display-5">Bảng Công Việc Cá Nhân</h2>
-        <p class="lead text-muted">Danh sách các công việc bạn được giao, sắp xếp theo độ ưu tiên.</p>
+<div class="container py-5">
+    <div class="text-center mb-5 animate-up">
+        <h2 class="fw-bold text-navy display-6">My Tasks</h2>
+        <p class="text-muted">Track your assignments and deadlines</p>
     </div>
 
-    <!-- TABS: Phân loại công việc -->
-    <ul class="nav nav-pills justify-content-center mb-4" id="pills-tab" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="pills-pending-tab" data-bs-toggle="pill" data-bs-target="#pills-pending" type="button">
-                <i class="bi bi-hourglass-split"></i> Cần làm
-                <span class="badge bg-danger rounded-pill ms-1">@pendingTasks.Count</span>
+    <!-- TABS -->
+    <ul class="nav nav-pills justify-content-center mb-4 gap-2" id="pills-tab" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link active rounded-pill px-4" id="pills-pending-tab" data-bs-toggle="pill" data-bs-target="#pills-pending">
+                <i class="bi bi-hourglass-split"></i> Pending <span class="badge bg-white text-primary ms-1">@pendingTasks.Count</span>
             </button>
         </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="pills-done-tab" data-bs-toggle="pill" data-bs-target="#pills-done" type="button">
-                <i class="bi bi-check2-circle"></i> Đã hoàn thành
-                <span class="badge bg-success rounded-pill ms-1">@doneTasks.Count</span>
+        <li class="nav-item">
+            <button class="nav-link rounded-pill px-4" id="pills-done-tab" data-bs-toggle="pill" data-bs-target="#pills-done">
+                <i class="bi bi-check2-circle"></i> Completed <span class="badge bg-secondary ms-1">@doneTasks.Count</span>
             </button>
         </li>
     </ul>
 
     <div class="tab-content" id="pills-tabContent">
-        <!-- ==================== TAB CÔNG VIỆC CẦN LÀM ==================== -->
-        <div class="tab-pane fade show active" id="pills-pending" role="tabpanel">
+        <!-- PENDING TAB -->
+        <div class="tab-pane fade show active" id="pills-pending">
             <div class="row justify-content-center">
                 <div class="col-lg-9">
                     <div class="vstack gap-3">
                         @if (!pendingTasks.Any())
                         {
                             <div class="text-center p-5 bg-light rounded-3">
-                                <i class="bi bi-emoji-sunglasses-fill fs-1 text-success"></i>
-                                <h4 class="mt-3">Tuyệt vời!</h4>
-                                <p class="text-muted">Bạn đã hoàn thành tất cả công việc được giao.</p>
+                                <i class="bi bi-check-circle-fill fs-1 text-teal"></i>
+                                <h5 class="mt-3 text-navy">All caught up!</h5>
+                                <p class="text-muted">You have no pending tasks.</p>
                             </div>
                         }
-
                         @foreach (var task in pendingTasks)
                         {
-                            // Xác định màu sắc và thông báo dựa trên deadline
-                            string cardClass = "border-primary"; // Mặc định
+                            string borderClass = "border-primary";
+                            string dateColor = "text-muted";
                             var daysLeft = (task.Deadline.Date - DateTime.Today).TotalDays;
-                            string deadlineText = $"Hạn: {task.Deadline:dd/MM/yyyy}";
-                            string deadlineClass = "";
 
-                            if (daysLeft < 0)
-                            {
-                                cardClass = "border-danger";
-                                deadlineText = $"Trễ hạn {-daysLeft} ngày!";
-                                deadlineClass = "text-danger fw-bold";
-                            }
-                            else if (daysLeft < 2)
-                            {
-                                cardClass = "border-warning";
-                                deadlineText = $"Còn {daysLeft + 1} ngày!";
-                                deadlineClass = "text-warning fw-bold";
-                            }
+                            if (daysLeft < 0) { borderClass = "border-danger"; dateColor = "text-danger fw-bold"; }
+                            else if (daysLeft < 2) { borderClass = "border-warning"; dateColor = "text-warning fw-bold"; }
 
-                            <div class="card shadow-sm border-start border-4 @cardClass">
-                                <div class="card-body d-flex align-items-center justify-content-between">
-                                    <!-- Thông tin Task -->
-                                    <div class="flex-grow-1">
-                                        <h5 class="fw-bold mb-1">@task.Title</h5>
+                            <div class="card card-ev border-start border-4 @borderClass p-3">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <h5 class="fw-bold text-navy mb-1">@task.Title</h5>
                                         <div class="small text-muted">
-                                            <span>Sự kiện: <strong>@task.Event?.Name</strong></span>
-                                            <span class="ms-3">
-                                                <i class="bi bi-calendar-day"></i>
-                                                <span class="@deadlineClass">@deadlineText</span>
-                                            </span>
+                                            <span class="badge bg-light text-navy border">@task.Event?.Name</span>
+                                            <span class="ms-2 @dateColor"><i class="bi bi-calendar-event"></i> Due: @task.Deadline.ToString("dd/MM")</span>
                                         </div>
                                     </div>
-
-                                    <!-- Nút Báo cáo hoàn thành -->
-                                    <div class="ms-3">
-                                        <a asp-action="Complete" asp-route-id="@task.Id" class="btn btn-success rounded-pill px-3" title="Báo cáo hoàn thành công việc">
-                                            <i class="bi bi-check-lg"></i> Hoàn thành
-                                        </a>
-                                    </div>
+                                    <a asp-action="Complete" asp-route-id="@task.Id" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold">
+                                        <i class="bi bi-check-lg"></i> Mark Done
+                                    </a>
                                 </div>
                             </div>
                         }
@@ -93,35 +68,24 @@
             </div>
         </div>
 
-        <!-- ==================== TAB CÔNG VIỆC ĐÃ XONG ==================== -->
-        <div class="tab-pane fade" id="pills-done" role="tabpanel">
+        <!-- DONE TAB -->
+        <div class="tab-pane fade" id="pills-done">
             <div class="row justify-content-center">
                 <div class="col-lg-9">
                     <div class="vstack gap-3">
-                        @if (!doneTasks.Any())
-                        {
-                            <p class="text-center text-muted fst-italic mt-4">Chưa có công việc nào hoàn thành.</p>
-                        }
-
                         @foreach (var task in doneTasks)
                         {
-                            <div class="card bg-light border-start border-4 border-success opacity-75">
+                            <div class="card bg-light border-0 opacity-75">
                                 <div class="card-body d-flex align-items-center justify-content-between">
-                                    <div class="flex-grow-1 text-decoration-line-through text-muted">
+                                    <div class="text-decoration-line-through text-muted">
                                         <h6 class="mb-0">@task.Title</h6>
-                                        <small>Hoàn thành lúc: @task.CompletedAt?.ToString("dd/MM/yyyy HH:mm")</small>
+                                        <small>Completed: @task.CompletedAt?.ToString("dd/MM HH:mm")</small>
                                     </div>
-                                    <div>
-                                        <!-- Nút Hoàn tác (chuyển về Pending) -->
-                                        <form asp-action="UpdateStatus" method="post" class="d-inline">
-                                            <input type="hidden" name="id" value="@task.Id" />
-                                            <input type="hidden" name="newStatus" value="Pending" />
-                                            <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-                                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-circle" title="Hoàn tác">
-                                                <i class="bi bi-arrow-counterclockwise"></i>
-                                            </button>
-                                        </form>
-                                    </div>
+                                    <form asp-action="UpdateStatus" method="post">
+                                        <input type="hidden" name="id" value="@task.Id" />
+                                        <input type="hidden" name="newStatus" value="Pending" />
+                                        <button class="btn btn-sm btn-light border rounded-circle text-muted" title="Undo"><i class="bi bi-arrow-counterclockwise"></i></button>
+                                    </form>
                                 </div>
                             </div>
                         }
@@ -133,14 +97,11 @@
 </div>
 
 <style>
-    /* Làm đẹp nút Tab */
-    .nav-pills .nav-link {
-        font-weight: 600;
-        padding: 10px 20px;
+    .nav-pills .nav-link.active {
+        background-color: var(--ev-teal); /* Teal for active tab */
     }
 
-        .nav-pills .nav-link.active {
-            background-color: var(--primary);
-            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
-        }
+    .nav-pills .nav-link {
+        color: var(--ev-navy);
+    }
 </style>

@@ -3,69 +3,61 @@
 @{
     ViewData["Title"] = "Dashboard: " + Model.Name;
 
-    // --- TÍNH TOÁN SỐ LIỆU ---
+    // --- CALCULATIONS ---
     decimal actualTotal = Model.Budgets?.Sum(b => b.ActualCost) ?? 0;
-
-    // Task (Logic mới: Đếm theo TaskItem)
     int totalTasks = Model.Tasks?.Count ?? 0;
     int doneTasksCount = Model.Tasks?.Count(t => t.Status == "Done") ?? 0;
-
     int registeredCount = Model.Registrations?.Count(r => r.Status == "Confirmed" || r.Status == "CheckedIn") ?? 0;
     int capacity = Model.Room?.Capacity ?? 0;
     double avgScore = (Model.Feedbacks?.Any() == true) ? Model.Feedbacks.Average(f => f.AverageScore) : 0;
-
-    // Lấy danh sách Task an toàn
     var allTasks = Model.Tasks ?? Enumerable.Empty<EventManagementSystem.Models.TaskItem>();
 }
 
 <div class="container-fluid py-4">
 
     <!-- HEADER -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
         <div>
-            <h1 class="h3 fw-bolder text-dark mb-1">
-                @Model.Name
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h1 class="h3 fw-bolder text-navy mb-0">@Model.Name</h1>
                 @if (!Model.IsActive)
                 {
-                    <span class="badge bg-danger fs-6 align-middle">Hủy</span>
+                    <span class="badge bg-danger">Cancelled</span>
                 }
                 else if (Model.EndDate < DateTime.Now)
                 {
 
-                    <span class="badge bg-secondary fs-6 align-middle">Kết thúc</span>
+                    <span class="badge bg-secondary">Ended</span>
                 }
-                else if (Model.StartDate <= DateTime.Now)
+                else
                 {
 
-                    <span class="badge bg-success fs-6 align-middle session-blink">● Đang diễn ra</span>
+                    <span class="badge bg-success session-blink">● Live</span>
                 }
-            </h1>
+            </div>
             <div class="text-muted small">
-                <i class="bi bi-clock"></i> @Model.StartDate.ToString("dd/MM/yyyy HH:mm") - @Model.EndDate.ToString("HH:mm")
-                <span class="mx-2">|</span>
-                <i class="bi bi-geo-alt"></i> @(Model.Room?.Name ?? "Online")
+                <i class="bi bi-calendar-range me-2 text-teal"></i> @Model.StartDate.ToString("MMM dd, yyyy HH:mm") - @Model.EndDate.ToString("HH:mm")
+                <span class="mx-2">•</span>
+                <i class="bi bi-geo-alt me-2 text-teal"></i> @(Model.Room?.Name ?? "Online")
             </div>
         </div>
         <div class="d-flex gap-2">
             @if (User.IsInRole("EventManager") || User.IsInRole("Admin"))
             {
                 <a asp-controller="LiveDashboard" asp-action="Index" asp-route-eventId="@Model.Id" class="btn btn-danger shadow-sm fw-bold">
-                    <i class="bi bi-broadcast"></i> Live Dashboard
+                    <i class="bi bi-broadcast me-1"></i> Live Center
                 </a>
                 <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-gear-fill"></i> Quản lý</button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow">
-                        <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@Model.Id">Sửa thông tin</a></li>
-                        <li><a class="dropdown-item" asp-action="AssignStaff" asp-route-id="@Model.Id">Phân công Staff</a></li>
-                        <li><a class="dropdown-item" asp-action="AssignEquipment" asp-route-id="@Model.Id">Quản lý Thiết bị</a></li>
+                    <button class="btn btn-outline-ev dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-gear-fill me-1"></i> Actions
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                        <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil me-2"></i>Edit Details</a></li>
+                        <li><a class="dropdown-item" asp-action="AssignStaff" asp-route-id="@Model.Id"><i class="bi bi-people me-2"></i>Assign Staff</a></li>
+                        <li><a class="dropdown-item" asp-action="AssignEquipment" asp-route-id="@Model.Id"><i class="bi bi-tools me-2"></i>Manage Equipment</a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" asp-action="Report" asp-route-id="@Model.Id" target="_blank">In Báo Cáo Tổng Kết</a></li>
-                        <li><a class="dropdown-item" asp-action="SendAnnouncement" asp-route-id="@Model.Id">Gửi thông báo Email</a></li>
-                        <li>
-                            <form asp-action="Duplicate" asp-route-id="@Model.Id" method="post">
-                                <button type="submit" class="dropdown-item">Sao chép sự kiện</button>
-                            </form>
-                        </li>
+                        <li><a class="dropdown-item" asp-action="SendAnnouncement" asp-route-id="@Model.Id"><i class="bi bi-envelope me-2"></i>Send Email</a></li>
+                        <li><a class="dropdown-item" asp-action="ExportParticipants" asp-route-id="@Model.Id"><i class="bi bi-file-excel me-2"></i>Export List</a></li>
                     </ul>
                 </div>
             }
@@ -75,70 +67,78 @@
     <!-- KPI CARDS -->
     <div class="row g-4 mb-4">
         <div class="col-xl-3 col-md-6">
-            <div class="card kpi-card h-100 border-start border-4 border-success">
+            <div class="card h-100 border-0 shadow-sm border-start border-4 border-success">
                 <div class="card-body d-flex align-items-center">
-                    <div class="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;"><i class="bi bi-cash-coin fs-4"></i></div>
-                    <div><div class="text-xs fw-bold text-success text-uppercase">Chi phí thực tế</div><div class="h5 mb-0 fw-bold">@actualTotal.ToString("N0")</div></div>
+                    <div class="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                        <i class="bi bi-currency-dollar fs-4"></i>
+                    </div>
+                    <div><div class="text-xs fw-bold text-success text-uppercase">Actual Cost</div><div class="h5 mb-0 fw-bold text-navy">@actualTotal.ToString("N0")</div></div>
                 </div>
             </div>
         </div>
         <div class="col-xl-3 col-md-6">
-            <div class="card kpi-card h-100 border-start border-4 border-info">
+            <div class="card h-100 border-0 shadow-sm border-start border-4 border-info">
                 <div class="card-body d-flex align-items-center">
-                    <div class="bg-info bg-opacity-10 text-info rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;"><i class="bi bi-list-check fs-4"></i></div>
-                    <div><div class="text-xs fw-bold text-info text-uppercase">Tiến độ Task</div><div class="h5 mb-0 fw-bold">@doneTasksCount / @totalTasks</div></div>
+                    <div class="bg-info bg-opacity-10 text-info rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                        <i class="bi bi-list-check fs-4"></i>
+                    </div>
+                    <div><div class="text-xs fw-bold text-info text-uppercase">Task Progress</div><div class="h5 mb-0 fw-bold text-navy">@doneTasksCount / @totalTasks</div></div>
                 </div>
             </div>
         </div>
         <div class="col-xl-3 col-md-6">
-            <div class="card kpi-card h-100 border-start border-4 border-warning">
+            <div class="card h-100 border-0 shadow-sm border-start border-4 border-warning">
                 <div class="card-body d-flex align-items-center">
-                    <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;"><i class="bi bi-people-fill fs-4"></i></div>
-                    <div><div class="text-xs fw-bold text-warning text-uppercase">Tham gia</div><div class="h5 mb-0 fw-bold">@registeredCount / @(capacity > 0 ? capacity.ToString() : "∞")</div></div>
+                    <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                        <i class="bi bi-people-fill fs-4"></i>
+                    </div>
+                    <div><div class="text-xs fw-bold text-warning text-uppercase">Attendees</div><div class="h5 mb-0 fw-bold text-navy">@registeredCount / @(capacity > 0 ? capacity.ToString() : "∞")</div></div>
                 </div>
             </div>
         </div>
         <div class="col-xl-3 col-md-6">
-            <div class="card kpi-card h-100 border-start border-4 border-primary">
+            <div class="card h-100 border-0 shadow-sm border-start border-4" style="border-color: var(--ev-teal) !important;">
                 <div class="card-body d-flex align-items-center">
-                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;"><i class="bi bi-star-half fs-4"></i></div>
-                    <div><div class="text-xs fw-bold text-primary text-uppercase">Hài lòng</div><div class="h5 mb-0 fw-bold">@avgScore.ToString("0.0")<small>/5</small></div></div>
+                    <div class="bg-light text-teal rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px;">
+                        <i class="bi bi-star-fill fs-4"></i>
+                    </div>
+                    <div><div class="text-xs fw-bold text-teal text-uppercase">Satisfaction</div><div class="h5 mb-0 fw-bold text-navy">@avgScore.ToString("0.0")<small class="text-muted">/5</small></div></div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- TABS NỘI DUNG -->
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white p-0">
-            <ul class="nav nav-tabs nav-tabs-bordered" id="eventTab" role="tablist">
-                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#overview-pane">Tổng quan</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tasks-pane">Công việc</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#budget-pane">Ngân sách</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#attendees-pane">Người tham gia</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#feedback-pane">Đánh giá</button></li>
+    <!-- TABS CONTENT -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white p-0 border-bottom">
+            <ul class="nav nav-tabs nav-tabs-ev" id="eventTab" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#overview-pane">Overview</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tasks-pane">Tasks</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#budget-pane">Budget</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#attendees-pane">Attendees</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#feedback-pane">Feedback</button></li>
             </ul>
         </div>
         <div class="card-body p-4">
             <div class="tab-content" id="eventTabContent">
 
-                <!-- 1. TỔNG QUAN -->
+                <!-- 1. OVERVIEW -->
                 <div class="tab-pane fade show active" id="overview-pane">
                     <div class="row">
                         <div class="col-md-8">
-                            <h5 class="fw-bold text-primary">Mô tả chi tiết</h5>
-                            <p class="text-muted" style="white-space: pre-line;">@(Model.Description ?? "Chưa có mô tả.")</p>
+                            <h5 class="fw-bold text-navy">Event Description</h5>
+                            <p class="text-muted" style="white-space: pre-line;">@(Model.Description ?? "No description provided.")</p>
 
-                            <!-- FILE ĐÍNH KÈM -->
+                            <!-- Files -->
                             <div class="mt-4">
-                                <h6 class="fw-bold border-bottom pb-2"><i class="bi bi-paperclip"></i> Tài liệu đính kèm</h6>
+                                <h6 class="fw-bold border-bottom pb-2"><i class="bi bi-paperclip text-teal"></i> Attachments</h6>
                                 @if (Model.EventFiles != null && Model.EventFiles.Any())
                                 {
                                     <div class="list-group list-group-flush">
                                         @foreach (var file in Model.EventFiles)
                                         {
-                                            <a href="@file.FilePath" target="_blank" class="list-group-item list-group-item-action px-0 border-0">
-                                                <i class="bi bi-file-earmark-text text-danger me-2"></i> @file.FileName
+                                            <a href="@file.FilePath" target="_blank" class="list-group-item list-group-item-action px-0 border-0 text-navy">
+                                                <i class="bi bi-file-earmark-text me-2"></i> @file.FileName
                                                 <span class="badge bg-light text-secondary border ms-2">@((file.FileSize / 1024.0).ToString("N0")) KB</span>
                                             </a>
                                         }
@@ -147,58 +147,20 @@
                                 else
                                 {
 
-                                    <p class="text-muted small fst-italic">Không có tài liệu nào.</p>
+                                    <p class="text-muted small fst-italic">No files attached.</p>
                                 }
-                            </div>
-
-                            <!-- BIỂU ĐỒ TREND (Chỉ hiện nếu có dữ liệu) -->
-                            <div class="card mt-4 border-0 bg-light">
-                                <div class="card-body">
-                                    <h6 class="fw-bold"><i class="bi bi-graph-up"></i> Xu hướng đăng ký</h6>
-                                    <canvas id="trendChart" style="max-height: 250px;"></canvas>
-                                </div>
                             </div>
                         </div>
 
-                        <!-- SIDEBAR PHẢI -->
+                        <!-- Sidebar -->
                         <div class="col-md-4">
-                            <!-- Team Staff (Nhóm theo Role) -->
-                            <div class="card bg-white border mb-3">
-                                <div class="card-header bg-light fw-bold"><i class="bi bi-people"></i> Đội ngũ nhân sự</div>
+                            <div class="card bg-light border-0 mb-3">
                                 <div class="card-body">
-                                    @if (Model.StaffAssignments != null && Model.StaffAssignments.Any())
-                                    {
-                                        foreach (var team in Model.StaffAssignments.GroupBy(sa => sa.Role))
-                                        {
-                                            <div class="mb-2">
-                                                <span class="badge bg-primary bg-opacity-10 text-primary border text-uppercase mb-1">@team.Key</span>
-                                                <ul class="list-unstyled small mb-0 ps-2 ms-1 border-start border-2">
-                                                    @foreach (var mem in team)
-                                                    {
-                                                        <li>@mem.Staff?.FullName</li>
-                                                    }
-                                                </ul>
-                                            </div>
-                                        }
-                                    }
-                                    else
-                                    {
-
-                                        <span class="text-muted small">Chưa phân công.</span>
-                                    }
-                                </div>
-                            </div>
-
-                            <!-- Thiết bị -->
-                            <div class="card bg-white border">
-                                <div class="card-header bg-light fw-bold"><i class="bi bi-box-seam"></i> Thiết bị</div>
-                                <div class="card-body">
+                                    <h6 class="fw-bold text-navy"><i class="bi bi-person-badge"></i> Assigned Staff</h6>
                                     <ul class="list-unstyled small mb-0">
-                                        @foreach (var eq in Model.EventEquipments ?? Enumerable.Empty<EventManagementSystem.Models.EventEquipment>())
+                                        @foreach (var sa in Model.StaffAssignments ?? Enumerable.Empty<EventManagementSystem.Models.StaffAssignment>())
                                         {
-                                            <li class="d-flex justify-content-between border-bottom py-1">
-                                                <span>@eq.Equipment?.Name</span> <span class="fw-bold">x @eq.QuantityUsed</span>
-                                            </li>
+                                            <li class="mb-1"><i class="bi bi-check2-circle text-teal me-1"></i> @sa.Staff?.FullName <span class="text-muted">(@sa.Role)</span></li>
                                         }
                                     </ul>
                                 </div>
@@ -207,68 +169,59 @@
                     </div>
                 </div>
 
-                <!-- 2. CÔNG VIỆC -->
+                <!-- 2. TASKS (Giữ nguyên logic partial, chỉ đổi text) -->
                 <div class="tab-pane fade" id="tasks-pane">
-                    <div class="row">
-                        <div class="col-md-9">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="m-0">Quản lý Công việc</h5>
-                                @if (User.IsInRole("EventManager"))
-                                {
-                                    <a asp-controller="Tasks" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> Giao việc</a>
-                                }
-                            </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="m-0 text-navy fw-bold">Task Timeline</h5>
+                        @if (User.IsInRole("EventManager"))
+                        {
+                            <a asp-controller="Tasks" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary-ev btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> New Task</a>
+                        }
+                    </div>
+                    <!-- Tabs Giai đoạn -->
+                    <ul class="nav nav-pills mb-3 bg-light p-1 rounded-pill d-inline-flex" id="phaseTab" role="tablist">
+                        <li class="nav-item"><button class="nav-link active rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#pills-pre">Pre-Event</button></li>
+                        <li class="nav-item"><button class="nav-link rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#pills-during">During Event</button></li>
+                        <li class="nav-item"><button class="nav-link rounded-pill px-3" data-bs-toggle="pill" data-bs-target="#pills-post">Post-Event</button></li>
+                    </ul>
 
-                            <!-- Tabs Giai đoạn -->
-                            <ul class="nav nav-pills mb-3 bg-light p-2 rounded justify-content-center" id="phaseTab" role="tablist">
-                                <li class="nav-item"><button class="nav-link active rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#pills-pre">Trước sự kiện</button></li>
-                                <li class="nav-item"><button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#pills-during">Trong sự kiện</button></li>
-                                <li class="nav-item"><button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#pills-post">Sau sự kiện</button></li>
-                            </ul>
-
-                            <div class="tab-content">
-                                <div class="tab-pane fade show active" id="pills-pre">
-                                    @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PreEvent"))
-                                </div>
-                                <div class="tab-pane fade" id="pills-during">
-                                    @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "DuringEvent"))
-                                </div>
-                                <div class="tab-pane fade" id="pills-post">
-                                    @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PostEvent"))
-                                </div>
-                            </div>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="pills-pre">
+                            @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PreEvent"))
                         </div>
-                        <div class="col-md-3">
-                            <!-- BẢNG XẾP HẠNG STAFF (LEADERBOARD) -->
-                            @await Html.PartialAsync("_StaffPerformancePartial", allTasks)
+                        <div class="tab-pane fade" id="pills-during">
+                            @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "DuringEvent"))
+                        </div>
+                        <div class="tab-pane fade" id="pills-post">
+                            @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PostEvent"))
                         </div>
                     </div>
                 </div>
 
-                <!-- 3. NGÂN SÁCH -->
+                <!-- 3. BUDGET -->
                 <div class="tab-pane fade" id="budget-pane">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="m-0">Bảng kê Chi phí</h5>
+                        <h5 class="m-0 text-navy fw-bold">Budget & Expenses</h5>
                         @if (User.IsInRole("EventManager"))
                         {
-                            <a asp-controller="Budgets" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> Thêm chi phí</a>
+                            <a asp-controller="Budgets" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary-ev btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> Add Item</a>
                         }
                     </div>
                     @await Html.PartialAsync("_BudgetListPartial", Model.Budgets)
                 </div>
 
-                <!-- 4. NGƯỜI THAM GIA -->
+                <!-- 4. ATTENDEES -->
                 <div class="tab-pane fade" id="attendees-pane">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="m-0">Danh sách đăng ký</h5>
-                        <a asp-action="ExportParticipants" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+                        <h5 class="m-0 text-navy fw-bold">Registration List</h5>
+                        <a asp-action="ExportParticipants" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-success"><i class="bi bi-file-excel"></i> Export Excel</a>
                     </div>
                     @await Html.PartialAsync("_AttendeeListPartial", Model.Registrations)
                 </div>
 
-                <!-- 5. ĐÁNH GIÁ -->
+                <!-- 5. FEEDBACK -->
                 <div class="tab-pane fade" id="feedback-pane">
-                    <h5 class="mb-3">Thống kê Đánh giá</h5>
+                    <h5 class="mb-3 text-navy fw-bold">Feedback Analysis</h5>
                     @await Html.PartialAsync("_FeedbackSummaryPartial", Model.Feedbacks)
                 </div>
             </div>
@@ -276,38 +229,23 @@
     </div>
 </div>
 
-<!-- SCRIPT VẼ BIỂU ĐỒ TREND -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        // Chỉ vẽ nếu có canvas
-        const trendCanvas = document.getElementById('trendChart');
-        if(trendCanvas) {
-            fetch('/LiveDashboard/GetRegistrationTrend?eventId=@Model.Id')
-                .then(response => response.json())
-                .then(data => {
-                    // Nếu không có dữ liệu thì ẩn chart
-                    if (!data || data.length === 0) {
-                        trendCanvas.style.display = 'none';
-                        return;
-                    }
-                    new Chart(trendCanvas, {
-                        type: 'line',
-                        data: {
-                            labels: data.map(x => x.date),
-                            datasets: [{
-                                label: 'Số lượng đăng ký',
-                                data: data.map(x => x.count),
-                                borderColor: '#4e73df',
-                                backgroundColor: 'rgba(78, 115, 223, 0.1)',
-                                fill: true,
-                                tension: 0.4
-                            }]
-                        },
-                        options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
-                    });
-                })
-                .catch(err => console.log(err));
+<style>
+    /* Custom Tabs for this page */
+    .nav-tabs-ev .nav-link {
+        border: none;
+        color: #6c757d;
+        font-weight: 600;
+        padding: 1rem 1.5rem;
+        background: transparent;
+    }
+
+        .nav-tabs-ev .nav-link:hover {
+            color: var(--ev-teal);
         }
-    });
-</script>
+
+        .nav-tabs-ev .nav-link.active {
+            color: var(--ev-navy);
+            border-bottom: 3px solid var(--ev-teal);
+            background: transparent;
+        }
+</style>

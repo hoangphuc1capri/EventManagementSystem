@@ -1,48 +1,51 @@
 ﻿@model EventManagementSystem.Models.Incident
-
 @{
-    ViewData["Title"] = "Báo cáo sự cố";
+    ViewData["Title"] = "Report Incident";
 }
 
-<div class="container py-4">
+<div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-md-6">
-            <div class="card border-danger shadow">
-                <div class="card-header bg-danger text-white">
-                    <h4 class="mb-0">🚨 Ghi nhận sự cố mới</h4>
+            <div class="card border-0 shadow-lg border-top border-5 border-danger">
+                <div class="card-header bg-white pt-4 px-4 pb-0 border-0">
+                    <h3 class="fw-bold text-danger">🚨 Report Incident</h3>
+                    <p class="text-muted small">Alert the management team about an issue.</p>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-4">
                     <form asp-action="Create">
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Sự kiện xảy ra</label>
-                            <select asp-for="EventId" class="form-select" asp-items="ViewBag.EventId"></select>
+
+                        <div class="form-floating mb-3">
+                            <select asp-for="EventId" class="form-select bg-light border-0" asp-items="ViewBag.EventId"></select>
+                            <label>Affected Event</label>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Tiêu đề sự cố</label>
-                            <input asp-for="Title" class="form-control" placeholder="Ví dụ: Hỏng máy chiếu, Khách bị thương..." />
-                            <span asp-validation-for="Title" class="text-danger"></span>
+                        <div class="form-floating mb-3">
+                            <input asp-for="Title" class="form-control bg-light border-0" placeholder="Title" />
+                            <label>Issue Title (e.g., Broken Mic)</label>
+                            <span asp-validation-for="Title" class="text-danger small"></span>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Mức độ nghiêm trọng</label>
-                            <select asp-for="Severity" class="form-select">
-                                <option value="Low">Thấp (Low)</option>
-                                <option value="Medium">Trung bình (Medium)</option>
-                                <option value="High">Cao (High)</option>
-                                <option value="Critical">Nguy cấp (Critical)</option>
+                        <div class="form-floating mb-3">
+                            <select asp-for="Severity" class="form-select bg-light border-0">
+                                <option value="Low">Low (Minor Issue)</option>
+                                <option value="Medium">Medium (Needs Attention)</option>
+                                <option value="High">High (Urgent)</option>
+                                <option value="Critical">Critical (Immediate Action)</option>
                             </select>
+                            <label>Severity Level</label>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Mô tả chi tiết</label>
-                            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
-                            <span asp-validation-for="Description" class="text-danger"></span>
+                        <div class="form-floating mb-4">
+                            <textarea asp-for="Description" class="form-control bg-light border-0" style="height: 120px" placeholder="Details"></textarea>
+                            <label>Detailed Description</label>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
                         </div>
 
                         <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-danger btn-lg">Gửi báo cáo</button>
-                            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+                            <button type="submit" class="btn btn-danger btn-lg shadow-sm fw-bold">
+                                <i class="bi bi-send-exclamation me-2"></i> Submit Report
+                            </button>
+                            <a asp-action="Index" class="btn btn-light text-muted">Cancel</a>
                         </div>
                     </form>
                 </div>

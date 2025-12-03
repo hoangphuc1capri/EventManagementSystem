@@ -1,15 +1,15 @@
 ﻿@model IEnumerable<EventManagementSystem.Models.Registration>
 
 <div class="table-responsive">
-    <table class="table table-hover align-middle">
-        <thead class="table-light">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="bg-light">
             <tr>
-                <th>#</th>
-                <th>Họ tên</th>
-                <th>Email</th>
-                <th>Ngày ĐK</th>
-                <th>Trạng thái</th>
-                <th class="text-end">Hành động</th>
+                <th class="text-uppercase text-secondary small fw-bold">#</th>
+                <th class="text-uppercase text-secondary small fw-bold">Participant</th>
+                <th class="text-uppercase text-secondary small fw-bold">Email</th>
+                <th class="text-uppercase text-secondary small fw-bold">Registered At</th>
+                <th class="text-uppercase text-secondary small fw-bold">Status</th>
+                <th class="text-end"></th>
             </tr>
         </thead>
         <tbody>
@@ -19,41 +19,48 @@
             @foreach (var reg in Model.OrderBy(r => r.RegisterDate))
             {
                 <tr>
-                    <td>@(index++)</td>
-                    <td class="fw-bold">@(reg.User?.FullName)</td>
-                    <td>@(reg.User?.Email)</td>
-                    <td>@reg.RegisterDate.ToString("dd/MM HH:mm")</td>
+                    <td class="text-muted small">@(index++)</td>
+                    <td class="fw-bold text-navy">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-2 text-teal fw-bold small" style="width: 30px; height: 30px;">
+                                @(reg.User?.FullName?.Substring(0, 1).ToUpper() ?? "U")
+                            </div>
+                            @(reg.User?.FullName ?? "Unknown")
+                        </div>
+                    </td>
+                    <td class="text-muted small">@(reg.User?.Email)</td>
+                    <td class="text-muted small">@reg.RegisterDate.ToString("MMM dd, HH:mm")</td>
                     <td>
                         @if (reg.Status == "Confirmed")
                         {
-                            <span class="badge bg-success">Đã duyệt</span>
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success">Approved</span>
                         }
                         else if (reg.Status == "CheckedIn")
                         {
 
-                            <span class="badge bg-primary">Đã Check-in</span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">Checked In</span>
                         }
                         else if (reg.Status == "Pending")
                         {
 
-                            <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning">Pending</span>
                         }
                         else if (reg.Status == "WaitingList")
                         {
 
-                            <span class="badge bg-secondary">Hàng chờ</span>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary border">Waiting List</span>
                         }
                         else
                         {
 
-                            <span class="badge bg-danger">@reg.Status</span>
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">@reg.Status</span>
                         }
                     </td>
                     <td class="text-end">
                         @if (User.IsInRole("EventManager") && (reg.Status == "Pending" || reg.Status == "WaitingList"))
                         {
-                            <a asp-controller="Events" asp-action="ApproveUser" asp-route-registrationId="@reg.Id" class="btn btn-sm btn-success">
-                                <i class="bi bi-check-lg"></i> Duyệt
+                            <a asp-controller="Events" asp-action="ApproveUser" asp-route-registrationId="@reg.Id" class="btn btn-sm btn-success shadow-sm">
+                                <i class="bi bi-check-lg me-1"></i> Approve
                             </a>
                         }
                     </td>

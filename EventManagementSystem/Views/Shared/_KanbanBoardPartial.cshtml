@@ -1,19 +1,17 @@
 ﻿@model IEnumerable<EventManagementSystem.Models.TaskItem>
-
 @{
-    // Phân loại Task theo trạng thái
     var pending = Model.Where(t => t.Status == "Pending").OrderBy(t => t.Deadline);
     var inProgress = Model.Where(t => t.Status == "InProgress").OrderBy(t => t.Deadline);
     var done = Model.Where(t => t.Status == "Done").OrderByDescending(t => t.CompletedAt);
 }
 
 <div class="row g-3">
-    <!-- CỘT 1: CHƯA BẮT ĐẦU -->
+    <!-- PENDING -->
     <div class="col-lg-4">
         <div class="card bg-light border-0 h-100 rounded-3">
-            <div class="card-header bg-transparent border-bottom-0 fw-bold text-secondary d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-circle"></i> PENDING</span>
-                <span class="badge bg-secondary rounded-pill">@pending.Count()</span>
+            <div class="card-header bg-transparent border-0 fw-bold text-secondary d-flex justify-content-between align-items-center">
+                <span class="ls-1 small"><i class="bi bi-circle me-1"></i> TO DO</span>
+                <span class="badge bg-white text-secondary shadow-sm">@pending.Count()</span>
             </div>
             <div class="card-body p-2 vstack gap-2">
                 @foreach (var task in pending)
@@ -22,18 +20,18 @@
                 }
                 @if (!pending.Any())
                 {
-                    <div class="text-center text-muted small fst-italic py-4">Trống</div>
+                    <div class="text-center text-muted small fst-italic py-4">No tasks pending</div>
                 }
             </div>
         </div>
     </div>
 
-    <!-- CỘT 2: ĐANG THỰC HIỆN -->
+    <!-- IN PROGRESS -->
     <div class="col-lg-4">
         <div class="card bg-light border-0 h-100 rounded-3">
-            <div class="card-header bg-transparent border-bottom-0 fw-bold text-primary d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-play-circle"></i> IN PROGRESS</span>
-                <span class="badge bg-primary rounded-pill">@inProgress.Count()</span>
+            <div class="card-header bg-transparent border-0 fw-bold text-primary d-flex justify-content-between align-items-center">
+                <span class="ls-1 small"><i class="bi bi-play-circle me-1"></i> IN PROGRESS</span>
+                <span class="badge bg-primary text-white shadow-sm">@inProgress.Count()</span>
             </div>
             <div class="card-body p-2 vstack gap-2">
                 @foreach (var task in inProgress)
@@ -42,18 +40,18 @@
                 }
                 @if (!inProgress.Any())
                 {
-                    <div class="text-center text-muted small fst-italic py-4">Trống</div>
+                    <div class="text-center text-muted small fst-italic py-4">No active tasks</div>
                 }
             </div>
         </div>
     </div>
 
-    <!-- CỘT 3: HOÀN THÀNH -->
+    <!-- DONE -->
     <div class="col-lg-4">
         <div class="card bg-light border-0 h-100 rounded-3">
-            <div class="card-header bg-transparent border-bottom-0 fw-bold text-success d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-check-circle"></i> DONE</span>
-                <span class="badge bg-success rounded-pill">@done.Count()</span>
+            <div class="card-header bg-transparent border-0 fw-bold text-success d-flex justify-content-between align-items-center">
+                <span class="ls-1 small"><i class="bi bi-check-circle me-1"></i> COMPLETED</span>
+                <span class="badge bg-success text-white shadow-sm">@done.Count()</span>
             </div>
             <div class="card-body p-2 vstack gap-2">
                 @foreach (var task in done)
@@ -62,7 +60,7 @@
                 }
                 @if (!done.Any())
                 {
-                    <div class="text-center text-muted small fst-italic py-4">Trống</div>
+                    <div class="text-center text-muted small fst-italic py-4">No completed tasks</div>
                 }
             </div>
         </div>
