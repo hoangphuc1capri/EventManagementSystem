@@ -117,7 +117,7 @@ namespace EventManagementSystem.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -143,6 +143,10 @@ namespace EventManagementSystem.Migrations
                     b.Property<decimal>("ActualCost")
                         .HasColumnType("decimal(18, 2)");
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal>("EstimatedCost")
                         .HasColumnType("decimal(18, 2)");
 
@@ -151,6 +155,9 @@ namespace EventManagementSystem.Migrations
 
                     b.Property<string>("InvoiceUrl")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("bit");
 
                     b.Property<string>("ItemName")
                         .IsRequired()

@@ -1,5 +1,15 @@
-﻿<!DOCTYPE html>
-<html lang="vi">
+﻿@using Microsoft.AspNetCore.Identity
+@using EventManagementSystem.Models
+@inject SignInManager<AppUser> SignInManager
+@inject UserManager<AppUser> UserManager
+
+@{
+    // Kiểm tra xem user có phải là nhân sự nội bộ không
+    bool isInternalUser = User.IsInRole("Admin") || User.IsInRole("EventManager") || User.IsInRole("Staff");
+}
+
+<!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,153 +17,210 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body>
 
-    <!-- NAVBAR CHUẨN GLASSMORPHISM -->
-    <header class="sticky-top">
-        <nav class="navbar navbar-expand-lg navbar-evensys">
-            <div class="container">
-                <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
-                    <!-- Logo Icon (Mô phỏng hình mũi tên checkmark) -->
-                    <div class="d-flex align-items-center justify-content-center rounded-3 bg-gradient"
-                         style="width: 40px; height: 40px; background: linear-gradient(135deg, #0B2447, #00D2D3);">
-                        <i class="bi bi-check-lg text-white fs-4 fw-bold"></i>
+    @if (isInternalUser)
+    {
+        <!-- ==================== GIAO DIỆN QUẢN TRỊ (SIDEBAR) ==================== -->
+        <div class="wrapper">
+            <!-- Sidebar -->
+            <nav id="sidebar">
+                <div class="sidebar-header d-flex align-items-center gap-2">
+                    <div class="bg-white rounded-3 d-flex align-items-center justify-content-center" style="width: 35px; height: 35px;">
+                        <i class="bi bi-check-lg text-navy fw-bold fs-5"></i>
                     </div>
-                    <!-- Logo Text -->
-                    <span>
-                        <span class="brand-even">Even</span><span class="brand-sys">sys</span>
-                    </span>
-                </a>
+                    <span class="fw-bold fs-4 text-white">Even<span class="text-teal">sys</span></span>
+                </div>
 
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-
-                        <!-- 1. MENU CÔNG KHAI (AI CŨNG THẤY) -->
-                        <li class="nav-item">
-                            <a class="nav-link text-light" asp-area="" asp-controller="Home" asp-action="Index">
-                                <i class="bi bi-house-door-fill"></i> Home
-                            </a>
+                <ul class="list-unstyled components">
+                    <!-- Dashboard -->
+                    @if (User.IsInRole("Admin") || User.IsInRole("EventManager"))
+                    {
+                        <li class="@(ViewContext.RouteData.Values["Controller"]?.ToString() == "Dashboard" ? "active" : "")">
+                            <a asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i> Dashboard</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-light" asp-area="" asp-controller="Home" asp-action="Calendar">
-                                <i class="bi bi-calendar3"></i> Event Calendar
-                            </a>
+                    }
+
+                    <!-- Events -->
+                    <li class="@(ViewContext.RouteData.Values["Controller"]?.ToString() == "Events" ? "active" : "")">
+                        <a asp-controller="Events" asp-action="Index"><i class="bi bi-calendar-event"></i> Events</a>
+                    </li>
+
+                    <!-- Staff Tasks -->
+                    @if (User.IsInRole("Staff") || User.IsInRole("EventManager"))
+                    {
+                        <li class="@(ViewContext.RouteData.Values["Controller"]?.ToString() == "Tasks" ? "active" : "")">
+                            <a asp-controller="Tasks" asp-action="MyTasks"><i class="bi bi-list-check"></i> My Tasks</a>
                         </li>
+                        <li class="@(ViewContext.RouteData.Values["Controller"]?.ToString() == "CheckIn" ? "active" : "")">
+                            <a asp-controller="CheckIn" asp-action="Index"><i class="bi bi-qr-code-scan"></i> Scanner</a>
+                        </li>
+                        <li class="@(ViewContext.RouteData.Values["Controller"]?.ToString() == "Incidents" ? "active" : "")">
+                            <a asp-controller="Incidents" asp-action="Index"><i class="bi bi-exclamation-triangle"></i> Incidents</a>
+                        </li>
+                    }
 
-                        <!-- 2. MENU CỦA USER ĐÃ ĐĂNG NHẬP -->
-                        @if (User.Identity is { IsAuthenticated: true })
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-info fw-bold" asp-controller="Tickets" asp-action="Index">
-                                    <i class="bi bi-ticket-perforated"></i> My Tickets
-                                </a>
-                            </li>
-                        }
+                    <!-- Admin Only Resources -->
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <li class="small fw-bold text-uppercase text-white-50 mt-3 mb-2 ms-3">Administration</li>
+                        <li class="@(ViewContext.RouteData.Values["Controller"]?.ToString() == "UserManagement" ? "active" : "")">
+                            <a asp-controller="UserManagement" asp-action="Index"><i class="bi bi-people"></i> Users</a>
+                        </li>
+                        <li class="@(ViewContext.RouteData.Values["Controller"]?.ToString() == "Rooms" ? "active" : "")">
+                            <a asp-controller="Rooms" asp-action="Index"><i class="bi bi-building"></i> Venues</a>
+                        </li>
+                        <li class="@(ViewContext.RouteData.Values["Controller"]?.ToString() == "Equipments" ? "active" : "")">
+                            <a asp-controller="Equipments" asp-action="Index"><i class="bi bi-box-seam"></i> Equipment</a>
+                        </li>
+                    }
 
-                        <!-- 3. MENU CỦA EVENT MANAGER -->
-                        @if (User.IsInRole("EventManager"))
-                        {
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-success fw-bold" href="#" id="managerDropdown" role="button" data-bs-toggle="dropdown">
-                                    <i class="bi bi-briefcase-fill"></i> Event Management
-                                </a>
-                                <ul class="dropdown-menu" aria-labelledby="managerDropdown">
-                                    <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Events" asp-action="Index">Event List</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Events" asp-action="Create">Create event</a></li>
-                                   
-                                </ul>
-                            </li>
-                        }
+                    <li class="mt-3 border-top border-white border-opacity-10 pt-3">
+                        <a asp-controller="Home" asp-action="Index"><i class="bi bi-box-arrow-left"></i> Back to Home</a>
+                    </li>
+                </ul>
+            </nav>
 
-                        <!-- 4. MENU CỦA STAFF -->
-                        @if (User.IsInRole("Staff"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-warning fw-bold" asp-controller="Tasks" asp-action="MyTasks">
-                                    <i class="bi bi-list-task"></i> My Tasks
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-warning fw-bold" asp-controller="CheckIn" asp-action="Index">
-                                    <i class="bi bi-qr-code-scan"></i> Check-in
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                            <a class="nav-link text-warning" asp-controller="Attendance" asp-action="Index">
-                                    <i class="bi bi-clock-history"></i> Attendance
-                            </a>
-                             </li>
-                        }
+            <!-- Page Content -->
+            <div id="content">
+                <!-- Top Admin Navbar -->
+                <nav class="navbar navbar-expand-lg admin-navbar sticky-top">
+                    <div class="container-fluid">
+                        <button type="button" id="sidebarCollapse">
+                            <i class="bi bi-list"></i>
+                        </button>
 
-                        <!-- 5. MENU CỦA ADMIN -->
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-danger fw-bold" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown">
-                                    <i class="bi bi-shield-lock-fill"></i> System Admin
-                                </a>
-                                <ul class="dropdown-menu" aria-labelledby="adminDropdown">
-                                    <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
-                                    <li>
-                                        <a class="dropdown-item" asp-controller="UserManagement" asp-action="Index">
-                                            <i class="bi bi-people-fill"></i> Account Management
-                                        </a>
-                                    </li>
-                                    @* <li><hr class="dropdown-divider"></li> *@
-                                    <li><a class="dropdown-item" asp-controller="Rooms" asp-action="Index">Room Management</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Equipments" asp-action="Index">Technical Management</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Incidents" asp-action="Index">Report</a></li>
-                                </ul>
-                            </li>
-                        }
-                    </ul>
-                    <partial name="_LoginPartial" />
+                        <div class="ms-auto d-flex align-items-center gap-3">
+                            <!-- Notification Bell (Demo) -->
+                            <div class="position-relative cursor-pointer text-muted">
+                                <i class="bi bi-bell fs-5"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
+                            </div>
+
+                            <!-- User Profile -->
+                            <partial name="_LoginPartial" />
+                        </div>
+                    </div>
+                </nav>
+
+                <div class="p-4">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 border-start border-5 border-success" role="alert">
+                            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 border-start border-5 border-danger" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @RenderBody()
                 </div>
+
+                <footer class="mt-auto bg-white text-center py-3 text-muted small border-top">
+                    &copy; 2025 Evensys Management System
+                </footer>
             </div>
-        </nav>
-    </header>
-
-    <div class="container">
-        <main role="main">
-            <!-- Thông báo Toast -->
-            @if (TempData["Success"] != null)
-            {
-                <div class="alert alert-success shadow-sm border-0 rounded-3">
-                    <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
-                </div>
-            }
-            @if (TempData["Error"] != null)
-            {
-                <div class="alert alert-danger shadow-sm border-0 rounded-3">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["Error"]
-                </div>
-            }
-
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="mt-5">
-        <div class="container text-center">
-            <div class="mb-3">
-                <span class="fw-bold fs-4"><span class="text-white">Even</span><span class="text-teal">sys</span></span>
-            </div>
-            <p class="text-white-50 small">Event Management Simplified by HoangPhuc</p>
-            <hr class="border-secondary opacity-25 my-4" />
-            <small class="text-white-50">&copy; 2025 Evensys. All rights reserved.</small>
         </div>
-    </footer>
+    }
+    else
+    {
+        <!-- ==================== GIAO DIỆN PUBLIC (NAVBAR NGANG) ==================== -->
+        <header class="sticky-top">
+            <nav class="navbar navbar-expand-lg navbar-evensys">
+                <div class="container">
+                    <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                        <div class="d-flex align-items-center justify-content-center rounded-3 bg-gradient"
+                             style="width: 36px; height: 36px; background: linear-gradient(135deg, #0B2447, #00D2D3);">
+                            <i class="bi bi-check-lg text-white fs-5"></i>
+                        </div>
+                        <span class="text-navy">Even<span class="text-teal">sys</span></span>
+                    </a>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
-    <!-- CHATBOT WIDGET -->
+                    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="collapse navbar-collapse" id="publicNav">
+                        <ul class="navbar-nav ms-auto align-items-center gap-2">
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Home</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Events" asp-action="Index">Discover</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Calendar">Calendar</a></li>
+
+                            @if (User.Identity.IsAuthenticated)
+                            {
+                                <li class="nav-item ms-lg-3">
+                                    <a class="nav-link text-navy fw-bold" asp-controller="Tickets" asp-action="Index">
+                                        <i class="bi bi-ticket-perforated me-1"></i> My Tickets
+                                    </a>
+                                </li>
+                            }
+
+                            <li class="nav-item ms-lg-2">
+                                <partial name="_LoginPartial" />
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <div class="d-flex flex-column min-vh-100">
+            <div class="flex-grow-1">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="container mt-3"><div class="alert alert-success alert-dismissible fade show" role="alert">@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div></div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="container mt-3"><div class="alert alert-danger alert-dismissible fade show" role="alert">@TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div></div>
+                }
+                @RenderBody()
+            </div>
+
+            <!-- Public Footer -->
+            <footer class="bg-navy text-white py-5 mt-5">
+                <div class="container">
+                    <div class="row gy-4">
+                        <div class="col-md-4">
+                            <h4 class="fw-bold mb-3">Even<span class="text-teal">sys</span></h4>
+                            <p class="text-white-50 small">The ultimate platform for event management and ticketing. Simplifying experiences for everyone.</p>
+                        </div>
+                        <div class="col-md-2 offset-md-2">
+                            <h6 class="text-teal fw-bold mb-3">Platform</h6>
+                            <ul class="list-unstyled small text-white-50 vstack gap-2">
+                                <li><a href="#" class="text-reset text-decoration-none">Browse Events</a></li>
+                                <li><a href="#" class="text-reset text-decoration-none">How it works</a></li>
+                                <li><a href="#" class="text-reset text-decoration-none">Pricing</a></li>
+                            </ul>
+                        </div>
+                        <div class="col-md-2">
+                            <h6 class="text-teal fw-bold mb-3">Support</h6>
+                            <ul class="list-unstyled small text-white-50 vstack gap-2">
+                                <li><a href="#" class="text-reset text-decoration-none">Help Center</a></li>
+                                <li><a href="#" class="text-reset text-decoration-none">Contact Us</a></li>
+                                <li><a href="#" class="text-reset text-decoration-none">Privacy Policy</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <hr class="border-secondary opacity-25 my-4" />
+                    <div class="text-center small text-white-50">&copy; 2025 Evensys Inc. All rights reserved.</div>
+                </div>
+            </footer>
+        </div>
+    }
+
+    <!-- Chatbot & Scripts -->
+    <!-- (Giữ nguyên phần Chatbot cũ của bạn ở đây) -->
+<!-- CHATBOT WIDGET -->
     <div id="chatbot-container">
         <div id="chat-window" class="shadow-lg">
             <div class="chat-header d-flex justify-content-between align-items-center">
@@ -302,5 +369,23 @@
             return 'Xin lỗi, tôi chưa hiểu ý bạn. Vui lòng thử câu hỏi khác liên quan đến Sự kiện.';
         }
     </script>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <!-- Script Toggle Sidebar -->
+    <script>
+        $(document).ready(function () {
+            $('#sidebarCollapse').on('click', function () {
+                $('#sidebar').toggleClass('active');
+            });
+
+            // Auto close alert
+            setTimeout(function() { $(".alert-dismissible").alert('close'); }, 5000);
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
+    

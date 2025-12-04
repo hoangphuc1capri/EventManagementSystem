@@ -21,5 +21,7 @@ namespace EventManagementSystem.Models
         public int EventId { get; set; }
         [ForeignKey("EventId")]
         public Event? Event { get; set; }
+        public string Category { get; set; } = "Other"; // Logistics, Marketing, F&B, Staff, Equipment, Other
+        public bool IsPaid { get; set; } = false; // False: Pending, True: Paid
     }
 }

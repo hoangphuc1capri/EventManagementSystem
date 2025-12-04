@@ -121,7 +121,7 @@ namespace EventManagementSystem.Controllers
 
             // --- PHÂN LUỒNG GIAO DIỆN ---
             // Nếu là Admin/Manager -> Vào Dashboard quản trị
-            if (User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("EventManager")))
+            if (User.Identity != null && User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("EventManager")))
             {
                 return View("Details", @event);
             }

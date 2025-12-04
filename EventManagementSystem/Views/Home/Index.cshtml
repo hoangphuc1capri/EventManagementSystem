@@ -26,7 +26,7 @@
             <a asp-controller="Events" asp-action="Index" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg border-0" style="background: linear-gradient(135deg, #00D2D3 0%, #00a8a9 100%); color: #0B2447; font-weight: 800;">
                 Explore Events
             </a>
-            @if (!User.Identity.IsAuthenticated)
+            @if (User?.Identity?.IsAuthenticated == false)
             {
                 <a href="/Identity/Account/Register" class="btn btn-outline-light btn-lg px-5 py-3 rounded-pill fw-bold">
                     Join for Free

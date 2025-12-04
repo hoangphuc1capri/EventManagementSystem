@@ -1,47 +1,81 @@
 ﻿@model EventManagementSystem.Models.Budget
 @{
-    ViewData["Title"] = "Thêm hạng mục chi phí";
+    ViewData["Title"] = "Add Budget Item";
 }
 
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-md-7">
-            <div class="card shadow border-0 rounded-4">
-                <div class="card-header bg-gradient-primary text-white p-4 rounded-top-4">
-                    <h4 class="mb-0 fw-bold"><i class="bi bi-wallet2"></i> Thêm Hạng Mục Chi Phí</h4>
-                    <p class="mb-0 opacity-75">Sự kiện: @ViewBag.EventName</p>
+            <div class="card card-ev border-0 shadow-lg">
+                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                    <h3 class="fw-bold text-navy"><i class="bi bi-wallet2 text-teal me-2"></i> Add Expense Item</h3>
+                    <p class="text-muted small">Event: <span class="fw-bold text-dark">@ViewBag.EventName</span></p>
                 </div>
                 <div class="card-body p-4">
                     <form asp-action="Create">
                         <input type="hidden" asp-for="EventId" />
 
-                        <div class="mb-3">
-                            <label asp-for="ItemName" class="form-label fw-bold">Tên hạng mục</label>
-                            <input asp-for="ItemName" class="form-control form-control-lg bg-light" placeholder="Ví dụ: Thuê âm thanh, In ấn backdrop..." />
-                            <span asp-validation-for="ItemName" class="text-danger"></span>
+                        <!-- 1. Tên & Danh mục -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-8">
+                                <div class="form-floating">
+                                    <input asp-for="ItemName" class="form-control bg-light border-0" placeholder="Item Name" />
+                                    <label asp-for="ItemName">Expense Item Name</label>
+                                    <span asp-validation-for="ItemName" class="text-danger small"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <select asp-for="Category" class="form-select bg-light border-0">
+                                        <option value="Other">Other</option>
+                                        <option value="Logistics">Logistics & Venue</option>
+                                        <option value="Marketing">Marketing & PR</option>
+                                        <option value="F&B">Food & Beverage</option>
+                                        <option value="Staff">Staff & Labor</option>
+                                        <option value="Equipment">Equipment & AV</option>
+                                    </select>
+                                    <label asp-for="Category">Category</label>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="EstimatedCost" class="form-label fw-bold">Chi phí dự kiến (VNĐ)</label>
-                                <input asp-for="EstimatedCost" type="number" class="form-control" />
-                                <span asp-validation-for="EstimatedCost" class="text-danger"></span>
+                        <!-- 2. Chi phí -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="EstimatedCost" type="number" class="form-control bg-light border-0" placeholder="Estimated" />
+                                    <label asp-for="EstimatedCost">Estimated Cost (VND)</label>
+                                    <span asp-validation-for="EstimatedCost" class="text-danger small"></span>
+                                </div>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="ActualCost" class="form-label">Chi phí thực tế (VNĐ)</label>
-                                <input asp-for="ActualCost" type="number" class="form-control" placeholder="Nhập sau khi có hóa đơn" />
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="ActualCost" type="number" class="form-control bg-light border-0" placeholder="Actual" />
+                                    <label asp-for="ActualCost">Actual Cost (VND)</label>
+                                    <span asp-validation-for="ActualCost" class="text-danger small"></span>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label asp-for="InvoiceUrl" class="form-label">Link hóa đơn (nếu có)</label>
-                            <input asp-for="InvoiceUrl" class="form-control bg-light" />
+                        <!-- 3. Hóa đơn & Trạng thái -->
+                        <div class="mb-4">
+                            <div class="form-floating mb-3">
+                                <input asp-for="InvoiceUrl" class="form-control bg-light border-0" placeholder="Link" />
+                                <label asp-for="InvoiceUrl">Invoice URL / Drive Link</label>
+                            </div>
+
+                            <div class="form-check form-switch p-3 bg-light rounded border border-0">
+                                <input class="form-check-input ms-0 me-2" type="checkbox" asp-for="IsPaid" style="transform: scale(1.2);">
+                                <label class="form-check-label fw-bold text-navy pt-1" asp-for="IsPaid">
+                                    Mark as Paid <span class="text-muted fw-normal small">(Payment completed)</span>
+                                </label>
+                            </div>
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center mt-4">
-                            <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.EventId" class="btn btn-secondary">Quay lại</a>
-                            <button type="submit" class="btn btn-primary-custom fw-bold px-4 py-2">
-                                <i class="bi bi-save"></i> Lưu hạng mục
+                            <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.EventId" class="btn btn-link text-decoration-none text-muted fw-bold">Cancel</a>
+                            <button type="submit" class="btn btn-primary-ev px-4 rounded-pill shadow-sm fw-bold">
+                                <i class="bi bi-plus-lg me-1"></i> Add to Budget
                             </button>
                         </div>
                     </form>

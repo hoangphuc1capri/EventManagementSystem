@@ -40,7 +40,7 @@
                 @Html.DisplayFor(modelItem => item.CaptainName)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Event.Name)
+                @(item.Event != null ? Html.DisplayFor(modelItem => item.Event.Name) : "")
             </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |

@@ -10,6 +10,8 @@ namespace EventManagementSystem.Models
         [Required]
         public string Name { get; set; } = string.Empty; // VD: A-01, B-02
         public string Category { get; set; } = "Standard"; // Standard, VIP, Island
+        
+        [Column(TypeName = "decimal(18, 2)")]
         public decimal Price { get; set; } = 0;
 
         public string Status { get; set; } = "Available"; // Available, Booked
