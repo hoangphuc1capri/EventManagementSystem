@@ -1,0 +1,87 @@
+﻿@model EventManagementSystem.Models.Game
+
+@{
+    ViewData["Title"] = "Chỉnh sửa Trò chơi";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card card-ev border-0 shadow-lg">
+                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                    <h3 class="fw-bold text-navy"><i class="bi bi-joystick text-warning me-2"></i> Edit Game</h3>
+                    <p class="text-muted small">Update game rules and scoring details.</p>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Edit">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="EventId" />
+
+                        <div class="mb-4 text-center">
+                            <span class="badge bg-light text-navy border px-3 py-2">
+                                <i class="bi bi-calendar-event me-1"></i> Event: @ViewBag.EventName
+                            </span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Name" class="form-control bg-light border-0" placeholder="Game Name" />
+                            <label asp-for="Name">Game Name</label>
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="MaxPoints" type="number" class="form-control bg-light border-0" placeholder="Max Points" />
+                            <label asp-for="MaxPoints">Max Points (Score Limit)</label>
+                            <span asp-validation-for="MaxPoints" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-4">
+                            <textarea asp-for="Rules" class="form-control bg-light border-0" style="height: 120px" placeholder="Rules"></textarea>
+                            <label asp-for="Rules">Game Rules / Description</label>
+                            <span asp-validation-for="Rules" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-between align-items-center">
+                            <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.EventId" class="btn btn-link text-decoration-none text-muted fw-bold">Cancel</a>
+
+                            <div>
+                                <!-- Nút Xóa (Kích hoạt Modal hoặc Form Post) -->
+                                <button type="button" class="btn btn-outline-danger me-2" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                                <button type="submit" class="btn btn-primary-ev px-4 rounded-pill shadow-sm fw-bold">
+                                    <i class="bi bi-save me-1"></i> Save Changes
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Xác nhận Xóa -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold text-danger">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to delete <strong>@Model.Name</strong>? <br>
+                All scores associated with this game will also be deleted.
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <form asp-action="Delete" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <button type="submit" class="btn btn-danger fw-bold">Yes, Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,60 @@
+﻿@model EventManagementSystem.Models.Exhibitor
+@{
+    ViewData["Title"] = "Add Exhibitor";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card card-ev border-0 shadow-lg">
+                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                    <h3 class="fw-bold text-navy"><i class="bi bi-briefcase text-teal me-2"></i> Register Exhibitor</h3>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Create">
+                        <div class="form-floating mb-3">
+                            <input asp-for="CompanyName" class="form-control bg-light border-0" placeholder="Company Name" />
+                            <label asp-for="CompanyName">Company Name *</label>
+                            <span asp-validation-for="CompanyName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="ContactPerson" class="form-control bg-light border-0" placeholder="Contact" />
+                                    <label asp-for="ContactPerson">Contact Person</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="Phone" class="form-control bg-light border-0" placeholder="Phone" />
+                                    <label asp-for="Phone">Phone Number</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="LogoUrl" class="form-control bg-light border-0" placeholder="Logo URL" />
+                            <label asp-for="LogoUrl">Logo URL (Image Link)</label>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Website" class="form-control bg-light border-0" placeholder="Website" />
+                            <label asp-for="Website">Website URL</label>
+                        </div>
+
+                        <div class="form-floating mb-4">
+                            <textarea asp-for="Description" class="form-control bg-light border-0" style="height: 100px" placeholder="Description"></textarea>
+                            <label asp-for="Description">Short Description</label>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary-ev py-3 fw-bold shadow-sm">Save Exhibitor</button>
+                            <a asp-action="Index" class="btn btn-light">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

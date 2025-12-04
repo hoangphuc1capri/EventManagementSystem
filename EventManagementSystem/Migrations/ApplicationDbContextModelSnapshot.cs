@@ -94,6 +94,44 @@ namespace EventManagementSystem.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Booth", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ExhibitorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("ExhibitorId");
+
+                    b.ToTable("Booths");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.Budget", b =>
                 {
                     b.Property<int>("Id")
@@ -183,6 +221,9 @@ namespace EventManagementSystem.Migrations
 
                     b.Property<int>("RoomId")
                         .HasColumnType("int");
+
+                    b.Property<string>("SafetyRules")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
@@ -296,6 +337,38 @@ namespace EventManagementSystem.Migrations
                     b.ToTable("EventSessions");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Exhibitor", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContactPerson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LogoUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Phone")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Website")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Exhibitors");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.Feedback", b =>
                 {
                     b.Property<int>("Id")
@@ -339,6 +412,60 @@ namespace EventManagementSystem.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Feedbacks");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.Game", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxPoints")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Rules")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("Games");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.GameScore", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("GameId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TeamId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GameId");
+
+                    b.HasIndex("TeamId");
+
+                    b.ToTable("GameScores");
                 });
 
             modelBuilder.Entity("EventManagementSystem.Models.Incident", b =>
@@ -386,6 +513,51 @@ namespace EventManagementSystem.Migrations
                     b.ToTable("Incidents");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Match", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RoundName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ScoreA")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScoreB")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TeamAId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TeamBId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("TeamAId");
+
+                    b.HasIndex("TeamBId");
+
+                    b.ToTable("Matches");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.Registration", b =>
                 {
                     b.Property<int>("Id")
@@ -396,6 +568,9 @@ namespace EventManagementSystem.Migrations
 
                     b.Property<int>("EventId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("HasAgreedToSafetyRules")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("RegisterDate")
                         .HasColumnType("datetime2");
@@ -411,11 +586,16 @@ namespace EventManagementSystem.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int?>("VehicleId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EventId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("VehicleId");
 
                     b.ToTable("Registrations");
                 });
@@ -612,6 +792,65 @@ namespace EventManagementSystem.Migrations
                     b.ToTable("Tasks");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Team", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CaptainName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LogoUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("Teams");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.Vehicle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DriverName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PlateNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("Vehicles");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -745,6 +984,23 @@ namespace EventManagementSystem.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Booth", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.Event", "Event")
+                        .WithMany("Booths")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EventManagementSystem.Models.Exhibitor", "Exhibitor")
+                        .WithMany()
+                        .HasForeignKey("ExhibitorId");
+
+                    b.Navigation("Event");
+
+                    b.Navigation("Exhibitor");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.Budget", b =>
                 {
                     b.HasOne("EventManagementSystem.Models.Event", "Event")
@@ -839,6 +1095,36 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Game", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.Event", "Event")
+                        .WithMany("Games")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.GameScore", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.Game", "Game")
+                        .WithMany("Scores")
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EventManagementSystem.Models.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Game");
+
+                    b.Navigation("Team");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.Incident", b =>
                 {
                     b.HasOne("EventManagementSystem.Models.Event", "Event")
@@ -858,6 +1144,29 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("ReportedByUser");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Match", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.Event", "Event")
+                        .WithMany("Matches")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EventManagementSystem.Models.Team", "TeamA")
+                        .WithMany()
+                        .HasForeignKey("TeamAId");
+
+                    b.HasOne("EventManagementSystem.Models.Team", "TeamB")
+                        .WithMany()
+                        .HasForeignKey("TeamBId");
+
+                    b.Navigation("Event");
+
+                    b.Navigation("TeamA");
+
+                    b.Navigation("TeamB");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.Registration", b =>
                 {
                     b.HasOne("EventManagementSystem.Models.Event", "Event")
@@ -872,9 +1181,15 @@ namespace EventManagementSystem.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EventManagementSystem.Models.Vehicle", "Vehicle")
+                        .WithMany("Passengers")
+                        .HasForeignKey("VehicleId");
+
                     b.Navigation("Event");
 
                     b.Navigation("User");
+
+                    b.Navigation("Vehicle");
                 });
 
             modelBuilder.Entity("EventManagementSystem.Models.StaffAssignment", b =>
@@ -945,6 +1260,28 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("Event");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Team", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.Event", "Event")
+                        .WithMany("Teams")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.Vehicle", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.Event", "Event")
+                        .WithMany("Vehicles")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -998,6 +1335,8 @@ namespace EventManagementSystem.Migrations
 
             modelBuilder.Entity("EventManagementSystem.Models.Event", b =>
                 {
+                    b.Navigation("Booths");
+
                     b.Navigation("Budgets");
 
                     b.Navigation("EventEquipments");
@@ -1006,7 +1345,11 @@ namespace EventManagementSystem.Migrations
 
                     b.Navigation("Feedbacks");
 
+                    b.Navigation("Games");
+
                     b.Navigation("Incidents");
+
+                    b.Navigation("Matches");
 
                     b.Navigation("Registrations");
 
@@ -1015,6 +1358,15 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("StaffAssignments");
 
                     b.Navigation("Tasks");
+
+                    b.Navigation("Teams");
+
+                    b.Navigation("Vehicles");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.Game", b =>
+                {
+                    b.Navigation("Scores");
                 });
 
             modelBuilder.Entity("EventManagementSystem.Models.Room", b =>
@@ -1025,6 +1377,11 @@ namespace EventManagementSystem.Migrations
             modelBuilder.Entity("EventManagementSystem.Models.TaskItem", b =>
                 {
                     b.Navigation("TaskAssignments");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.Vehicle", b =>
+                {
+                    b.Navigation("Passengers");
                 });
 #pragma warning restore 612, 618
         }

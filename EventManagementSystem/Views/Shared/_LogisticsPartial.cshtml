@@ -1,0 +1,177 @@
+﻿@model EventManagementSystem.Models.Event
+
+<!-- 1. QUẢN LÝ LỘ TRÌNH (ITINERARY) -->
+<div class="card mb-4 border-0 bg-white shadow-sm">
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-map-fill me-2 text-teal"></i> Lộ trình tham quan (Itinerary)</h6>
+        @if (User.IsInRole("EventManager"))
+        {
+            <a asp-controller="Sessions" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-sm btn-primary-ev rounded-pill px-3">
+                <i class="bi bi-plus-lg"></i> Thêm mốc lộ trình
+            </a>
+        }
+    </div>
+    <div class="card-body">
+        @if (Model.Sessions == null || !Model.Sessions.Any())
+        {
+            <div class="text-center text-muted fst-italic py-3">
+                Chưa có lộ trình nào. Hãy thêm mốc thời gian (VD: 07:00 Tập trung).
+            </div>
+        }
+        else
+        {
+            <div class="timeline-vertical ms-2">
+                @foreach (var item in Model.Sessions.OrderBy(s => s.StartTime))
+                {
+                    <div class="timeline-item d-flex gap-3 pb-4 position-relative">
+                        <!-- Cột mốc thời gian -->
+                        <div class="text-center" style="min-width: 80px;">
+                            <div class="fw-bold text-navy">@item.StartTime.ToString("HH:mm")</div>
+                            <small class="text-muted">@item.EndTime.ToString("HH:mm")</small>
+                        </div>
+
+                        <!-- Đường kẻ dọc -->
+                        <div class="timeline-marker position-relative">
+                            <div class="bg-teal rounded-circle border border-white border-2 shadow-sm" style="width: 16px; height: 16px; z-index: 2; position: relative;"></div>
+                            <div class="vr position-absolute start-50 translate-middle-x h-100 bg-light" style="top: 0; width: 2px; z-index: 1;"></div>
+                        </div>
+
+                        <!-- Nội dung -->
+                        <div class="card flex-grow-1 border-0 bg-light p-3 rounded-3 mt-n2">
+                            <div class="d-flex justify-content-between">
+                                <h6 class="fw-bold text-navy mb-1">@item.Title</h6>
+
+                                <!-- Nút sửa xóa (Chỉ Admin thấy) -->
+                                @if (User.IsInRole("EventManager"))
+                                {
+                                    <div class="dropdown">
+                                        <button class="btn btn-link text-muted p-0" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
+                                        <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
+                                            <li><a class="dropdown-item" asp-controller="Sessions" asp-action="Edit" asp-route-id="@item.Id">Sửa</a></li>
+                                            <li>
+                                                <form asp-controller="Sessions" asp-action="Delete" asp-route-id="@item.Id" method="post">
+                                                    <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Xóa mốc này?')">Xóa</button>
+                                                </form>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                }
+                            </div>
+                            <p class="mb-1 small text-secondary">@item.Description</p>
+                            @if (!string.IsNullOrEmpty(item.Location))
+                            {
+                                <div class="small text-teal fw-bold"><i class="bi bi-geo-alt-fill me-1"></i> @item.Location</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- 2. QUẢN LÝ XE (VEHICLES) - Code cũ nhưng cập nhật lại Model -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom py-3">
+        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-bus-front-fill me-2 text-warning"></i> Phương tiện di chuyển</h6>
+    </div>
+    <div class="card-body bg-light bg-opacity-25">
+        <!-- Form thêm xe -->
+        @if (User.IsInRole("EventManager"))
+        {
+            <div class="card bg-white border-0 shadow-sm p-3 mb-4">
+                <form asp-controller="Vehicles" asp-action="Create" method="post" class="row g-2 align-items-center">
+                    <input type="hidden" name="EventId" value="@Model.Id" />
+                    <div class="col-md-3">
+                        <input type="text" name="Name" class="form-control form-control-sm" placeholder="Tên xe (VD: Bus #1)" required />
+                    </div>
+                    <div class="col-md-3">
+                        <input type="text" name="DriverName" class="form-control form-control-sm" placeholder="Tài xế / SĐT" />
+                    </div>
+                    <div class="col-md-2">
+                        <input type="text" name="PlateNumber" class="form-control form-control-sm" placeholder="Biển số" />
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" name="Capacity" class="form-control form-control-sm" placeholder="Số ghế" required />
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100 fw-bold">Thêm xe</button>
+                    </div>
+                </form>
+            </div>
+        }
+
+        <!-- Danh sách xe -->
+        <div class="row g-3">
+            @foreach (var bus in Model.Vehicles)
+            {
+                var passengerCount = bus.Passengers?.Count ?? 0;
+                var percent = bus.Capacity > 0 ? (double)passengerCount / bus.Capacity * 100 : 0;
+
+                <div class="col-md-6 col-xl-4">
+                    <div class="card shadow-sm h-100 border-top border-4 border-warning bg-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold text-navy">@bus.Name</span>
+                                <span class="badge bg-light text-dark border">@bus.PlateNumber</span>
+                            </div>
+                            <div class="small text-muted mb-2"><i class="bi bi-person-badge me-1"></i> @(bus.DriverName ?? "Chưa rõ tài xế")</div>
+
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>Sức chứa</span>
+                                <span class="fw-bold text-dark">@passengerCount / @bus.Capacity</span>
+                            </div>
+                            <div class="progress mb-3" style="height: 6px;">
+                                <div class="progress-bar bg-warning" style="width: @percent%"></div>
+                            </div>
+
+                            <!-- Danh sách hành khách -->
+                            <div class="bg-light rounded p-2 overflow-auto custom-scroll" style="max-height: 120px;">
+                                @if (bus.Passengers != null && bus.Passengers.Any())
+                                {
+                                    <ul class="list-unstyled small mb-0">
+                                        @foreach (var p in bus.Passengers)
+                                        {
+                                            <li class="d-flex justify-content-between border-bottom border-white py-1">
+                                                <span>@p.User?.FullName</span>
+                                                @if (User.IsInRole("EventManager"))
+                                                {
+                                                    <form asp-controller="Vehicles" asp-action="AssignPassenger" method="post" class="d-inline">
+                                                        <input type="hidden" name="registrationId" value="@p.Id" />
+                                                        <input type="hidden" name="vehicleId" value="" />
+                                                        <button type="submit" class="btn btn-link p-0 text-danger" title="Xóa khỏi xe"><i class="bi bi-x"></i></button>
+                                                    </form>
+                                                }
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                                else
+                                {
+
+                                    <div class="text-muted fst-italic text-center small">Xe trống</div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    /* CSS cho Timeline dọc (giống Grab/Uber) */
+    .timeline-item:last-child .vr {
+        display: none;
+    }
+    /* Ẩn đường kẻ ở item cuối */
+    .custom-scroll::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+        background: #ccc;
+        border-radius: 4px;
+    }
+</style>

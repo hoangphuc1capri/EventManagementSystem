@@ -1,0 +1,278 @@
+﻿@model EventManagementSystem.Models.Event
+
+@{
+    // Lấy danh sách để tránh gọi lại DB nhiều lần
+    var games = Model.Games?.ToList() ?? new List<EventManagementSystem.Models.Game>();
+    var teams = Model.Teams?.ToList() ?? new List<EventManagementSystem.Models.Team>();
+    var isManager = User.IsInRole("EventManager");
+}
+
+<div class="row g-4">
+
+    <!-- 1. CẢNH BÁO CHƯA CÓ ĐỘI (AUTO GENERATE) -->
+    @if (isManager && !teams.Any())
+    {
+        <div class="col-12">
+            <div class="alert alert-info shadow-sm border-0 d-flex flex-column flex-md-row justify-content-between align-items-center">
+                <div class="mb-2 mb-md-0">
+                    <i class="bi bi-info-circle-fill me-2 text-info"></i>
+                    <strong>No teams found.</strong> Do you want to auto-generate teams from the attendee list?
+                </div>
+                <form asp-controller="Teams" asp-action="AutoGenerateTeams" method="post" class="d-flex align-items-center gap-2">
+                    <input type="hidden" name="eventId" value="@Model.Id" />
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text border-0 bg-white text-muted">Qty</span>
+                        <input type="number" name="numberOfTeams" value="4" min="2" max="20" class="form-control border-0" style="width: 60px; text-align: center;" />
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary-ev fw-bold rounded-pill px-3">
+                        <i class="bi bi-magic me-1"></i> Generate Teams
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
+    <!-- 2. DANH SÁCH TRÒ CHƠI (CỘT TRÁI) -->
+    <div class="col-lg-3 col-md-4">
+        <div class="card card-ev h-100 border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom pt-3 pb-2 px-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-navy m-0"><i class="bi bi-controller me-2 text-teal"></i> Games</h6>
+                @if (isManager)
+                {
+                    <button class="btn btn-sm btn-outline-primary rounded-circle" data-bs-toggle="modal" data-bs-target="#addGameModal" title="Add Game">
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+                }
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    @foreach (var game in games)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                            <div class="text-truncate" style="max-width: 150px;" title="@game.Rules">
+                                <span class="fw-bold text-navy d-block">@game.Name</span>
+                                <small class="text-muted">Max: @game.MaxPoints pts</small>
+                            </div>
+                            @if (isManager)
+                            {
+                                <a asp-controller="Games" asp-action="Edit" asp-route-id="@game.Id" class="btn btn-xs btn-light text-primary rounded-circle shadow-sm">
+                                    <i class="bi bi-pencil-fill" style="font-size: 0.7rem;"></i>
+                                </a>
+                            }
+                            else
+                            {
+                                <i class="bi bi-trophy-fill text-warning opacity-50"></i>
+                            }
+                        </li>
+                    }
+                    @if (!games.Any())
+                    {
+                        <li class="list-group-item text-center text-muted fst-italic py-4 small">
+                            No games configured yet.
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. BẢNG ĐIỂM MA TRẬN (CỘT PHẢI) -->
+    <div class="col-lg-9 col-md-8">
+        <div class="card card-ev border-0 shadow-sm h-100">
+            <div class="card-header bg-navy text-white fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-table me-2"></i> Live Scoreboard</span>
+
+                <!-- Nút thêm đội thủ công -->
+                @if (User.IsInRole("EventManager"))
+                {
+                    <button class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#addTeamModal">
+                        <i class="bi bi-plus-lg"></i> Add Team
+                    </button>
+                }
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-center" id="scoreTable">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="text-start ps-4 text-uppercase small text-secondary">Team Name</th>
+                                @foreach (var game in games)
+                                {
+                                    <th class="text-uppercase small text-secondary" style="min-width: 80px;">@game.Name</th>
+                                }
+                                <th class="bg-warning bg-opacity-10 text-uppercase small text-dark fw-bold border-start" style="width: 100px;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!teams.Any())
+                            {
+                                <tr>
+                                    <td colspan="@(games.Count + 2)" class="text-center text-muted py-5">
+                                        Waiting for teams registration...
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var team in teams)
+                                {
+                                    int totalScore = 0;
+                                    <tr data-team-id="@team.Id">
+                                        <td class="text-start ps-4 fw-bold text-navy">
+                                            @if (!string.IsNullOrEmpty(team.LogoUrl))
+                                            {
+                                                <img src="@team.LogoUrl" width="24" class="rounded-circle me-1 border" />
+                                            }
+                                            @team.Name
+                                        </td>
+
+                                        @foreach (var game in games)
+                                        {
+                                            // Tìm điểm số của (Team, Game) tương ứng
+                                            // Lưu ý: Cần Include Games.Scores trong Controller
+                                            var scoreRecord = game.Scores?.FirstOrDefault(s => s.TeamId == team.Id);
+                                            var scoreVal = scoreRecord?.Score ?? 0;
+                                            totalScore += scoreVal;
+
+                                            <td>
+                                                @if (isManager)
+                                                {
+                                                    <input type="number" class="form-control form-control-sm text-center border-0 bg-light fw-bold score-input"
+                                                           value="@scoreVal"
+                                                           data-game="@game.Id"
+                                                           data-team="@team.Id"
+                                                           min="0" max="@game.MaxPoints"
+                                                           style="width: 70px; margin: 0 auto; box-shadow: none;"
+                                                           onfocus="this.select()" />
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-light text-dark border px-3">@scoreVal</span>
+                                                }
+                                            </td>
+                                        }
+
+                                        <!-- Cột Tổng điểm -->
+                                        <td class="bg-warning bg-opacity-10 border-start">
+                                            <span class="fw-bolder fs-5 text-dark total-score-display">@totalScore</span>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: ADD GAME -->
+@if (isManager)
+{
+    <div class="modal fade" id="addGameModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <form asp-controller="Games" asp-action="Create" method="post">
+                    <div class="modal-header bg-white border-0">
+                        <h5 class="modal-title fw-bold text-navy">Add New Game</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="EventId" value="@Model.Id" />
+                        <div class="form-floating mb-3">
+                            <input type="text" name="Name" class="form-control bg-light border-0" required placeholder="Name" />
+                            <label>Game Name (e.g., Tug of War)</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="number" name="MaxPoints" class="form-control bg-light border-0" value="100" placeholder="Points" />
+                            <label>Max Points</label>
+                        </div>
+                        <div class="form-floating">
+                            <textarea name="Rules" class="form-control bg-light border-0" style="height: 80px" placeholder="Rules"></textarea>
+                            <label>Rules (Optional)</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-light text-muted" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary-ev fw-bold px-4">Save Game</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="addTeamModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form asp-controller="Teams" asp-action="Create" method="post">
+                    <!-- Bạn cần tạo TeamsController -->
+                    <div class="modal-header"><h5 class="modal-title">Add New Team</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                        <input type="hidden" name="EventId" value="@Model.Id" />
+                        <label>Team Name:</label>
+                        <input name="Name" class="form-control" required />
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn-primary-ev">Create</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- JAVASCRIPT: AUTO SAVE SCORE -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputs = document.querySelectorAll('.score-input');
+
+            inputs.forEach(input => {
+                input.addEventListener('change', function() {
+                    const gameId = this.dataset.game;
+                    const teamId = this.dataset.team;
+                    const score = parseInt(this.value) || 0;
+                    const self = this;
+
+                    // 1. Hiệu ứng đang lưu (Màu vàng)
+                    self.style.backgroundColor = '#fff3cd';
+
+                    // 2. Gửi API Cập nhật
+                    fetch(`/Games/UpdateScore?gameId=${gameId}&teamId=${teamId}&score=${score}`, {
+                        method: 'POST'
+                    })
+                    .then(response => {
+                        if (response.ok) {
+                            // 3. Hiệu ứng thành công (Màu xanh)
+                            self.style.backgroundColor = '#d1e7dd';
+                            setTimeout(() => self.style.backgroundColor = '#f8f9fa', 1000); // Trở lại màu xám nhạt
+
+                            // 4. Tính lại tổng điểm hàng ngang (Client-side calculation)
+                            recalcRowTotal(self.closest('tr'));
+                        } else {
+                            // Hiệu ứng lỗi (Màu đỏ)
+                            self.style.backgroundColor = '#f8d7da';
+                            alert('Error saving score!');
+                        }
+                    })
+                    .catch(err => {
+                        self.style.backgroundColor = '#f8d7da';
+                        console.error(err);
+                    });
+                });
+            });
+
+            // Hàm tính lại tổng điểm của 1 dòng
+            function recalcRowTotal(row) {
+                let sum = 0;
+                row.querySelectorAll('.score-input').forEach(inp => {
+                    sum += parseInt(inp.value) || 0;
+                });
+                // Cập nhật số hiển thị
+                const totalDisplay = row.querySelector('.total-score-display');
+                if(totalDisplay) {
+                    totalDisplay.innerText = sum;
+                    // Hiệu ứng nháy số
+                    totalDisplay.classList.add('text-primary');
+                    setTimeout(() => totalDisplay.classList.remove('text-primary'), 500);
+                }
+            }
+        });
+    </script>
+
+}

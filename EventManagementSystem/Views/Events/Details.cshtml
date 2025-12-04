@@ -1,69 +1,57 @@
-﻿@using EventManagementSystem.Helpers
-@model EventManagementSystem.Models.Event
+﻿@model EventManagementSystem.Models.Event
+@using EventManagementSystem.Helpers
 
 @{
     ViewData["Title"] = "Dashboard: " + Model.Name;
 
-    // --- CALCULATIONS ---
+    // --- TÍNH TOÁN SỐ LIỆU ---
     decimal actualTotal = Model.Budgets?.Sum(b => b.ActualCost) ?? 0;
     int totalTasks = Model.Tasks?.Count ?? 0;
     int doneTasksCount = Model.Tasks?.Count(t => t.Status == "Done") ?? 0;
     int registeredCount = Model.Registrations?.Count(r => r.Status == "Confirmed" || r.Status == "CheckedIn") ?? 0;
     int capacity = Model.Room?.Capacity ?? 0;
     double avgScore = (Model.Feedbacks?.Any() == true) ? Model.Feedbacks.Average(f => f.AverageScore) : 0;
+
     var allTasks = Model.Tasks ?? Enumerable.Empty<EventManagementSystem.Models.TaskItem>();
 }
 
 <div class="container-fluid py-4">
 
     <!-- HEADER -->
-    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+    <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <h1 class="h3 fw-bolder text-dark mb-1">
-                    @Model.Name
-                    <span class="badge bg-@EventTemplateConfig.GetTypeColor(Model.Type) fs-6 align-middle ms-2">
-                        @EventTemplateConfig.GetTypeName(Model.Type)
-                    </span>
-                </h1>
-                @if (!Model.IsActive)
-                {
-                    <span class="badge bg-danger">Cancelled</span>
-                }
-                else if (Model.EndDate < DateTime.Now)
-                {
-
-                    <span class="badge bg-secondary">Ended</span>
-                }
-                else
-                {
-
-                    <span class="badge bg-success session-blink">● Live</span>
-                }
-            </div>
+            <h1 class="h3 fw-bolder text-dark mb-1">
+                @Model.Name
+                <span class="badge bg-@EventTemplateConfig.GetTypeColor(Model.Type) fs-6 align-middle ms-2">
+                    @EventTemplateConfig.GetTypeName(Model.Type)
+                </span>
+            </h1>
             <div class="text-muted small">
-                <i class="bi bi-calendar-range me-2 text-teal"></i> @Model.StartDate.ToString("MMM dd, yyyy HH:mm") - @Model.EndDate.ToString("HH:mm")
-                <span class="mx-2">•</span>
-                <i class="bi bi-geo-alt me-2 text-teal"></i> @(Model.Room?.Name ?? "Online")
+                <i class="bi bi-calendar-range me-2"></i> @Model.StartDate.ToString("dd/MM/yyyy HH:mm") - @Model.EndDate.ToString("HH:mm")
+                <span class="mx-2">|</span>
+                <i class="bi bi-geo-alt"></i> @(Model.Room?.Name ?? "Online")
             </div>
         </div>
         <div class="d-flex gap-2">
             @if (User.IsInRole("EventManager") || User.IsInRole("Admin"))
             {
                 <a asp-controller="LiveDashboard" asp-action="Index" asp-route-eventId="@Model.Id" class="btn btn-danger shadow-sm fw-bold">
-                    <i class="bi bi-broadcast me-1"></i> Live Center
+                    <i class="bi bi-broadcast"></i> Live Dashboard
                 </a>
                 <div class="dropdown">
-                    <button class="btn btn-outline-ev dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                        <i class="bi bi-gear-fill me-1"></i> Actions
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-                        <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil me-2"></i>Edit Details</a></li>
-                        <li><a class="dropdown-item" asp-action="AssignStaff" asp-route-id="@Model.Id"><i class="bi bi-people me-2"></i>Assign Staff</a></li>
-                        <li><a class="dropdown-item" asp-action="AssignEquipment" asp-route-id="@Model.Id"><i class="bi bi-tools me-2"></i>Manage Equipment</a></li>
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-gear-fill"></i> Quản lý</button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow">
+                        <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@Model.Id">Sửa thông tin</a></li>
+                        <li><a class="dropdown-item" asp-action="AssignStaff" asp-route-id="@Model.Id">Phân công Staff</a></li>
+                        <li><a class="dropdown-item" asp-action="AssignEquipment" asp-route-id="@Model.Id">Quản lý Thiết bị</a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" asp-action="SendAnnouncement" asp-route-id="@Model.Id"><i class="bi bi-envelope me-2"></i>Send Email</a></li>
-                        <li><a class="dropdown-item" asp-action="ExportParticipants" asp-route-id="@Model.Id"><i class="bi bi-file-excel me-2"></i>Export List</a></li>
+                        <li><a class="dropdown-item" asp-action="Report" asp-route-id="@Model.Id" target="_blank">In Báo Cáo Tổng Kết</a></li>
+                        <li><a class="dropdown-item" asp-action="SendAnnouncement" asp-route-id="@Model.Id">Gửi thông báo Email</a></li>
+                        <li>
+                            <form asp-action="Duplicate" asp-route-id="@Model.Id" method="post">
+                                <button type="submit" class="dropdown-item">Sao chép sự kiện</button>
+                            </form>
+                        </li>
                     </ul>
                 </div>
             }
@@ -115,58 +103,103 @@
     </div>
 
     <!-- TABS CONTENT -->
-    <div class="card border-0 shadow-sm">
+     <div class="card shadow-sm border-0">
+        
+        <!-- HEADER TAB -->
         <div class="card-header bg-white p-0 border-bottom">
-            <ul class="nav nav-tabs nav-tabs-bordered" id="eventTab" role="tablist">
-                <!-- Tab Overview luôn hiện -->
-                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#overview-pane">Tổng quan</button></li>
+            <ul class="nav nav-tabs nav-tabs-ev border-bottom-0" id="eventTab" role="tablist">
+                
+                <!-- 1. OVERVIEW -->
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#overview-pane"><i class="bi bi-info-circle me-2"></i> Tổng quan</button>
+                </li>
 
-                <!-- Các Tab khác check theo Config -->
+                <!-- 2. TASKS -->
                 @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Tasks))
                 {
-                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tasks-pane">Công việc</button></li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tasks-pane"><i class="bi bi-kanban me-2"></i> Công việc</button>
+                    </li>
                 }
 
+                <!-- 3. BUDGET -->
                 @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Budget))
                 {
-                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#budget-pane">Ngân sách</button></li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#budget-pane"><i class="bi bi-wallet2 me-2"></i> Ngân sách</button>
+                    </li>
                 }
 
-                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Attendees))
+                <!-- 4. TEAM BUILDING (Đã đưa vào đúng chỗ) -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Teams) && Model.Type == EventManagementSystem.Models.EventType.TeamBuilding)
                 {
-                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#attendees-pane">Người tham gia</button></li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#teambuilding-pane"><i class="bi bi-controller me-2"></i> Team Building</button>
+                    </li>
                 }
 
-                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Feedback))
+                <!-- 5. SPORT -->
+                @if (Model.Type == EventManagementSystem.Models.EventType.Sport)
                 {
-                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#feedback-pane">Đánh giá</button></li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#sport-pane"><i class="bi bi-trophy-fill me-2 text-warning"></i> Giải đấu</button>
+                    </li>
                 }
 
-                <!-- TAB MỚI (CHƯA CÓ NỘI DUNG, HIỆN RA ĐỂ DEMO) -->
+                <!-- 6. BOOTHS (Exhibition) -->
                 @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Booths))
                 {
-                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#booths-pane">Gian hàng (Exhibition)</button></li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#booths-pane"><i class="bi bi-shop me-2"></i> Gian hàng</button>
+                    </li>
                 }
 
-                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Teams))
+                <!-- 7. AGENDA (Workshop) -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Schedule))
                 {
-                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#teams-pane">Các đội (Sport)</button></li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#schedule-pane"><i class="bi bi-calendar-week me-2"></i> Lịch trình</button>
+                    </li>
+                }
+
+                <!-- 8. ATTENDEES -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Attendees))
+                {
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#attendees-pane"><i class="bi bi-people me-2"></i> Người tham gia</button>
+                    </li>
+                }
+                
+                <!-- 9. FEEDBACK -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Feedback))
+                {
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#feedback-pane"><i class="bi bi-chat-text me-2"></i> Đánh giá</button>
+                    </li>
+                }
+                <!-- 10. LOGISTICS -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Logistics))
+                {
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="logistics-tab" data-bs-toggle="tab" data-bs-target="#logistics-pane" type="button" role="tab">
+                            <i class="bi bi-bus-front-fill me-2"></i> Hậu cần & Xe
+                        </button>
+                    </li>
                 }
             </ul>
         </div>
 
+        <!-- CONTENT TAB -->
         <div class="card-body p-4">
             <div class="tab-content" id="eventTabContent">
-
-                <!-- =================================================================================
-                     1. TAB TỔNG QUAN (OVERVIEW) - LUÔN HIỂN THỊ
-                     ================================================================================= -->
-                <div class="tab-pane fade show active" id="overview-pane" role="tabpanel">
+                
+                <!-- 1. TỔNG QUAN -->
+                <div class="tab-pane fade show active" id="overview-pane">
                     <div class="row">
                         <div class="col-md-8">
                             <h5 class="fw-bold text-primary">Mô tả chi tiết</h5>
                             <p class="text-secondary" style="white-space: pre-line;">@(Model.Description ?? "Chưa có mô tả chi tiết.")</p>
-
+                            
                             <!-- FILE ĐÍNH KÈM -->
                             <div class="mt-4">
                                 <h6 class="fw-bold border-bottom pb-2"><i class="bi bi-paperclip"></i> Tài liệu đính kèm</h6>
@@ -182,14 +215,10 @@
                                         }
                                     </div>
                                 }
-                                else
-                                {
-
-                                    <p class="text-muted small fst-italic">Không có tài liệu nào.</p>
-                                }
+                                else { <p class="text-muted small fst-italic">Không có tài liệu nào.</p> }
                             </div>
 
-                            <!-- BIỂU ĐỒ TREND (Chỉ hiện nếu có dữ liệu) -->
+                            <!-- BIỂU ĐỒ TREND -->
                             <div class="card mt-4 border-0 bg-light">
                                 <div class="card-body">
                                     <h6 class="fw-bold"><i class="bi bi-graph-up"></i> Xu hướng đăng ký</h6>
@@ -200,9 +229,8 @@
 
                         <!-- SIDEBAR PHẢI -->
                         <div class="col-md-4">
-                            <!-- Team Staff -->
                             <div class="card bg-white border mb-3">
-                                <div class="card-header bg-light fw-bold"><i class="bi bi-people"></i> Đội ngũ nhân sự</div>
+                                <div class="card-header bg-light fw-bold"><i class="bi bi-people"></i> Staff phụ trách</div>
                                 <div class="card-body">
                                     @if (Model.StaffAssignments != null && Model.StaffAssignments.Any())
                                     {
@@ -211,91 +239,73 @@
                                             <div class="mb-2">
                                                 <span class="badge bg-primary bg-opacity-10 text-primary border text-uppercase mb-1">@team.Key</span>
                                                 <ul class="list-unstyled small mb-0 ps-2 ms-1 border-start border-2">
-                                                    @foreach (var mem in team)
-                                                    {
-                                                        <li>@mem.Staff?.FullName</li>
-                                                    }
+                                                    @foreach (var mem in team) { <li>@mem.Staff?.FullName</li> }
                                                 </ul>
                                             </div>
                                         }
                                     }
-                                    else
-                                    {
-
-                                        <span class="text-muted small">Chưa phân công.</span>
-                                    }
-                                </div>
-                            </div>
-
-                            <!-- Thiết bị -->
-                            <div class="card bg-white border">
-                                <div class="card-header bg-light fw-bold"><i class="bi bi-box-seam"></i> Thiết bị</div>
-                                <div class="card-body">
-                                    <ul class="list-unstyled small mb-0">
-                                        @foreach (var eq in Model.EventEquipments ?? Enumerable.Empty<EventManagementSystem.Models.EventEquipment>())
-                                        {
-                                            <li class="d-flex justify-content-between border-bottom py-1">
-                                                <span>@eq.Equipment?.Name</span> <span class="fw-bold">x @eq.QuantityUsed</span>
-                                            </li>
-                                        }
-                                    </ul>
+                                    else { <span class="text-muted small">Chưa phân công.</span> }
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- =================================================================================
-                     2. TAB CÔNG VIỆC (TASKS) - HIỂN THỊ NẾU CẤU HÌNH CHO PHÉP
-                     ================================================================================= -->
+                <!-- 2. CÔNG VIỆC -->
                 @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Tasks))
                 {
-                    <div class="tab-pane fade" id="tasks-pane" role="tabpanel">
+                    <div class="tab-pane fade" id="tasks-pane">
                         <div class="row">
                             <div class="col-md-9">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <h5 class="m-0 text-primary fw-bold"><i class="bi bi-kanban"></i> Quản lý Công việc</h5>
+                                    <h5 class="m-0 text-navy fw-bold">Quản lý Công việc</h5>
                                     @if (User.IsInRole("EventManager"))
                                     {
                                         <a asp-controller="Tasks" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> Giao việc</a>
                                     }
                                 </div>
-
-                                <!-- Tabs Giai đoạn con -->
                                 <ul class="nav nav-pills mb-3 bg-light p-2 rounded justify-content-center" id="phaseTab" role="tablist">
                                     <li class="nav-item"><button class="nav-link active rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#pills-pre">Trước sự kiện</button></li>
                                     <li class="nav-item"><button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#pills-during">Trong sự kiện</button></li>
                                     <li class="nav-item"><button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#pills-post">Sau sự kiện</button></li>
                                 </ul>
-
                                 <div class="tab-content">
-                                    <div class="tab-pane fade show active" id="pills-pre">
-                                        @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PreEvent"))
-                                    </div>
-                                    <div class="tab-pane fade" id="pills-during">
-                                        @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "DuringEvent"))
-                                    </div>
-                                    <div class="tab-pane fade" id="pills-post">
-                                        @await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PostEvent"))
-                                    </div>
+                                    <div class="tab-pane fade show active" id="pills-pre">@await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PreEvent"))</div>
+                                    <div class="tab-pane fade" id="pills-during">@await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "DuringEvent"))</div>
+                                    <div class="tab-pane fade" id="pills-post">@await Html.PartialAsync("_KanbanBoardPartial", allTasks.Where(t => t.Phase == "PostEvent"))</div>
                                 </div>
                             </div>
-                            <div class="col-md-3">
-                                <!-- BẢNG XẾP HẠNG STAFF -->
-                                @await Html.PartialAsync("_StaffPerformancePartial", allTasks)
-                            </div>
+                            <div class="col-md-3">@await Html.PartialAsync("_StaffPerformancePartial", allTasks)</div>
                         </div>
                     </div>
                 }
 
-                <!-- =================================================================================
-                     3. TAB NGÂN SÁCH (BUDGET)
-                     ================================================================================= -->
+                <!-- 3. TEAM BUILDING -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Teams) && Model.Type == EventManagementSystem.Models.EventType.TeamBuilding)
+                {
+                    <div class="tab-pane fade" id="teambuilding-pane">
+                        <h5 class="fw-bold text-navy mb-4">Quản lý Hoạt động Team Building</h5>
+                        @if (User.IsInRole("EventManager") && !Model.Teams.Any())
+                        {
+                            <div class="alert alert-info d-flex justify-content-between align-items-center">
+                                <span>Chưa có đội nào. Chia đội ngẫu nhiên ngay?</span>
+                                <form asp-controller="Teams" asp-action="AutoGenerateTeams" method="post" class="d-flex gap-2">
+                                    <input type="hidden" name="eventId" value="@Model.Id" />
+                                    <input type="number" name="numberOfTeams" value="4" class="form-control form-control-sm" style="width: 60px;" />
+                                    <button type="submit" class="btn btn-sm btn-primary-ev">Chia Đội</button>
+                                </form>
+                            </div>
+                        }
+                        @await Html.PartialAsync("_TeamBuildingPartial", Model)
+                    </div>
+                }
+
+                <!-- 4. NGÂN SÁCH -->
                 @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Budget))
                 {
-                    <div class="tab-pane fade" id="budget-pane" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="m-0 fw-bold"><i class="bi bi-wallet2 text-success"></i> Bảng kê Chi phí</h5>
+                    <div class="tab-pane fade" id="budget-pane">
+                         <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="m-0 fw-bold">Bảng kê Chi phí</h5>
                             @if (User.IsInRole("EventManager"))
                             {
                                 <a asp-controller="Budgets" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary btn-sm rounded-pill px-3"><i class="bi bi-plus"></i> Thêm chi phí</a>
@@ -304,6 +314,7 @@
                         @await Html.PartialAsync("_BudgetListPartial", Model.Budgets)
                     </div>
                 }
+
 
                 <!-- =================================================================================
                      4. TAB NGƯỜI THAM GIA (ATTENDEES)
@@ -337,28 +348,150 @@
                 @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Booths))
                 {
                     <div class="tab-pane fade" id="booths-pane" role="tabpanel">
-                        <div class="text-center py-5">
-                            <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
-                                <i class="bi bi-shop-window fs-1 text-info"></i>
-                            </div>
-                            <h4 class="fw-bold text-navy">Quản lý Gian hàng & Triển lãm</h4>
-                            <p class="text-muted">Tính năng quản lý sơ đồ Booth và đơn vị thuê (Exhibitors) sẽ hiển thị ở đây.</p>
-                            <button class="btn btn-outline-primary rounded-pill disabled">Sắp ra mắt</button>
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="m-0 fw-bold text-navy"><i class="bi bi-grid-3x3-gap-fill me-2"></i> Sơ đồ Gian hàng</h5>
+                            @if (User.IsInRole("EventManager"))
+                            {
+                                <div class="btn-group">
+                                    <a asp-controller="Exhibitors" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-start"><i class="bi bi-building"></i> QL Doanh nghiệp</a>
+                                    <a asp-controller="Booths" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary-ev btn-sm rounded-end"><i class="bi bi-plus-lg"></i> Thêm gian hàng</a>
+                                </div>
+                            }
                         </div>
+
+                        <!-- Gọi Partial View -->
+                        @await Html.PartialAsync("_BoothsPartial", Model.Booths)
                     </div>
                 }
 
-                <!-- Tab Đội thi đấu (Dành cho Thể thao / Team Building) -->
-                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Teams))
+                <!-- TAB CONTENT: GIẢI ĐẤU (SPORT MODULE) -->
+                @if (Model.Type == EventManagementSystem.Models.EventType.Sport)
                 {
-                    <div class="tab-pane fade" id="teams-pane" role="tabpanel">
-                        <div class="text-center py-5">
-                            <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
-                                <i class="bi bi-trophy-fill fs-1 text-danger"></i>
+                    <div class="tab-pane fade" id="sport-pane" role="tabpanel">
+
+                        <!-- SUB-TABS NAVIGATION -->
+                        <div class="card bg-light border-0 mb-4">
+                            <div class="card-body p-2">
+                                <ul class="nav nav-pills nav-fill gap-2" id="sportTabs" role="tablist">
+                                    <li class="nav-item">
+                                        <button class="nav-link active rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#sub-matches">
+                                            <i class="bi bi-calendar-week me-2"></i> Matches
+                                        </button>
+                                    </li>
+                                    <li class="nav-item">
+                                        <button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#sub-standings">
+                                            <i class="bi bi-table me-2"></i> Standings
+                                        </button>
+                                    </li>
+                                    <li class="nav-item">
+                                        <button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#sub-bracket">
+                                            <i class="bi bi-diagram-3 me-2"></i> Bracket
+                                        </button>
+                                    </li>
+                                    <li class="nav-item">
+                                        <button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#sub-teams">
+                                            <i class="bi bi-people-fill me-2"></i> Teams
+                                        </button>
+                                    </li>
+                                </ul>
                             </div>
-                            <h4 class="fw-bold text-navy">Quản lý Đội & Tỉ số</h4>
-                            <p class="text-muted">Danh sách các đội đăng ký, bảng đấu (Bracket) và cập nhật tỉ số trực tiếp.</p>
-                            <button class="btn btn-outline-danger rounded-pill disabled">Sắp ra mắt</button>
+                        </div>
+
+                        <!-- SUB-TABS CONTENT -->
+                        <div class="tab-content" id="sportTabsContent">
+
+                            <!-- 1. MATCHES (LỊCH THI ĐẤU) -->
+                            <div class="tab-pane fade show active" id="sub-matches">
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <h5 class="fw-bold text-navy m-0">Match Schedule & Results</h5>
+                                    @if (User.IsInRole("EventManager"))
+                                    {
+                                        <a asp-controller="Matches" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-primary-ev btn-sm rounded-pill px-4 shadow-sm">
+                                            <i class="bi bi-plus-lg me-1"></i> Add Match
+                                        </a>
+                                    }
+                                </div>
+                                @await Html.PartialAsync("_ScoreboardPartial", Model.Matches)
+                            </div>
+
+                            <!-- 2. STANDINGS (BẢNG XẾP HẠNG) -->
+                            <div class="tab-pane fade" id="sub-standings">
+                                <div class="row justify-content-center">
+                                    <div class="col-lg-10">
+                                        <h5 class="fw-bold text-navy mb-3">League Table</h5>
+                                        @if (ViewBag.Standings != null)
+                                        {
+                                            @await Html.PartialAsync("_StandingsPartial", (List<EventManagementSystem.Models.TeamStanding>)ViewBag.Standings)
+                                        }
+                                        else
+                                        {
+                                            <div class="alert alert-warning">
+                                                <i class="bi bi-exclamation-circle"></i> Ranking data is not available. Ensure matches are marked as 'Finished'.
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 3. BRACKET (SƠ ĐỒ ĐẤU LOẠI) -->
+                            <div class="tab-pane fade" id="sub-bracket">
+                                <h5 class="fw-bold text-navy mb-3">Knockout Stage</h5>
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body bg-light rounded-3 overflow-auto">
+                                        @await Html.PartialAsync("_BracketPartial", Model.Matches)
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 4. TEAMS (DANH SÁCH ĐỘI) -->
+                            <div class="tab-pane fade" id="sub-teams">
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <h5 class="fw-bold text-navy m-0">Participating Teams</h5>
+                                    @if (User.IsInRole("EventManager"))
+                                    {
+                                        <a asp-controller="Teams" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-outline-primary btn-sm rounded-pill px-4">
+                                            <i class="bi bi-shield-plus me-1"></i> Register Team
+                                        </a>
+                                    }
+                                </div>
+
+                                @if (Model.Teams != null && Model.Teams.Any())
+                                {
+                                    <div class="row g-4">
+                                        @foreach (var team in Model.Teams)
+                                        {
+                                            <div class="col-md-4 col-lg-3">
+                                                <div class="card h-100 border-0 shadow-sm text-center card-ev">
+                                                    <div class="card-body p-4">
+                                                        <div class="mb-3">
+                                                            @if (!string.IsNullOrEmpty(team.LogoUrl))
+                                                            {
+                                                                <img src="@team.LogoUrl" class="rounded-circle border p-1" style="width: 80px; height: 80px; object-fit: cover;" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <div class="bg-light-indigo rounded-circle d-inline-flex align-items-center justify-content-center text-primary" style="width: 80px; height: 80px;">
+                                                                    <i class="bi bi-shield-shaded fs-1"></i>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                        <h5 class="fw-bold text-navy">@team.Name</h5>
+                                                        <p class="text-muted small mb-0">Captain: @(team.CaptainName ?? "N/A")</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="text-center py-5 text-muted">
+                                        <i class="bi bi-people fs-1 opacity-25"></i>
+                                        <p class="mt-3">No teams registered yet.</p>
+                                    </div>
+                                }
+                            </div>
+
                         </div>
                     </div>
                 }
@@ -381,7 +514,37 @@
                         @await Html.PartialAsync("_AgendaPartial", Model.Sessions)
                     </div>
                 }
+                <!-- TAB HẬU CẦN (LOGISTICS) -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Logistics))
+                {
+                    <div class="tab-pane fade" id="logistics-pane" role="tabpanel">
+                        <!-- Sửa dòng này: Truyền nguyên Model (Event) vào thay vì chỉ Model.Vehicles -->
+                        @await Html.PartialAsync("_LogisticsPartial", Model)
+                    </div>
+                }
+                <!-- TAB TEAM BUILDING -->
+                @if (EventTemplateConfig.HasTab(Model.Type, EventTemplateConfig.Tabs.Teams))
+                {
 
+                    <div class="tab-pane fade" id="teambuilding-pane" role="tabpanel">
+                        <h5 class="fw-bold text-navy mb-4">Quản lý Hoạt động & Điểm số</h5>
+
+                        <!-- Nút Chia đội nhanh -->
+                        @if (User.IsInRole("EventManager") && !Model.Teams.Any())
+                        {
+                            <div class="alert alert-info d-flex justify-content-between align-items-center shadow-sm border-0 bg-light-info text-navy">
+                                <div><i class="bi bi-info-circle-fill me-2"></i> <strong>No teams found.</strong> Do you want to auto-generate teams...?</div>
+                                <form asp-controller="Teams" asp-action="AutoGenerateTeams" method="post" class="d-flex gap-2 align-items-center">
+                                    <input type="hidden" name="eventId" value="@Model.Id" />
+                                    <input type="number" name="numberOfTeams" value="4" class="form-control form-control-sm" style="width: 60px;" title="Số đội" />
+                                    <button type="submit" class="btn btn-sm btn-primary-ev">Chia Đội Ngay</button>
+                                </form>
+                            </div>
+                        }
+
+                        @await Html.PartialAsync("_TeamBuildingPartial", Model)
+                    </div>
+                }
             </div>
         </div>
     </div>
@@ -407,3 +570,31 @@
             background: transparent;
         }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const trendCanvas = document.getElementById('trendChart');
+        if(trendCanvas) {
+            fetch('/LiveDashboard/GetRegistrationTrend?eventId=@Model.Id')
+                .then(response => response.json())
+                .then(data => {
+                    if (!data || data.length === 0) { trendCanvas.style.display = 'none'; return; }
+                    new Chart(trendCanvas, {
+                        type: 'line',
+                        data: {
+                            labels: data.map(x => x.date),
+                            datasets: [{
+                                label: 'Số lượng đăng ký',
+                                data: data.map(x => x.count),
+                                borderColor: '#4e73df',
+                                backgroundColor: 'rgba(78, 115, 223, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            }]
+                        },
+                        options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+                    });
+                });
+        }
+    });
+</script>

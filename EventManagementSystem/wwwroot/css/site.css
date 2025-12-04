@@ -104,7 +104,35 @@ body {
         color: white;
         transform: translateY(-2px);
     }
+/* Custom Tabs Evensys Style */
+.nav-tabs-ev .nav-link {
+    border: none;
+    color: #64748b; /* Màu xám Slate */
+    font-weight: 600;
+    padding: 1rem 1.5rem;
+    background: transparent;
+    transition: all 0.3s ease;
+    border-bottom: 3px solid transparent;
+}
 
+    .nav-tabs-ev .nav-link:hover {
+        color: var(--ev-navy); /* Màu Navy khi hover */
+        background-color: rgba(0, 210, 211, 0.05); /* Nền xanh ngọc nhạt */
+    }
+
+    .nav-tabs-ev .nav-link.active {
+        color: var(--ev-navy); /* Chữ màu Navy */
+        border-bottom: 3px solid var(--ev-teal); /* Gạch chân màu Teal */
+        background: transparent;
+    }
+
+    .nav-tabs-ev .nav-link i {
+        color: var(--ev-teal); /* Icon màu Teal */
+    }
+
+    .nav-tabs-ev .nav-link.active i {
+        color: var(--ev-navy); /* Icon đổi màu khi active */
+    }
 /* --- 4. CARDS (HOVER LIFT) --- */
 .card-ev {
     background: white;

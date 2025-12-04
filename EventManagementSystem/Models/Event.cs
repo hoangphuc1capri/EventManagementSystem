@@ -29,6 +29,8 @@ namespace EventManagementSystem.Models
         [Column(TypeName = "decimal(18, 2)")]
         public decimal EstimatedBudget { get; set; } // Ngân sách dự kiến tổng
         public EventType Type { get; set; } = EventType.Workshop;
+        public string? SafetyRules { get; set; } // VD: "Vui lòng mặc quần dài, mang giày kín mũi..."
+
 
 
         // --- Các Collection mới ---
@@ -43,6 +45,10 @@ namespace EventManagementSystem.Models
         public ICollection<Incident> Incidents { get; set; } = new List<Incident>();
         public ICollection<EventFile> EventFiles { get; set; } = new List<EventFile>();
         public ICollection<EventSession> Sessions { get; set; } = new List<EventSession>();
-
+        public ICollection<Booth> Booths { get; set; } = new List<Booth>();
+        public ICollection<Team> Teams { get; set; } = new List<Team>();
+        public ICollection<Match> Matches { get; set; } = new List<Match>();
+        public ICollection<Vehicle> Vehicles { get; set; } = new List<Vehicle>();
+        public ICollection<Game> Games { get; set; } = new List<Game>();
     }
 }

@@ -43,17 +43,26 @@ namespace EventManagementSystem.Controllers
         [HttpGet]
         public async Task<IActionResult> GetRegistrationTrend(int eventId)
         {
-            var data = await _context.Registrations
+            // BƯỚC 1: Truy vấn Database (Lấy dữ liệu thô, không format string ở đây)
+            var rawData = await _context.Registrations
                 .Where(r => r.EventId == eventId)
-                .GroupBy(r => r.RegisterDate.Date) // Nhóm theo ngày
-                .Select(g => new {
-                    date = g.Key.ToString("dd/MM"),
-                    count = g.Count()
+                .GroupBy(r => r.RegisterDate.Date) // Gom nhóm theo ngày
+                .Select(g => new
+                {
+                    RecordDate = g.Key, // Giữ nguyên kiểu DateTime
+                    Count = g.Count()
                 })
-                .OrderBy(x => x.date)
-                .ToListAsync();
+                .OrderBy(x => x.RecordDate)
+                .ToListAsync(); // Thực thi câu lệnh SQL tại đây
 
-            return Json(data);
+            // BƯỚC 2: Xử lý dữ liệu trên RAM (Format string ở đây thoải mái)
+            var result = rawData.Select(x => new
+            {
+                date = x.RecordDate.ToString("dd/MM"), // Format ngày tháng cho đẹp
+                count = x.Count
+            });
+
+            return Json(result);
         }
     }
 }

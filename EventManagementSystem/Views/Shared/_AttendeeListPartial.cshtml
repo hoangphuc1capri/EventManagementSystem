@@ -1,71 +1,161 @@
 ﻿@model IEnumerable<EventManagementSystem.Models.Registration>
+@using EventManagementSystem.Models
 
-<div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-        <thead class="bg-light">
-            <tr>
-                <th class="text-uppercase text-secondary small fw-bold">#</th>
-                <th class="text-uppercase text-secondary small fw-bold">Participant</th>
-                <th class="text-uppercase text-secondary small fw-bold">Email</th>
-                <th class="text-uppercase text-secondary small fw-bold">Registered At</th>
-                <th class="text-uppercase text-secondary small fw-bold">Status</th>
-                <th class="text-end"></th>
-            </tr>
-        </thead>
-        <tbody>
-            @{
-                int index = 1;
-            }
-            @foreach (var reg in Model.OrderBy(r => r.RegisterDate))
-            {
-                <tr>
-                    <td class="text-muted small">@(index++)</td>
-                    <td class="fw-bold text-navy">
-                        <div class="d-flex align-items-center">
-                            <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-2 text-teal fw-bold small" style="width: 30px; height: 30px;">
-                                @(reg.User?.FullName?.Substring(0, 1).ToUpper() ?? "U")
-                            </div>
-                            @(reg.User?.FullName ?? "Unknown")
-                        </div>
-                    </td>
-                    <td class="text-muted small">@(reg.User?.Email)</td>
-                    <td class="text-muted small">@reg.RegisterDate.ToString("MMM dd, HH:mm")</td>
-                    <td>
-                        @if (reg.Status == "Confirmed")
-                        {
-                            <span class="badge bg-success bg-opacity-10 text-success border border-success">Approved</span>
-                        }
-                        else if (reg.Status == "CheckedIn")
-                        {
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4 text-uppercase text-secondary small fw-bold" style="width: 50px;">#</th>
+                        <th class="text-uppercase text-secondary small fw-bold">Participant</th>
+                        <th class="text-uppercase text-secondary small fw-bold">Contact Info</th>
+                        <th class="text-uppercase text-secondary small fw-bold">Registered</th>
 
-                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">Checked In</span>
-                        }
-                        else if (reg.Status == "Pending")
-                        {
+                        <!-- Cột Logistics: Chỉ hiện tiêu đề chung, logic hiện nội dung ở dưới -->
+                        <th class="text-uppercase text-secondary small fw-bold">Transport / Note</th>
 
-                            <span class="badge bg-warning bg-opacity-10 text-warning border border-warning">Pending</span>
-                        }
-                        else if (reg.Status == "WaitingList")
+                        <th class="text-uppercase text-secondary small fw-bold text-center">Status</th>
+                        <th class="text-end pe-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted fst-italic py-5">
+                                No participants registered yet.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        int index = 1;
+                        foreach (var reg in Model.OrderBy(r => r.RegisterDate))
                         {
+                            bool isIndustrialVisit = reg.Event?.Type == EventType.IndustrialVisit;
 
-                            <span class="badge bg-secondary bg-opacity-10 text-secondary border">Waiting List</span>
-                        }
-                        else
-                        {
+                            <tr>
+                                <td class="ps-4 text-muted small">@(index++)</td>
 
-                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">@reg.Status</span>
+                                <!-- Tên & Avatar -->
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-light-indigo text-primary rounded-circle d-flex align-items-center justify-content-center me-3 fw-bold small"
+                                             style="width: 36px; height: 36px;">
+                                            @(reg.User?.FullName?.Substring(0, 1).ToUpper() ?? "U")
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-navy">@(reg.User?.FullName ?? "Unknown")</div>
+                                            <div class="small text-muted d-block d-md-none">@(reg.User?.Email)</div> <!-- Hiện email trên mobile -->
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <!-- Email -->
+                                <td class="text-muted small">
+                                    <div><i class="bi bi-envelope me-1"></i> @(reg.User?.Email)</div>
+                                    <div><i class="bi bi-telephone me-1"></i> @(reg.User?.PhoneNumber ?? "---")</div>
+                                </td>
+
+                                <!-- Ngày đăng ký -->
+                                <td class="text-muted small">
+                                    @reg.RegisterDate.ToString("MMM dd, HH:mm")
+                                </td>
+
+                                <!-- LOGISTICS / XE ĐƯA ĐÓN -->
+                                <td>
+                                    @if (isIndustrialVisit && User.IsInRole("EventManager"))
+                                    {
+                                        <!-- Nếu là Tham quan & là Manager -> Hiện Dropdown chọn xe -->
+                                        <form asp-controller="Vehicles" asp-action="AssignPassenger" method="post">
+                                            <input type="hidden" name="registrationId" value="@reg.Id" />
+                                            <select name="vehicleId" class="form-select form-select-sm border-0 bg-light text-navy fw-bold"
+                                                    onchange="this.form.submit()" style="min-width: 140px;">
+                                                <option value="">-- Assign Bus --</option>
+                                                @if (reg.Event?.Vehicles != null)
+                                                {
+                                                    foreach (var v in reg.Event.Vehicles)
+                                                    {
+                                                        <!option value="@v.Id" @(reg.VehicleId == v.Id ? "selected" : "")>
+                                                        @v.Name (@(v.Passengers?.Count ?? 0)/@v.Capacity)
+                                                        </!option>
+                                                    }
+                                                }
+                                            </select>
+                                        </form>
+                                    }
+                                    else if (reg.Vehicle != null)
+                                    {
+                                        <!-- Nếu đã có xe (hiện cho người khác xem) -->
+                                        <span class="badge bg-info text-dark"><i class="bi bi-bus-front-fill me-1"></i> @reg.Vehicle.Name</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                </td>
+
+                                <!-- Trạng thái -->
+                                <td class="text-center">
+                                    @if (reg.Status == "Confirmed")
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success px-3">Approved</span>
+                                    }
+                                    else if (reg.Status == "CheckedIn")
+                                    {
+
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary px-3">Checked In</span>
+                                    }
+                                    else if (reg.Status == "Pending")
+                                    {
+
+                                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning px-3">Pending</span>
+                                    }
+                                    else if (reg.Status == "WaitingList")
+                                    {
+
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary border px-3">Waiting List</span>
+                                    }
+                                    else
+                                    {
+
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger px-3">@reg.Status</span>
+                                    }
+                                </td>
+
+                                <!-- Nút Hành động -->
+                                <td class="text-end pe-4">
+                                    @if (User.IsInRole("EventManager") || User.IsInRole("Admin"))
+                                    {
+                                        <div class="dropdown">
+                                            <button class="btn btn-light btn-sm rounded-circle text-muted" type="button" data-bs-toggle="dropdown">
+                                                <i class="bi bi-three-dots-vertical"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
+                                                @if (reg.Status == "Pending" || reg.Status == "WaitingList")
+                                                {
+                                                    <li>
+                                                        <a asp-controller="Events" asp-action="ApproveUser" asp-route-registrationId="@reg.Id" class="dropdown-item text-success fw-bold">
+                                                            <i class="bi bi-check-lg me-2"></i> Approve Ticket
+                                                        </a>
+                                                    </li>
+                                                }
+                                                <li>
+                                                    <a asp-controller="Events" asp-action="CancelUser" asp-route-registrationId="@reg.Id"
+                                                       class="dropdown-item text-danger" onclick="return confirm('Are you sure you want to cancel this registration?');">
+                                                        <i class="bi bi-x-circle me-2"></i> Cancel / Reject
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    }
+                                </td>
+                            </tr>
                         }
-                    </td>
-                    <td class="text-end">
-                        @if (User.IsInRole("EventManager") && (reg.Status == "Pending" || reg.Status == "WaitingList"))
-                        {
-                            <a asp-controller="Events" asp-action="ApproveUser" asp-route-registrationId="@reg.Id" class="btn btn-sm btn-success shadow-sm">
-                                <i class="bi bi-check-lg me-1"></i> Approve
-                            </a>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>

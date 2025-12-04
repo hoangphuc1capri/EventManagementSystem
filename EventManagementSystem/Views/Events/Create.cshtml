@@ -1,36 +1,43 @@
 ﻿@model EventManagementSystem.Models.Event
 @{
-    ViewData["Title"] = "Create Event";
+    ViewData["Title"] = "Create New Event";
 }
 
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-lg-8">
             <div class="card card-ev border-0 shadow-lg">
+
+                <!-- HEADER MÀU TEAL -->
                 <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
                     <h2 class="fw-bold text-navy"><i class="bi bi-calendar-plus text-teal me-2"></i> Create New Event</h2>
                     <p class="text-muted">Fill in the details to launch your event.</p>
                 </div>
+
                 <div class="card-body p-4">
                     <form asp-action="Create">
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                        <!-- Hiển thị tất cả lỗi nếu có -->
+                        <div asp-validation-summary="All" class="alert alert-danger mb-3" role="alert" style="display:none;"></div>
 
-                        <!-- Basic Info -->
-                        <h6 class="fw-bold text-teal text-uppercase ls-1 mb-3 border-bottom pb-2">Basic Information</h6>
-                        <div class="mb-4 p-3 bg-light rounded border">
-                            <label asp-for="Type" class="form-label fw-bold text-uppercase text-primary">1. Chọn Loại hình Sự kiện</label>
-                            <select asp-for="Type" class="form-select form-select-lg" asp-items="Html.GetEnumSelectList<EventManagementSystem.Models.EventType>()">
+                        <!-- 1. CHỌN LOẠI SỰ KIỆN (QUAN TRỌNG) -->
+                        <div class="mb-4 p-3 bg-light rounded border border-primary-subtle">
+                            <label asp-for="Type" class="form-label fw-bold text-uppercase text-primary small ls-1">1. Event Type</label>
+                            <select asp-for="Type" class="form-select form-select-lg border-primary"
+                                    asp-items="Html.GetEnumSelectList<EventManagementSystem.Models.EventType>()">
                             </select>
-                            <div class="form-text">Hệ thống sẽ tự động cấu hình các tính năng phù hợp với loại hình bạn chọn.</div>
+                            <div class="form-text text-teal"><i class="bi bi-info-circle"></i> The system will auto-configure features based on type.</div>
                         </div>
+
+                        <h6 class="fw-bold text-navy text-uppercase ls-1 mb-3 border-bottom pb-2">Basic Information</h6>
+
                         <div class="form-floating mb-3">
                             <input asp-for="Name" class="form-control bg-light border-0" placeholder="Event Name" />
-                            <label asp-for="Name">Event Name</label>
+                            <label asp-for="Name">Event Name *</label>
                             <span asp-validation-for="Name" class="text-danger small"></span>
                         </div>
 
                         <div class="form-floating mb-3">
-                            <textarea asp-for="Description" class="form-control bg-light border-0" style="height: 150px" placeholder="Description"></textarea>
+                            <textarea asp-for="Description" class="form-control bg-light border-0" style="height: 120px" placeholder="Description"></textarea>
                             <label asp-for="Description">Description</label>
                             <span asp-validation-for="Description" class="text-danger small"></span>
                         </div>
@@ -40,21 +47,20 @@
                             <label asp-for="ImageUrl">Cover Image URL</label>
                         </div>
 
-                        <!-- Time & Location -->
-                        <h6 class="fw-bold text-teal text-uppercase ls-1 mb-3 border-bottom pb-2 mt-4">Time & Venue</h6>
+                        <h6 class="fw-bold text-navy text-uppercase ls-1 mb-3 border-bottom pb-2 mt-4">Time & Venue</h6>
 
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <input asp-for="StartDate" class="form-control bg-light border-0" />
-                                    <label asp-for="StartDate">Start Date</label>
+                                    <input asp-for="StartDate" class="form-control bg-light border-0" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                                    <label asp-for="StartDate">Start Date *</label>
                                     <span asp-validation-for="StartDate" class="text-danger small"></span>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <input asp-for="EndDate" class="form-control bg-light border-0" />
-                                    <label asp-for="EndDate">End Date</label>
+                                    <input asp-for="EndDate" class="form-control bg-light border-0" value="@DateTime.Now.AddHours(2).ToString("yyyy-MM-ddTHH:mm")" />
+                                    <label asp-for="EndDate">End Date *</label>
                                     <span asp-validation-for="EndDate" class="text-danger small"></span>
                                 </div>
                             </div>
@@ -63,19 +69,22 @@
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <select asp-for="RoomId" class="form-select bg-light border-0" asp-items="ViewBag.RoomId"></select>
-                                    <label asp-for="RoomId">Venue / Room</label>
+                                    <!-- Dropdown chọn phòng -->
+                                    <select asp-for="RoomId" class="form-select bg-light border-0" asp-items="ViewBag.RoomId">
+                                        <option value="">-- Select Venue --</option>
+                                    </select>
+                                    <label asp-for="RoomId">Venue / Room *</label>
+                                    <span asp-validation-for="RoomId" class="text-danger small"></span>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <input asp-for="EstimatedBudget" class="form-control bg-light border-0" placeholder="Budget" />
+                                    <input asp-for="EstimatedBudget" class="form-control bg-light border-0" placeholder="Budget" value="0" />
                                     <label asp-for="EstimatedBudget">Estimated Budget (VND)</label>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Settings -->
                         <div class="form-check form-switch mb-4">
                             <input class="form-check-input" type="checkbox" asp-for="IsActive" checked>
                             <label class="form-check-label fw-bold" asp-for="IsActive">Publish Event Immediately</label>
@@ -83,8 +92,8 @@
 
                         <div class="d-flex justify-content-between pt-3">
                             <a asp-action="Index" class="btn btn-outline-secondary px-4 rounded-pill">Cancel</a>
-                            <button type="submit" class="btn btn-primary-ev px-5 py-2 rounded-pill shadow-glow fw-bold">
-                                Create Event
+                            <button type="submit" class="btn btn-primary-ev px-5 py-3 rounded-pill shadow-glow fw-bold">
+                                <i class="bi bi-check-lg me-1"></i> Create Event
                             </button>
                         </div>
                     </form>
@@ -93,3 +102,16 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        // Hiện lỗi rõ ràng nếu form submit thất bại
+        var summary = $(".validation-summary-errors");
+        if(summary.length && summary.find("li").length > 0){
+            summary.show();
+        }
+    </script>
+}

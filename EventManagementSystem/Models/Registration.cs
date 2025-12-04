@@ -16,5 +16,12 @@ namespace EventManagementSystem.Models
         public string UserId { get; set; } = null!;
         [ForeignKey("UserId")]
         public AppUser? User { get; set; }
+
+        // Thêm dòng này: Người này đi xe nào?
+        public int? VehicleId { get; set; }
+        [ForeignKey("VehicleId")]
+        public Vehicle? Vehicle { get; set; }
+        public bool HasAgreedToSafetyRules { get; set; } = false;
+
     }
 }

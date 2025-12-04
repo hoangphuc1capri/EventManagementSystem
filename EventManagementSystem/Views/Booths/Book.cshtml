@@ -1,0 +1,47 @@
+﻿@model EventManagementSystem.Models.Booth
+@{
+    ViewData["Title"] = "Book Booth";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card card-ev border-0 shadow-lg border-top border-5 border-info">
+                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                    <h3 class="fw-bold text-navy"><i class="bi bi-bookmark-check-fill text-info me-2"></i> Book Booth: @ViewBag.BoothName</h3>
+                    <p class="text-muted small">Assign an exhibitor to this booth.</p>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Book">
+                        <input type="hidden" asp-for="Id" />
+                        <!-- Cần gửi EventId để redirect về đúng trang sau khi lưu -->
+                        <input type="hidden" asp-for="EventId" />
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-navy">Select Exhibitor</label>
+                            <select name="exhibitorId" class="form-select form-select-lg bg-light border-0" asp-items="ViewBag.ExhibitorId">
+                                <option value="">-- Cancel Booking (Empty) --</option>
+                            </select>
+                            <div class="form-text">Select a company from the list or leave empty to free up the booth.</div>
+                        </div>
+
+                        <div class="alert alert-light border d-flex align-items-center mb-4">
+                            <i class="bi bi-info-circle-fill text-info fs-4 me-3"></i>
+                            <div>
+                                <small class="text-muted d-block text-uppercase fw-bold">Current Price</small>
+                                <strong class="text-navy">@Model.Price.ToString("N0") VND</strong>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-info text-white fw-bold py-3 shadow-sm rounded-pill">
+                                <i class="bi bi-check2-circle me-2"></i> Confirm Booking
+                            </button>
+                            <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.EventId" class="btn btn-light text-muted">Back to Floor Plan</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

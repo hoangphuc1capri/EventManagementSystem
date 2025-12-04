@@ -34,10 +34,28 @@ namespace EventManagementSystem.Data
         public DbSet<TaskAssignment> TaskAssignments { get; set; }
         public DbSet<Speaker> Speakers { get; set; }
         public DbSet<EventSession> EventSessions { get; set; }
+        public DbSet<Exhibitor> Exhibitors { get; set; }
+        public DbSet<Booth> Booths { get; set; }
+        public DbSet<Team> Teams { get; set; }
+        public DbSet<Match> Matches { get; set; }
+        public DbSet<Vehicle> Vehicles { get; set; }
+        public DbSet<Game> Games { get; set; }
+        public DbSet<GameScore> GameScores { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
-            // Có thể cấu hình thêm fluent API ở đây nếu cần
+            builder.Entity<GameScore>()
+                    .HasOne(s => s.Team)
+                    .WithMany()
+                    .HasForeignKey(s => s.TeamId)
+                    .OnDelete(DeleteBehavior.Restrict); // Hoặc DeleteBehavior.NoAction
+
+            // (Tùy chọn) Khi xóa Game, vẫn cho phép xóa Score (Cascade) bình thường
+            builder.Entity<GameScore>()
+                .HasOne(s => s.Game)
+                .WithMany(g => g.Scores)
+                .HasForeignKey(s => s.GameId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

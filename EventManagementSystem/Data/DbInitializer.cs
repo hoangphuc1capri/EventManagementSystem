@@ -12,128 +12,322 @@ namespace EventManagementSystem.Data
             var userManager = serviceProvider.GetRequiredService<UserManager<AppUser>>();
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-            // --- KIỂM TRA: CHỈ SEED KHI DATABASE TRỐNG ---
+            // --- 1. CLEAN & CHECK ---
+            // Nếu đã có dữ liệu thì không seed nữa
             if (context.Users.Any()) return;
 
             // ==========================================
-            // 1. TẠO ROLES
+            // 2. TẠO ROLES & USERS (NHÂN SỰ ĐÔNG ĐẢO)
             // ==========================================
             string[] roleNames = { "Admin", "EventManager", "Staff", "User" };
-            foreach (var roleName in roleNames)
+            foreach (var role in roleNames) await roleManager.CreateAsync(new IdentityRole(role));
+
+            var users = new List<AppUser>();
+
+            // Helper tạo user nhanh
+            async Task CreateUser(string username, string name, string role)
             {
-                if (!await roleManager.RoleExistsAsync(roleName))
+                var user = new AppUser
                 {
-                    await roleManager.CreateAsync(new IdentityRole(roleName));
-                }
+                    UserName = username,
+                    Email = username,
+                    FullName = name,
+                    EmailConfirmed = true,
+                    AvatarUrl = $"https://ui-avatars.com/api/?name={name}&background=random&color=fff"
+                };
+                await userManager.CreateAsync(user, "Password@123");
+                await userManager.AddToRoleAsync(user, role);
+                users.Add(user);
             }
-            await context.SaveChangesAsync();
+
+            await CreateUser("admin@ems.com", "System Admin", "Admin");
+            await CreateUser("manager@ems.com", "Trần Quản Lý", "EventManager");
+
+            // Tạo 3 Staff để demo chia việc
+            await CreateUser("staff1@ems.com", "Nguyễn Văn A (Logistics)", "Staff");
+            await CreateUser("staff2@ems.com", "Trần Thị B (Media)", "Staff");
+            await CreateUser("staff3@ems.com", "Lê Văn C (Support)", "Staff");
+
+            // Tạo 5 User để demo đăng ký đông
+            await CreateUser("user1@ems.com", "Phạm Khách Hàng", "User");
+            await CreateUser("user2@ems.com", "Hoàng VIP", "User");
+            await CreateUser("user3@ems.com", "Lê Thúy", "User");
+            await CreateUser("user4@ems.com", "Đặng Hùng", "User");
+            await CreateUser("user5@ems.com", "Ngô Lan", "User");
+
+            var manager = users.First(u => u.Email == "manager@ems.com");
+            var staff1 = users.First(u => u.Email == "staff1@ems.com");
+            var staff2 = users.First(u => u.Email == "staff2@ems.com");
+            var staff3 = users.First(u => u.Email == "staff3@ems.com");
 
             // ==========================================
-            // 2. TẠO TÀI KHOẢN MẪU
-            // ==========================================
-            var users = new Dictionary<string, AppUser>();
-
-            users["admin"] = new AppUser { UserName = "admin@ems.com", Email = "admin@ems.com", FullName = "Adminstrator", EmailConfirmed = true };
-            users["manager"] = new AppUser { UserName = "manager@ems.com", Email = "manager@ems.com", FullName = "Quản Lý A (An)", EmailConfirmed = true };
-            users["staff1"] = new AppUser { UserName = "staff1@ems.com", Email = "staff1@ems.com", FullName = "Nhân Viên Ba", EmailConfirmed = true };
-            users["staff2"] = new AppUser { UserName = "staff2@ems.com", Email = "staff2@ems.com", FullName = "Nhân Viên Cúc", EmailConfirmed = true };
-            users["user1"] = new AppUser { UserName = "user1@ems.com", Email = "user1@ems.com", FullName = "Khách Hàng Dũng", EmailConfirmed = true };
-            users["user2"] = new AppUser { UserName = "user2@ems.com", Email = "user2@ems.com", FullName = "Khách Hàng Lan", EmailConfirmed = true };
-
-            await userManager.CreateAsync(users["admin"], "Password@123"); await userManager.AddToRoleAsync(users["admin"], "Admin");
-            await userManager.CreateAsync(users["manager"], "Password@123"); await userManager.AddToRoleAsync(users["manager"], "EventManager");
-            await userManager.CreateAsync(users["staff1"], "Password@123"); await userManager.AddToRoleAsync(users["staff1"], "Staff");
-            await userManager.CreateAsync(users["staff2"], "Password@123"); await userManager.AddToRoleAsync(users["staff2"], "Staff");
-            await userManager.CreateAsync(users["user1"], "Password@123"); await userManager.AddToRoleAsync(users["user1"], "User");
-            await userManager.CreateAsync(users["user2"], "Password@123"); await userManager.AddToRoleAsync(users["user2"], "User");
-
-            await context.SaveChangesAsync();
-
-            // ==========================================
-            // 3. TẠO DỮ LIỆU CHUNG (ROOMS & EQUIPMENTS)
+            // 3. MASTER DATA (PHÒNG & THIẾT BỊ)
             // ==========================================
             var rooms = new List<Room>
             {
-                new Room { Name = "Hội trường A1", Capacity = 200, Location = "Tòa A" },
-                new Room { Name = "Phòng họp B201", Capacity = 20, Location = "Tòa B" },
-                new Room { Name = "Sảnh sự kiện C", Capacity = 500, Location = "Tòa C" },
-                new Room { Name = "Phòng Studio D3", Capacity = 10, Location = "Tòa D" }
+                new Room { Name = "Grand Ballroom", Location = "Tầng 5, Tòa A", Capacity = 1000, Description = "Hội trường lớn sang trọng, âm thanh vòm." },
+                new Room { Name = "Innovation Lab", Location = "Tầng 2, Tòa B", Capacity = 50, Description = "Phòng workshop sáng tạo, bảng kính." },
+                new Room { Name = "Sân vận động KTX", Location = "Khu Thể thao", Capacity = 5000, Description = "Sân cỏ nhân tạo, đèn chiếu sáng." },
+                new Room { Name = "Sảnh Triển lãm SECC", Location = "Quận 7", Capacity = 2000, Description = "Không gian mở cho gian hàng." },
+                new Room { Name = "Nhà máy Samsung", Location = "Khu Công nghệ cao", Capacity = 100, Description = "Khu vực tham quan dây chuyền sản xuất." }
             };
             context.Rooms.AddRange(rooms);
+            await context.SaveChangesAsync();
 
             var equipments = new List<Equipment>
             {
-                new Equipment { Name = "Micro không dây", Quantity = 20 },
-                new Equipment { Name = "Máy chiếu Full HD", Quantity = 5 },
-                new Equipment { Name = "Loa di động", Quantity = 10 },
-                new Equipment { Name = "Laptop Dell XPS", Quantity = 8 },
-                new Equipment { Name = "Standee quảng cáo", Quantity = 50 },
-                new Equipment { Name = "Bảng trắng Flipchart", Quantity = 15 }
+                new Equipment { Name = "Micro Sennheiser", Quantity = 20, ImageUrl = "https://images.unsplash.com/photo-1590497579892-493392437341?w=200", Description = "Mic không dây cao cấp" },
+                new Equipment { Name = "Máy chiếu 4K Sony", Quantity = 5, ImageUrl = "https://images.unsplash.com/photo-1535016120720-40c6874c3b1c?w=200" },
+                new Equipment { Name = "Loa JBL Array", Quantity = 10, Description = "Hệ thống loa công suất lớn" },
+                new Equipment { Name = "Áo giáp Team Building", Quantity = 100 },
+                new Equipment { Name = "Bộ đàm Motorola", Quantity = 15 }
             };
             context.Equipments.AddRange(equipments);
             await context.SaveChangesAsync();
 
             // ==========================================
-            // 4. TẠO SỰ KIỆN MẪU
+            // 4. TẠO CÁC SỰ KIỆN THEO TỪNG LOẠI
             // ==========================================
-            var events = new List<Event>
+
+            // --- EVENT 1: HỘI THẢO CÔNG NGHỆ (WORKSHOP) ---
+            var evtWorkshop = new Event
             {
-                // 1. Sự kiện Sắp diễn ra
-                new Event { Name = "Workshop Marketing 2025", Description = "Chiến lược Marketing đột phá cho kỷ nguyên số.", ImageUrl = "https://images.unsplash.com/photo-1542744173-8e7e53415bb0", StartDate = DateTime.Now.AddDays(7), EndDate = DateTime.Now.AddDays(7).AddHours(4), IsActive = true, RoomId = rooms[0].Id, CreatorId = users["manager"].Id, EstimatedBudget = 20000000 },
-                // 2. Sự kiện Đang diễn ra
-                new Event { Name = "Ngày hội Việc làm IT", Description = "Cơ hội phỏng vấn trực tiếp với các công ty công nghệ hàng đầu.", ImageUrl = "https://images.unsplash.com/photo-1521737711867-e3b97375f902", StartDate = DateTime.Now.AddHours(-2), EndDate = DateTime.Now.AddHours(6), IsActive = true, RoomId = rooms[2].Id, CreatorId = users["manager"].Id, EstimatedBudget = 15000000 },
-                // 3. Sự kiện Đã kết thúc
-                new Event { Name = "Khóa học Thiết kế Cơ bản", Description = "Khóa học 1 ngày về các nguyên lý thiết kế cho người mới bắt đầu.", ImageUrl = "https://images.unsplash.com/photo-1558655146-d09347e92766", StartDate = DateTime.Now.AddDays(-30), EndDate = DateTime.Now.AddDays(-30).AddHours(8), IsActive = true, RoomId = rooms[1].Id, CreatorId = users["manager"].Id, EstimatedBudget = 5000000 },
-                // 4. Sự kiện Bị hủy
-                new Event { Name = "Team Building Mùa Hè", Description = "Hoạt động ngoài trời (đã bị hủy do thời tiết).", ImageUrl = "https://images.unsplash.com/photo-1531338622191-170a48037b37", StartDate = DateTime.Now.AddDays(15), EndDate = DateTime.Now.AddDays(15).AddHours(8), IsActive = false, RoomId = rooms[2].Id, CreatorId = users["manager"].Id, EstimatedBudget = 30000000 }
+                Name = "AI Revolution Summit 2025",
+                Type = EventType.Workshop,
+                Description = "Hội thảo chuyên sâu về tương lai của Trí tuệ nhân tạo và tác động đến lập trình viên.",
+                ImageUrl = "https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?auto=format&fit=crop&w=1000",
+                StartDate = DateTime.Now.AddDays(5),
+                EndDate = DateTime.Now.AddDays(5).AddHours(8),
+                RoomId = rooms[0].Id,
+                CreatorId = manager.Id,
+                IsActive = true,
+                EstimatedBudget = 200000000
             };
-            context.Events.AddRange(events);
+            context.Events.Add(evtWorkshop);
             await context.SaveChangesAsync();
 
-            // ==========================================
-            // 5. TẠO DỮ LIỆU LIÊN KẾT CHI TIẾT
-            // ==========================================
-            var marketingEvent = events[0];
-            var itJobFairEvent = events[1];
-            var designCourseEvent = events[2];
+            // Dữ liệu con cho Workshop
+            context.Speakers.AddRange(
+                new Speaker { Name = "Sam Altman", JobTitle = "CEO OpenAI", Bio = "Cha đẻ của ChatGPT", ImageUrl = "https://ui-avatars.com/api/?name=Sam+Altman&background=0D8ABC&color=fff" },
+                new Speaker { Name = "Satya Nadella", JobTitle = "CEO Microsoft", Bio = "Lãnh đạo Microsoft Cloud", ImageUrl = "https://ui-avatars.com/api/?name=Satya+Nadella&background=random&color=fff" }
+            );
+            await context.SaveChangesAsync();
 
-            // --- Dữ liệu cho Workshop Marketing (Sắp diễn ra) ---
-            // 1. Tạo Task trước
-            var task1 = new TaskItem { Title = "In standee quảng cáo", Deadline = marketingEvent.StartDate.AddDays(-3), EventId = marketingEvent.Id, Phase = "PreEvent", Status = "InProgress" };
-            var task2 = new TaskItem { Title = "Chuẩn bị teabreak", Deadline = marketingEvent.StartDate.AddHours(-1), EventId = marketingEvent.Id, Phase = "PreEvent", Status = "Pending" };
+            var speakers = await context.Speakers.ToListAsync();
+            context.EventSessions.AddRange(
+                new EventSession { Title = "Check-in & Networking", StartTime = evtWorkshop.StartDate, EndTime = evtWorkshop.StartDate.AddHours(1), EventId = evtWorkshop.Id },
+                new EventSession { Title = "Keynote: GPT-5", StartTime = evtWorkshop.StartDate.AddHours(1), EndTime = evtWorkshop.StartDate.AddHours(2), EventId = evtWorkshop.Id, SpeakerId = speakers[0].Id },
+                new EventSession { Title = "Panel Discussion: AI Ethics", StartTime = evtWorkshop.StartDate.AddHours(2), EndTime = evtWorkshop.StartDate.AddHours(3), EventId = evtWorkshop.Id, SpeakerId = speakers[1].Id }
+            );
+
+            // --- EVENT 2: GIẢI BÓNG ĐÁ (SPORT) ---
+            var evtSport = new Event
+            {
+                Name = "IT League Cup 2025",
+                Type = EventType.Sport,
+                Description = "Giải bóng đá thường niên cho khối công nghệ.",
+                ImageUrl = "https://images.unsplash.com/photo-1579952363873-27f3bde9be2e?auto=format&fit=crop&w=1000",
+                StartDate = DateTime.Now.AddDays(-2), // Đã bắt đầu
+                EndDate = DateTime.Now.AddDays(10),
+                RoomId = rooms[2].Id,
+                CreatorId = manager.Id,
+                IsActive = true,
+                EstimatedBudget = 50000000
+            };
+            context.Events.Add(evtSport);
+            await context.SaveChangesAsync();
+
+            // Teams & Matches
+            var teams = new List<Team>
+            {
+                new Team { Name = "Dev United", EventId = evtSport.Id, LogoUrl = "https://ui-avatars.com/api/?name=DU&background=ff0000&color=fff" },
+                new Team { Name = "QA City", EventId = evtSport.Id, LogoUrl = "https://ui-avatars.com/api/?name=QA&background=0000ff&color=fff" },
+                new Team { Name = "Design FC", EventId = evtSport.Id, LogoUrl = "https://ui-avatars.com/api/?name=DE&background=00ff00&color=fff" },
+                new Team { Name = "HR Real", EventId = evtSport.Id, LogoUrl = "https://ui-avatars.com/api/?name=HR&background=ffff00&color=000" }
+            };
+            context.Teams.AddRange(teams);
+            await context.SaveChangesAsync();
+
+            context.Matches.AddRange(
+                new Match { EventId = evtSport.Id, TeamAId = teams[0].Id, TeamBId = teams[1].Id, ScoreA = 2, ScoreB = 1, Status = "Finished", StartTime = DateTime.Now.AddDays(-1), RoundName = "Vòng Bảng" },
+                new Match { EventId = evtSport.Id, TeamAId = teams[2].Id, TeamBId = teams[3].Id, ScoreA = 0, ScoreB = 0, Status = "Finished", StartTime = DateTime.Now.AddDays(-1), RoundName = "Vòng Bảng" },
+                new Match { EventId = evtSport.Id, TeamAId = teams[0].Id, TeamBId = teams[2].Id, ScoreA = 0, ScoreB = 0, Status = "Live", StartTime = DateTime.Now, RoundName = "Bán kết 1" }, // Đang đá
+                new Match { EventId = evtSport.Id, TeamAId = teams[1].Id, TeamBId = teams[3].Id, ScoreA = 0, ScoreB = 0, Status = "Scheduled", StartTime = DateTime.Now.AddDays(1), RoundName = "Bán kết 2" }
+            );
+
+            // --- EVENT 3: TRIỂN LÃM CÔNG NGHỆ (EXHIBITION) ---
+            var evtExpo = new Event
+            {
+                Name = "Vietnam Tech Expo 2025",
+                Type = EventType.Exhibition,
+                Description = "Triển lãm thiết bị điện tử tiêu dùng lớn nhất Việt Nam.",
+                ImageUrl = "https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=1000",
+                StartDate = DateTime.Now.AddDays(20),
+                EndDate = DateTime.Now.AddDays(22),
+                RoomId = rooms[3].Id,
+                CreatorId = manager.Id,
+                IsActive = true,
+                EstimatedBudget = 500000000
+            };
+            context.Events.Add(evtExpo);
+            await context.SaveChangesAsync();
+
+            var exhibitors = new List<Exhibitor>
+            {
+                new Exhibitor { CompanyName = "Samsung", ContactPerson = "Mr. Lee", LogoUrl = "https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg" },
+                new Exhibitor { CompanyName = "Apple", ContactPerson = "Tim Cook", LogoUrl = "https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg" },
+                new Exhibitor { CompanyName = "Sony", ContactPerson = "Mr. Yoshida", LogoUrl = "https://upload.wikimedia.org/wikipedia/commons/c/ca/Sony_logo.svg" }
+            };
+            context.Exhibitors.AddRange(exhibitors);
+            await context.SaveChangesAsync();
+
+            context.Booths.AddRange(
+                new Booth { Name = "A-01", Category = "VIP", Price = 50000000, EventId = evtExpo.Id, Status = "Booked", ExhibitorId = exhibitors[0].Id },
+                new Booth { Name = "A-02", Category = "VIP", Price = 50000000, EventId = evtExpo.Id, Status = "Booked", ExhibitorId = exhibitors[1].Id },
+                new Booth { Name = "B-01", Category = "Standard", Price = 20000000, EventId = evtExpo.Id, Status = "Available" },
+                new Booth { Name = "B-02", Category = "Standard", Price = 20000000, EventId = evtExpo.Id, Status = "Available" }
+            );
+
+            // --- EVENT 4: THAM QUAN NHÀ MÁY (INDUSTRIAL VISIT) ---
+            var evtVisit = new Event
+            {
+                Name = "Tham Quan Nhà Máy Samsung",
+                Type = EventType.IndustrialVisit,
+                Description = "Chuyến đi thực tế dành cho sinh viên năm cuối ngành Điện tử.",
+                ImageUrl = "https://images.unsplash.com/photo-1565514020176-db93774828ca?auto=format&fit=crop&w=1000",
+                StartDate = DateTime.Now.AddDays(2),
+                EndDate = DateTime.Now.AddDays(2).AddHours(5),
+                RoomId = rooms[4].Id,
+                CreatorId = manager.Id,
+                IsActive = true,
+                EstimatedBudget = 10000000,
+                SafetyRules = "Yêu cầu mặc quần dài, giày kín mũi. Mang theo CCCD gốc."
+            };
+            context.Events.Add(evtVisit);
+            await context.SaveChangesAsync();
+
+            var vehicles = new List<Vehicle>
+            {
+                new Vehicle { Name = "Xe số 1", PlateNumber = "29B-123.45", Capacity = 45, DriverName = "Bác Tài A", EventId = evtVisit.Id },
+                new Vehicle { Name = "Xe số 2", PlateNumber = "29B-678.90", Capacity = 45, DriverName = "Bác Tài B", EventId = evtVisit.Id }
+            };
+            context.Vehicles.AddRange(vehicles);
+            await context.SaveChangesAsync();
+
+            // Lộ trình tham quan
+            context.EventSessions.AddRange(
+                new EventSession { Title = "Tập trung tại cổng trường", StartTime = evtVisit.StartDate, EndTime = evtVisit.StartDate.AddMinutes(30), EventId = evtVisit.Id },
+                new EventSession { Title = "Di chuyển đến nhà máy", StartTime = evtVisit.StartDate.AddMinutes(30), EndTime = evtVisit.StartDate.AddHours(1.5), EventId = evtVisit.Id },
+                new EventSession { Title = "Tham quan dây chuyền", StartTime = evtVisit.StartDate.AddHours(1.5), EndTime = evtVisit.StartDate.AddHours(3.5), EventId = evtVisit.Id }
+            );
+
+            // --- EVENT 5: TEAM BUILDING (Đã kết thúc) ---
+            var evtTeam = new Event
+            {
+                Name = "Summer Vibes 2024",
+                Type = EventType.TeamBuilding,
+                Description = "Hoạt động gắn kết đội ngũ tại bãi biển.",
+                ImageUrl = "https://images.unsplash.com/photo-1531338622191-170a48037b37?auto=format&fit=crop&w=1000",
+                StartDate = DateTime.Now.AddDays(-10),
+                EndDate = DateTime.Now.AddDays(-10).AddHours(6),
+                RoomId = rooms[2].Id,
+                CreatorId = manager.Id,
+                IsActive = true,
+                EstimatedBudget = 30000000
+            };
+            context.Events.Add(evtTeam);
+            await context.SaveChangesAsync();
+
+            // Games
+            var games = new List<Game>
+            {
+                new Game { Name = "Kéo co", MaxPoints = 100, EventId = evtTeam.Id },
+                new Game { Name = "Nhảy bao bố", MaxPoints = 50, EventId = evtTeam.Id }
+            };
+            context.Games.AddRange(games);
+
+            // Teams cho TeamBuilding
+            var tbTeams = new List<Team>
+            {
+                new Team { Name = "Team Hổ Báo", EventId = evtTeam.Id },
+                new Team { Name = "Team Sóc Nâu", EventId = evtTeam.Id }
+            };
+            context.Teams.AddRange(tbTeams);
+            await context.SaveChangesAsync();
+
+            // Điểm số
+            context.GameScores.AddRange(
+                new GameScore { GameId = games[0].Id, TeamId = tbTeams[0].Id, Score = 100 },
+                new GameScore { GameId = games[0].Id, TeamId = tbTeams[1].Id, Score = 80 },
+                new GameScore { GameId = games[1].Id, TeamId = tbTeams[0].Id, Score = 40 },
+                new GameScore { GameId = games[1].Id, TeamId = tbTeams[1].Id, Score = 50 }
+            );
+
+            // ==========================================
+            // 5. DỮ LIỆU VẬN HÀNH (TASK, BUDGET, USER, INCIDENT...)
+            // ==========================================
+
+            // --- Phân công Staff ---
+            context.StaffAssignments.AddRange(
+                new StaffAssignment { EventId = evtWorkshop.Id, StaffId = staff1.Id, Role = "Logistics" },
+                new StaffAssignment { EventId = evtWorkshop.Id, StaffId = staff2.Id, Role = "Media" },
+                new StaffAssignment { EventId = evtSport.Id, StaffId = staff3.Id, Role = "Referee" },
+                new StaffAssignment { EventId = evtVisit.Id, StaffId = staff1.Id, Role = "Coordinator" }
+            );
+
+            // --- Giao Task (Có cả task nhiều người) ---
+            var task1 = new TaskItem { Title = "Thiết kế Backdrop", Deadline = evtWorkshop.StartDate.AddDays(-2), EventId = evtWorkshop.Id, Phase = "PreEvent", Status = "Done", CompletedAt = DateTime.Now.AddDays(-3), ReportContent = "Đã in xong, chờ treo." };
+            var task2 = new TaskItem { Title = "Check-in khách VIP", Deadline = evtWorkshop.StartDate, EventId = evtWorkshop.Id, Phase = "DuringEvent", Status = "Pending" };
 
             context.Tasks.AddRange(task1, task2);
-            await context.SaveChangesAsync(); // Lưu để có ID Task
-
-            // 2. Phân công người làm (TaskAssignment)
-            context.TaskAssignments.AddRange(
-                new TaskAssignment { TaskId = task1.Id, StaffId = users["staff1"].Id },
-                new TaskAssignment { TaskId = task2.Id, StaffId = users["staff1"].Id }
-            );
-
-            // --- Dữ liệu cho Ngày hội Việc làm (Đang diễn ra) ---
-            var task3 = new TaskItem { Title = "Hỗ trợ check-in sảnh chính", Deadline = itJobFairEvent.StartDate.AddHours(1), EventId = itJobFairEvent.Id, Phase = "DuringEvent", Status = "InProgress" };
-            var task4 = new TaskItem { Title = "Điều phối khu vực phỏng vấn", Deadline = itJobFairEvent.StartDate.AddHours(2), EventId = itJobFairEvent.Id, Phase = "DuringEvent", Status = "Pending" };
-
-            context.Tasks.AddRange(task3, task4);
             await context.SaveChangesAsync();
 
             context.TaskAssignments.AddRange(
-                new TaskAssignment { TaskId = task3.Id, StaffId = users["staff1"].Id },
-                new TaskAssignment { TaskId = task4.Id, StaffId = users["staff2"].Id }
+                new TaskAssignment { TaskId = task1.Id, StaffId = staff2.Id },
+                new TaskAssignment { TaskId = task2.Id, StaffId = staff1.Id },
+                new TaskAssignment { TaskId = task2.Id, StaffId = staff3.Id } // Task chung
             );
 
-            // --- Dữ liệu cho Khóa học Thiết kế (Đã kết thúc) ---
-            var task5 = new TaskItem { Title = "Gửi email cảm ơn", Deadline = designCourseEvent.EndDate.AddDays(1), EventId = designCourseEvent.Id, Phase = "PostEvent", Status = "Done", ReportContent = "Đã gửi xong." };
-            context.Tasks.Add(task5);
-            await context.SaveChangesAsync();
+            // --- Ngân sách ---
+            context.Budgets.AddRange(
+                new Budget { ItemName = "Thuê địa điểm", EstimatedCost = 50000000, ActualCost = 50000000, EventId = evtWorkshop.Id },
+                new Budget { ItemName = "Teabreak", EstimatedCost = 20000000, ActualCost = 22000000, EventId = evtWorkshop.Id },
+                new Budget { ItemName = "Trọng tài", EstimatedCost = 5000000, ActualCost = 5000000, EventId = evtSport.Id }
+            );
 
-            context.TaskAssignments.Add(new TaskAssignment { TaskId = task5.Id, StaffId = users["manager"].Id });
-            // User đã tham gia và feedback
-            context.Registrations.Add(new Registration { EventId = designCourseEvent.Id, UserId = users["user1"].Id, Status = "CheckedIn" });
-            context.Feedbacks.Add(new Feedback { EventId = designCourseEvent.Id, UserId = users["user1"].Id, OverallRating = 5, ContentRating = 5, TimeRating = 4, OrganizationRating = 5, Comment = "Nội dung rất hay và bổ ích!" });
-            context.Registrations.Add(new Registration { EventId = designCourseEvent.Id, UserId = users["user2"].Id, Status = "CheckedIn" });
-            context.Feedbacks.Add(new Feedback { EventId = designCourseEvent.Id, UserId = users["user2"].Id, OverallRating = 4, ContentRating = 4, TimeRating = 3, OrganizationRating = 4, Comment = "Thời gian thực hành hơi ít." });
+            // --- Đăng ký & Xe ---
+            context.Registrations.AddRange(
+                new Registration { EventId = evtWorkshop.Id, UserId = users[4].Id, Status = "Confirmed", TicketCode = Guid.NewGuid().ToString() }, // User 1
+                new Registration { EventId = evtWorkshop.Id, UserId = users[5].Id, Status = "CheckedIn", TicketCode = Guid.NewGuid().ToString() }, // User 2
+                new Registration { EventId = evtVisit.Id, UserId = users[4].Id, Status = "Confirmed", TicketCode = Guid.NewGuid().ToString(), VehicleId = vehicles[0].Id, HasAgreedToSafetyRules = true },
+                new Registration { EventId = evtVisit.Id, UserId = users[5].Id, Status = "WaitingList", TicketCode = Guid.NewGuid().ToString() }
+            );
+
+            // --- Feedback (Cho sự kiện Team Building đã xong) ---
+            context.Feedbacks.AddRange(
+                new Feedback { EventId = evtTeam.Id, UserId = users[4].Id, OverallRating = 5, ContentRating = 5, TimeRating = 4, OrganizationRating = 5, Comment = "Vui quá xá!", Sentiment = "Positive" },
+                new Feedback { EventId = evtTeam.Id, UserId = users[5].Id, OverallRating = 3, ContentRating = 4, TimeRating = 2, OrganizationRating = 3, Comment = "Trời nắng quá mệt.", Sentiment = "Negative" }
+            );
+
+            // --- Sự cố ---
+            context.Incidents.Add(new Incident
+            {
+                Title = "Micro số 2 bị rè",
+                Description = "Mic của MC thỉnh thoảng mất tín hiệu.",
+                Severity = "Medium",
+                ReportedTime = DateTime.Now.AddHours(-1),
+                EventId = evtWorkshop.Id,
+                ReportedByUserId = staff1.Id,
+                IsResolved = false
+            });
+
+            // --- Chấm công ---
+            context.StaffAttendances.Add(new StaffAttendance
+            {
+                EventId = evtWorkshop.Id,
+                StaffId = staff1.Id,
+                CheckInTime = DateTime.Now.AddHours(-2)
+            });
 
             await context.SaveChangesAsync();
         }

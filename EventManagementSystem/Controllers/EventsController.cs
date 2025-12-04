@@ -72,33 +72,94 @@ namespace EventManagementSystem.Controllers
             if (id == null) return NotFound();
 
             var @event = await _context.Events
-                // Include tất cả các bảng cần thiết cho cả 2 view
+                // 1. THÔNG TIN CƠ BẢN
                 .Include(e => e.Room)
                 .Include(e => e.Creator)
-                .Include(e => e.Tasks).ThenInclude(t => t.TaskAssignments)
+                .Include(e => e.EventFiles) // File đính kèm
+
+                // 2. MODULE CÔNG VIỆC (TASK & STAFF)
+                .Include(e => e.StaffAssignments).ThenInclude(sa => sa.Staff) // Staff phụ trách
+                .Include(e => e.Tasks).ThenInclude(t => t.TaskAssignments).ThenInclude(ta => ta.Staff) // Task & Người làm
+
+                // 3. MODULE NGÂN SÁCH & TÀI NGUYÊN
                 .Include(e => e.Budgets)
+                .Include(e => e.EventEquipments).ThenInclude(ee => ee.Equipment)
+
+                // 4. NGƯỜI THAM GIA & FEEDBACK
                 .Include(e => e.Registrations).ThenInclude(r => r.User)
                 .Include(e => e.Feedbacks).ThenInclude(f => f.User)
-                .Include(e => e.StaffAssignments).ThenInclude(sa => sa.Staff)
-                .Include(e => e.EventEquipments).ThenInclude(ee => ee.Equipment)
-                .Include(e => e.Sessions).ThenInclude(s => s.Speaker) // <--- THÊM DÒNG NÀY
-                .AsNoTracking() // Dùng AsNoTracking để tăng hiệu suất vì chỉ hiển thị
+                .Include(e => e.Incidents) // Sự cố
+
+                // 5. MODULE HỘI THẢO (WORKSHOP)
+                .Include(e => e.Sessions).ThenInclude(s => s.Speaker)
+
+                // 6. MODULE TRIỂN LÃM (EXHIBITION)
+                .Include(e => e.Booths).ThenInclude(b => b.Exhibitor)
+
+                // 7. MODULE THỂ THAO (SPORT)
+                .Include(e => e.Teams)
+                .Include(e => e.Matches).ThenInclude(m => m.TeamA)
+                .Include(e => e.Matches).ThenInclude(m => m.TeamB)
+
+                // 8. MODULE HẬU CẦN (LOGISTICS)
+                .Include(e => e.Vehicles).ThenInclude(v => v.Passengers).ThenInclude(p => p.User)
+
+                .Include(e => e.Games).ThenInclude(g => g.Scores)
+
+                // TỐI ƯU HIỆU SUẤT (Quan trọng khi Include nhiều bảng)
+                .AsSplitQuery()
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (@event == null) return NotFound();
 
-            // ----- LOGIC PHÂN LUỒNG VIEW -----
-            // Nếu người dùng là Admin hoặc EventManager
-            if (User.IsInRole("Admin") || User.IsInRole("EventManager"))
+            // --- LOGIC XỬ LÝ RIÊNG CHO SPORT ---
+            if (@event.Type == EventManagementSystem.Models.EventType.Sport)
             {
-                // Trả về View Dashboard quản lý chi tiết
+                // Tự động tính bảng xếp hạng từ kết quả trận đấu
+                ViewBag.Standings = CalculateStandings(@event.Matches.ToList(), @event.Teams.ToList());
+            }
+
+            // --- PHÂN LUỒNG GIAO DIỆN ---
+            // Nếu là Admin/Manager -> Vào Dashboard quản trị
+            if (User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("EventManager")))
+            {
                 return View("Details", @event);
             }
-            else
+
+            // Nếu là Khách/User/Staff thường -> Vào trang Public đẹp
+            return View("PublicDetails", @event);
+        }
+
+        // --- HELPER: HÀM TÍNH BẢNG XẾP HẠNG (SPORT) ---
+        private List<TeamStanding> CalculateStandings(List<Match> matches, List<Team> teams)
+        {
+            // Khởi tạo danh sách điểm
+            var standings = teams.Select(t => new TeamStanding { Team = t }).ToList();
+
+            foreach (var match in matches.Where(m => m.Status == "Finished")) // Chỉ tính trận đã xong
             {
-                // Nếu là User thường hoặc khách -> Trả về View công khai, gọn gàng
-                return View("PublicDetails", @event);
+                var home = standings.FirstOrDefault(s => s.Team.Id == match.TeamAId);
+                var away = standings.FirstOrDefault(s => s.Team.Id == match.TeamBId);
+
+                if (home != null && away != null)
+                {
+                    // Cộng số trận & bàn thắng/thua
+                    home.Played++; home.GoalsFor += match.ScoreA; home.GoalsAgainst += match.ScoreB;
+                    away.Played++; away.GoalsFor += match.ScoreB; away.GoalsAgainst += match.ScoreA;
+
+                    // Tính điểm (Thắng 3, Hòa 1, Thua 0)
+                    if (match.ScoreA > match.ScoreB) { home.Won++; away.Lost++; }
+                    else if (match.ScoreA < match.ScoreB) { away.Won++; home.Lost++; }
+                    else { home.Drawn++; away.Drawn++; }
+                }
             }
+
+            // Sắp xếp: Điểm -> Hiệu số -> Bàn thắng
+            return standings
+                .OrderByDescending(x => x.Points)
+                .ThenByDescending(x => x.GoalDifference)
+                .ThenByDescending(x => x.GoalsFor)
+                .ToList();
         }
 
         // GET: Events/Create
@@ -112,13 +173,13 @@ namespace EventManagementSystem.Controllers
             return View();
         }
 
-        
+
         // POST: Events/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "EventManager")]
 
-        public async Task<IActionResult> Create([Bind("Id,Name,Description,ImageUrl,StartDate,EndDate,IsActive,RoomId,CreatorId")] Event @event)
+        public async Task<IActionResult> Create(Event @event) // <--- Xóa cái [Bind("...")] dài ngoằng đi
         {
             // 1. Kiểm tra logic ngày tháng
             if (@event.EndDate < @event.StartDate)
@@ -126,32 +187,26 @@ namespace EventManagementSystem.Controllers
                 ModelState.AddModelError("EndDate", "Ngày kết thúc phải sau ngày bắt đầu.");
             }
 
-            // 2. Kiểm tra trùng lịch
-            var isConflict = _context.Events.Any(e => e.RoomId == @event.RoomId &&
-                                                    e.Id != @event.Id &&
-                                                    ((@event.StartDate >= e.StartDate && @event.StartDate < e.EndDate) ||
-                                                     (@event.EndDate > e.StartDate && @event.EndDate <= e.EndDate)));
-
-            if (isConflict)
+            // 2. Gán giá trị mặc định nếu null
+            if (string.IsNullOrEmpty(@event.CreatorId))
             {
-                ModelState.AddModelError("RoomId", "Phòng này đã có sự kiện tổ chức trong khung giờ bạn chọn.");
+                @event.CreatorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             }
 
+            // 3. Kiểm tra Model hợp lệ
             if (ModelState.IsValid)
             {
-                if (string.IsNullOrEmpty(@event.ImageUrl))
-                {
-                    @event.ImageUrl = "https://placehold.co/600x400";
-                }
-
-                @event.CreatorId = null; // Tạm thời để null
-
                 _context.Add(@event);
                 await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+
+                // Lưu thành công -> Chuyển hướng về trang chi tiết
+                return RedirectToAction("Details", new { id = @event.Id });
             }
 
+            // 4. NẾU LỖI -> Load lại danh sách phòng để hiện lại Form (Đây là lý do trang bị load lại)
             ViewData["RoomId"] = new SelectList(_context.Rooms, "Id", "Name", @event.RoomId);
+
+            // Trả về View kèm thông báo lỗi
             return View(@event);
         }
 
@@ -879,6 +934,42 @@ namespace EventManagementSystem.Controllers
 
             if (@event == null) return NotFound();
             return View(@event);
+        }
+        [HttpPost]
+        [Authorize(Roles = "EventManager")]
+        public async Task<IActionResult> AutoGenerateTeams(int eventId, int numberOfTeams)
+        {
+            // --- KHÚC QUAN TRỌNG NHẤT: TẠO ĐỘI NGAY LẬP TỨC ---
+            // Không kiểm tra có người hay chưa, cứ tạo khung đội trước
+
+            var colors = new[] { "Red", "Blue", "Green", "Yellow", "Orange", "Purple", "Pink", "Black" };
+            int countCreated = 0;
+
+            for (int i = 0; i < numberOfTeams; i++)
+            {
+                var teamName = $"Team {colors[i % colors.Length]}";
+
+                // Kiểm tra trùng tên trong sự kiện này
+                bool exists = await _context.Teams.AnyAsync(t => t.EventId == eventId && t.Name == teamName);
+                if (!exists)
+                {
+                    var team = new Team
+                    {
+                        Name = teamName,
+                        EventId = eventId,
+                        LogoUrl = $"https://ui-avatars.com/api/?name={teamName}&background=random&color=fff&size=128"
+                    };
+                    _context.Teams.Add(team);
+                    countCreated++;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = $"Đã tạo thành công {countCreated} đội mới!";
+
+            // --- QUAY VỀ TRANG GIAO DIỆN (KHÔNG TRẢ VỀ JSON) ---
+            return RedirectToAction("Details", "Events", new { id = eventId });
         }
     }
 }

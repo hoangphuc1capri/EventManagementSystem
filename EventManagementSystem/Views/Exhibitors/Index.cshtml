@@ -1,0 +1,50 @@
+﻿@model IEnumerable<EventManagementSystem.Models.Exhibitor>
+@{
+    ViewData["Title"] = "Exhibitors Management";
+}
+
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-navy">Exhibitor Partners</h2>
+            <p class="text-muted small">Manage companies and sponsors.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary-ev rounded-pill px-4 shadow-sm">
+            <i class="bi bi-building-add me-2"></i> Add Exhibitor
+        </a>
+    </div>
+
+    <div class="row g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-ev h-100 border-0 shadow-sm">
+                    <div class="card-body p-4 d-flex align-items-start">
+                        <div class="bg-white border rounded-3 p-2 me-3 d-flex align-items-center justify-content-center shadow-sm" style="width: 70px; height: 70px;">
+                            @if (!string.IsNullOrEmpty(item.LogoUrl))
+                            {
+                                <img src="@item.LogoUrl" class="img-fluid" style="max-height: 100%;" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-buildings fs-2 text-muted"></i>
+                            }
+                        </div>
+                        <div class="flex-grow-1">
+                            <h5 class="fw-bold text-navy mb-1">@item.CompanyName</h5>
+                            <div class="small text-muted mb-2">
+                                <i class="bi bi-person me-1"></i> @(item.ContactPerson ?? "N/A")
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this exhibitor?');">
+                                    <button class="btn btn-sm btn-light text-danger rounded-circle"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

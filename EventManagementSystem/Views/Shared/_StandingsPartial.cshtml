@@ -1,0 +1,48 @@
+﻿@model IEnumerable<EventManagementSystem.Models.TeamStanding>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-navy text-white fw-bold">
+        <i class="bi bi-table me-2 text-teal"></i> Bảng Xếp Hạng (League Table)
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 text-center">
+            <thead class="bg-light text-secondary small">
+                <tr>
+                    <th class="text-start ps-3">Team</th>
+                    <th title="Played">P</th>
+                    <th title="Won" class="text-success">W</th>
+                    <th title="Drawn">D</th>
+                    <th title="Lost" class="text-danger">L</th>
+                    <th title="Goal Difference">+/-</th>
+                    <th title="Points" class="fw-bold text-navy">PTS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    int rank = 1;
+                }
+                @foreach (var row in Model)
+                {
+                    <tr class="@(rank <= 2 ? "bg-success bg-opacity-10" : "")">
+                        <!-- Top 2 tô màu -->
+                        <td class="text-start ps-3 fw-bold text-navy">
+                            <span class="text-muted me-2 small">@rank</span>
+                            @if (!string.IsNullOrEmpty(row.Team.LogoUrl))
+                            {
+                                <img src="@row.Team.LogoUrl" width="24" height="24" class="rounded-circle me-1 border">
+                            }
+                            @row.Team.Name
+                        </td>
+                        <td>@row.Played</td>
+                        <td class="text-success">@row.Won</td>
+                        <td>@row.Drawn</td>
+                        <td class="text-danger">@row.Lost</td>
+                        <td>@row.GoalDifference</td>
+                        <td class="fw-bolder fs-6 text-navy">@row.Points</td>
+                    </tr>
+                    rank++;
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
