@@ -11,17 +11,14 @@
         var initial = name?.Substring(0, 1).ToUpper() ?? "U";
 
         <li class="nav-item dropdown">
-            <!-- Nút User Avatar -->
-            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <div class="avatar-circle bg-gradient-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-sm"
-                     style="width: 38px; height: 38px; background: linear-gradient(135deg, #4f46e5, #00D2D3);">
-                    @initial
+            <a class="nav-link d-flex align-items-center gap-2 p-0" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                <div class="bg-gradient-primary rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-sm border border-2 border-white"
+                     style="width: 42px; height: 42px; background: linear-gradient(135deg, #0B2447, #00D2D3);">
+                    @(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")
                 </div>
-                <span class="d-none d-lg-inline fw-semibold text-dark">@name</span>
             </a>
-
-            <!-- Menu Dropdown -->
-            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2 animate-up delay-1" style="min-width: 200px;">
+            <!-- Dropdown menu giữ nguyên như cũ -->
+            <ul class="dropdown-menu dropdown-menu-end dropdown-menu-modern shadow-lg border-0 mt-3">
                 <li class="px-3 py-2 border-bottom">
                     <div class="fw-bold text-navy">@name</div>
                     <div class="small text-muted text-truncate">@user?.Email</div>

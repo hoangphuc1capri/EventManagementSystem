@@ -65,6 +65,45 @@ namespace EventManagementSystem.Controllers
 
             return View(await events.ToListAsync());
         }
+        // GET: Events/Discover
+        [AllowAnonymous] // Ai cũng xem được
+        public async Task<IActionResult> Discover(string searchString, EventType? type, string sortOrder)
+        {
+            ViewData["CurrentFilter"] = searchString;
+            ViewData["CurrentType"] = type;
+            ViewData["DateSortParm"] = sortOrder == "date_desc" ? "date_asc" : "date_desc";
+
+            var events = _context.Events
+                .Include(e => e.Room)
+                .Include(e => e.Creator)
+                .Where(e => e.IsActive) // Chỉ lấy sự kiện đang hoạt động
+                .AsQueryable();
+
+            // 1. Lọc theo từ khóa
+            if (!string.IsNullOrEmpty(searchString))
+            {
+                events = events.Where(s => s.Name.Contains(searchString) || s.Description.Contains(searchString));
+            }
+
+            // 2. Lọc theo loại sự kiện (Workshop, Sport...)
+            if (type.HasValue)
+            {
+                events = events.Where(e => e.Type == type.Value);
+            }
+
+            // 3. Sắp xếp
+            switch (sortOrder)
+            {
+                case "date_asc":
+                    events = events.OrderBy(e => e.StartDate);
+                    break;
+                default: // Mặc định sự kiện mới nhất hoặc sắp diễn ra lên đầu
+                    events = events.OrderBy(e => e.StartDate >= DateTime.Now ? 0 : 1).ThenBy(e => e.StartDate);
+                    break;
+            }
+
+            return View(await events.ToListAsync());
+        }
 
         // GET: Events/Details/5
         public async Task<IActionResult> Details(int? id)
@@ -179,7 +218,7 @@ namespace EventManagementSystem.Controllers
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "EventManager")]
 
-        public async Task<IActionResult> Create(Event @event) // <--- Xóa cái [Bind("...")] dài ngoằng đi
+        public async Task<IActionResult> Create(Event @event) // <--- Xóa [Bind] đi cho gọn và nhận đủ hết
         {
             // 1. Kiểm tra logic ngày tháng
             if (@event.EndDate < @event.StartDate)
@@ -236,7 +275,7 @@ namespace EventManagementSystem.Controllers
         [Authorize(Roles = "EventManager")]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,ImageUrl,StartDate,EndDate,IsActive,RoomId,CreatorId")] Event @event)
+        public async Task<IActionResult> Edit(int id, Event @event) // <--- Xóa [Bind] ở đây nữa
         {
             if (id != @event.Id)
             {
@@ -970,6 +1009,41 @@ namespace EventManagementSystem.Controllers
 
             // --- QUAY VỀ TRANG GIAO DIỆN (KHÔNG TRẢ VỀ JSON) ---
             return RedirectToAction("Details", "Events", new { id = eventId });
+        }
+        // POST: Đăng ký làm Vận động viên (Join Team)
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RegisterAsAthlete(int eventId, int teamId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            // 1. Check xem đã đăng ký chưa (Dù là khán giả hay VĐV cũng chỉ đc 1 vé)
+            var existing = await _context.Registrations.AnyAsync(r => r.EventId == eventId && r.UserId == userId);
+            if (existing)
+            {
+                TempData["Error"] = "Bạn đã đăng ký sự kiện này rồi. Vui lòng kiểm tra vé.";
+                return RedirectToAction("Details", new { id = eventId });
+            }
+
+            // 2. Tạo vé Vận động viên
+            var registration = new Registration
+            {
+                EventId = eventId,
+                UserId = userId,
+                TeamId = teamId, // <-- Quan trọng: Gán vào đội
+                RegisterDate = DateTime.Now,
+                Status = "Confirmed", // VĐV thường được duyệt luôn hoặc Pending tùy bạn
+                TicketCode = Guid.NewGuid().ToString().ToUpper()
+            };
+
+            _context.Add(registration);
+            await _context.SaveChangesAsync();
+
+            var team = await _context.Teams.FindAsync(teamId);
+            TempData["Success"] = $"Chúc mừng! Bạn đã trở thành VĐV của đội {team?.Name}.";
+
+            return RedirectToAction("Details", new { id = eventId });
         }
     }
 }

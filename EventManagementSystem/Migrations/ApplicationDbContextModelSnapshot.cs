@@ -586,6 +586,9 @@ namespace EventManagementSystem.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("TeamId")
+                        .HasColumnType("int");
+
                     b.Property<string>("TicketCode")
                         .HasColumnType("nvarchar(max)");
 
@@ -599,6 +602,8 @@ namespace EventManagementSystem.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("EventId");
+
+                    b.HasIndex("TeamId");
 
                     b.HasIndex("UserId");
 
@@ -1182,6 +1187,10 @@ namespace EventManagementSystem.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EventManagementSystem.Models.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId");
+
                     b.HasOne("EventManagementSystem.Models.AppUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -1193,6 +1202,8 @@ namespace EventManagementSystem.Migrations
                         .HasForeignKey("VehicleId");
 
                     b.Navigation("Event");
+
+                    b.Navigation("Team");
 
                     b.Navigation("User");
 

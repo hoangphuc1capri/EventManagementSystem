@@ -1,93 +1,100 @@
 ﻿@{
-    ViewData["Title"] = "Lịch sự kiện";
+    ViewData["Title"] = "Event Calendar";
 }
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="text-primary fw-bold"><i class="bi bi-calendar-week"></i> Lịch Sự Kiện</h2>
-        <a asp-controller="Events" asp-action="Index" class="btn btn-outline-primary">Xem dạng danh sách</a>
+<!-- HERO HEADER -->
+<div class="bg-navy py-5 mb-5" style="background: linear-gradient(135deg, #0B2447 0%, #19376D 100%); margin-top: -1.5rem;">
+    <div class="container text-center text-white">
+        <h1 class="fw-bold display-5 animate-up">Event Calendar</h1>
+        <p class="text-white-50 mb-0 animate-up delay-1">Plan your schedule and never miss an event.</p>
     </div>
+</div>
 
-    <div class="card shadow border-0">
-        <div class="card-body p-4">
-            <!-- Nơi hiển thị lịch -->
-            <div id='calendar'></div>
+<div class="container pb-5 animate-up delay-2">
+    <div class="row">
+        <div class="col-12">
+
+            <!-- LEGEND & FILTERS -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 bg-white p-3 rounded-4 shadow-sm border">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="fw-bold text-navy me-2"><i class="bi bi-info-circle me-1 text-teal"></i> Legend:</span>
+                    <div class="d-flex align-items-center gap-2 small">
+                        <span class="badge rounded-pill" style="background-color: #4f46e5;">● Upcoming</span>
+                        <span class="badge rounded-pill text-dark border" style="background-color: #e5e7eb;">● Past</span>
+                        <span class="badge rounded-pill bg-danger">● Cancelled</span>
+                    </div>
+                </div>
+                <div>
+                    <a asp-controller="Events" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-pill fw-bold">
+                        <i class="bi bi-list-ul me-1"></i> List View
+                    </a>
+                </div>
+            </div>
+
+            <!-- CALENDAR CARD -->
+            <div class="card card-ev border-0 shadow-lg">
+                <div class="card-body p-0">
+                    <div id='calendar' class="p-3 p-md-4"></div>
+                </div>
+            </div>
+
         </div>
     </div>
 </div>
 
 @section Scripts {
-    <!-- Thư viện FullCalendar (CDN) -->
+    <!-- FullCalendar Library -->
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             var calendarEl = document.getElementById('calendar');
 
-               var calendar = new FullCalendar.Calendar(calendarEl, {
+            var calendar = new FullCalendar.Calendar(calendarEl, {
                 initialView: 'dayGridMonth',
-                locale: 'vi',
-
-                // --- BẬT TÍNH NĂNG KÉO THẢ ---
-                editable: true, // Cho phép kéo
-                droppable: true,
+                locale: 'en', // Tiếng Anh
+                themeSystem: 'bootstrap5',
                 headerToolbar: {
                     left: 'prev,next today',
                     center: 'title',
                     right: 'dayGridMonth,timeGridWeek,listMonth'
                 },
                 buttonText: {
-                    today: 'Hôm nay',
-                    month: 'Tháng',
-                    week: 'Tuần',
-                    list: 'Danh sách'
+                    today: 'Today',
+                    month: 'Month',
+                    week: 'Week',
+                    list: 'Agenda'
                 },
-                events: '/Home/GetCalendarEvents',
+                height: 'auto',
+                contentHeight: 700,
+                navLinks: true, // Cho phép bấm vào ngày để xem ngày đó
+                businessHours: true,
+                dayMaxEvents: true, // Cho phép hiện nút "more" khi quá nhiều sự kiện
+                events: '/Home/GetCalendarEvents', // API lấy dữ liệu
 
-                // --- SỰ KIỆN KHI THẢ RA (DROP) ---
-                eventDrop: function(info) {
-                    // Hỏi xác nhận
-                    if (!confirm("Bạn có chắc muốn đổi ngày sự kiện '" + info.event.title + "'?")) {
-                        info.revert(); // Nếu hủy thì quay lại chỗ cũ
-                        return;
-                    }
-
-                    // Gửi API cập nhật
-                    var data = {
-                        Id: parseInt(info.event.id),
-                        Start: info.event.start.toISOString(), // Chuyển sang chuỗi ISO chuẩn
-                        End: info.event.end ? info.event.end.toISOString() : info.event.start.toISOString() // Nếu không có giờ kết thúc thì lấy giờ bắt đầu
-                    };
-
-                    fetch('/Home/UpdateEventDate', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify(data)
-                    })
-                    .then(response => response.json())
-                    .then(result => {
-                        if (result.success) {
-                            // Có thể hiện Toast thông báo thành công
-                            console.log("Cập nhật thành công");
-                        } else {
-                            alert("Lỗi cập nhật!");
-                            info.revert();
-                        }
+                // Tùy chỉnh giao diện sự kiện
+                eventDidMount: function(info) {
+                    // Thêm Tooltip (Bootstrap Tooltip)
+                    var tooltip = new bootstrap.Tooltip(info.el, {
+                        title: info.event.title + " (" + new Date(info.event.start).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) + ")",
+                        placement: 'top',
+                        trigger: 'hover',
+                        container: 'body'
                     });
                 },
+
                 eventClick: function(info) {
-                    // Khi bấm vào sự kiện, mở link ở tab mới hoặc chuyển trang
                     if (info.event.url) {
                         window.location.href = info.event.url;
-                        info.jsEvent.preventDefault(); // Chặn hành động mặc định
+                        info.jsEvent.preventDefault();
                     }
                 },
-                eventTimeFormat: { // Hiển thị giờ
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    meridiem: false
+
+                // Loading state
+                loading: function(isLoading) {
+                    if (isLoading) {
+                        // Có thể thêm loading spinner ở đây nếu muốn
+                    }
                 }
             });
 
@@ -95,20 +102,85 @@
         });
     </script>
 
+    <!-- CSS CUSTOMIZATION CHO FULLCALENDAR -->
     <style>
-        /* Tùy chỉnh chiều cao lịch */
-        #calendar {
-            max-width: 1100px;
-            margin: 0 auto;
-            min-height: 700px;
-        }
-        /* Làm đẹp tiêu đề sự kiện */
-        .fc-event-title {
-            font-weight: bold;
+        /* 1. Toolbar Buttons */
+        .fc-button-primary {
+            background-color: #fff !important;
+            border-color: #e2e8f0 !important;
+            color: #0B2447 !important;
+            font-weight: 600;
+            text-transform: capitalize;
+            border-radius: 8px !important;
+            padding: 6px 16px !important;
+            transition: all 0.2s;
         }
 
+            .fc-button-primary:hover {
+                background-color: #f1f5f9 !important;
+                color: #00D2D3 !important;
+                transform: translateY(-1px);
+            }
+
+        .fc-button-active {
+            background-color: #0B2447 !important;
+            color: #fff !important;
+            border-color: #0B2447 !important;
+        }
+
+        /* 2. Calendar Grid */
+        .fc-theme-standard td, .fc-theme-standard th {
+            border-color: #f1f5f9;
+        }
+
+        .fc-col-header-cell {
+            background-color: #f8fafc;
+            padding: 10px 0;
+            color: #64748b;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .fc-daygrid-day-number {
+            color: #334155;
+            font-weight: 600;
+            margin: 5px;
+            text-decoration: none !important;
+        }
+
+        .fc-day-today {
+            background-color: rgba(0, 210, 211, 0.05) !important; /* Màu nền ngày hiện tại */
+        }
+
+        /* 3. Events Styling */
+        .fc-event {
+            border: none !important;
+            border-radius: 4px;
+            padding: 2px 5px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+            .fc-event:hover {
+                transform: scale(1.02);
+                filter: brightness(95%);
+            }
+
+        /* Title tháng năm */
         .fc-toolbar-title {
-            text-transform: capitalize;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800 !important;
+            color: #0B2447;
+            font-size: 1.5rem !important;
+        }
+
+        /* Ẩn gạch chân link */
+        a {
+            text-decoration: none !important;
         }
     </style>
 }

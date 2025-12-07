@@ -22,6 +22,12 @@ namespace EventManagementSystem.Models
         [ForeignKey("VehicleId")]
         public Vehicle? Vehicle { get; set; }
         public bool HasAgreedToSafetyRules { get; set; } = false;
+        // Liên kết với Đội (Nếu là VĐV thi đấu)
+        public int? TeamId { get; set; }
+        [ForeignKey("TeamId")]
+        public Team? Team { get; set; }
 
+        // Helper property để xác định vai trò
+        public bool IsAthlete => TeamId.HasValue;
     }
 }

@@ -25,10 +25,19 @@
                     <h5 class="fw-bold text-teal text-uppercase ls-1"><i class="bi bi-pencil-square me-2"></i> General Information</h5>
                 </div>
                 <div class="card-body p-4">
-                    <form asp-action="Edit">
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    <form asp-action="Edit" enctype="multipart/form-data">
+                        <!-- Nhớ có enctype nếu upload file -->
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                         <input type="hidden" asp-for="Id" />
-                        <input type="hidden" asp-for="CreatorId" />
+
+                        <!-- THÊM ĐOẠN NÀY ĐỂ SỬA LOẠI SỰ KIỆN -->
+                        <div class="mb-4 p-3 bg-light rounded border border-warning-subtle">
+                            <label asp-for="Type" class="form-label fw-bold text-uppercase text-warning small ls-1">Event Type (Change)</label>
+                            <select asp-for="Type" class="form-select form-select-lg border-warning"
+                                    asp-items="Html.GetEnumSelectList<EventManagementSystem.Models.EventType>()">
+                            </select>
+                            <div class="form-text">Changing type will update the available tabs (Schedule, Booths, Matches...).</div>
+                        </div>
 
                         <!-- Name & Desc -->
                         <div class="form-floating mb-3">

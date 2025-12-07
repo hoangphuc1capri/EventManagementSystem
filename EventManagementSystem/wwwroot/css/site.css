@@ -1,165 +1,86 @@
-﻿/* --- 1. IMPORT FONTS & VARIABLES --- */
+﻿/* --- EVENSYS CORE STYLES (NO SIDEBAR) --- */
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-    /* Brand Colors based on "Evensys" Logo */
-    --ev-navy: #0B2447; /* Dark Blue */
-    --ev-blue: #19376D; /* Medium Blue */
-    --ev-teal: #00D2D3; /* Bright Cyan/Teal */
-    --ev-light-teal: #A5F1E9; /* Light Cyan */
-
-    --bg-body: #F8F9FA; /* Light Gray Background */
+    --ev-navy: #0B2447;
+    --ev-blue: #19376D;
+    --ev-teal: #00D2D3;
+    --ev-light-teal: #A5F1E9;
+    --bg-body: #F8F9FA;
     --text-main: #2D3748;
-    --text-muted: #718096;
-    /* Gradients */
-    --gradient-brand: linear-gradient(135deg, var(--ev-navy) 0%, var(--ev-blue) 50%, var(--ev-teal) 100%);
-    --gradient-hover: linear-gradient(135deg, var(--ev-blue) 0%, var(--ev-teal) 100%);
-    /* Effects */
-    --shadow-sm: 0 2px 4px rgba(11, 36, 71, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(11, 36, 71, 0.1), 0 2px 4px -1px rgba(11, 36, 71, 0.06);
-    --shadow-lg: 0 10px 15px -3px rgba(11, 36, 71, 0.1), 0 4px 6px -2px rgba(11, 36, 71, 0.05);
-    --shadow-glow: 0 0 15px rgba(0, 210, 211, 0.3);
-    --radius: 16px;
 }
 
 body {
     font-family: 'Plus Jakarta Sans', sans-serif;
     background-color: var(--bg-body);
     color: var(--text-main);
-    overflow-x: hidden;
 }
 
-/* --- 2. NAVBAR (GLASSMORPHISM) --- */
-.navbar-evensys {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
-    box-shadow: var(--shadow-sm);
-    padding: 1rem 0;
-    transition: all 0.3s ease;
+/* NAVBAR */
+.navbar-evensys .nav-link {
+    transition: all 0.2s;
+    font-size: 0.95rem;
 }
 
-.navbar-brand {
+    .navbar-evensys .nav-link:hover {
+        color: var(--ev-navy) !important;
+        background-color: rgba(11, 36, 71, 0.05);
+        border-radius: 8px;
+    }
+
+/* BRAND LOGO TYPOGRAPHY */
+.brand-text {
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-weight: 800;
-    font-size: 1.75rem;
     letter-spacing: -0.5px;
+    line-height: 1;
 }
 
-.brand-even {
-    color: var(--ev-navy);
+.text-even-navy {
+    color: #0B2447;
 }
 
-.brand-sys {
-    color: var(--ev-teal);
-    background: linear-gradient(90deg, var(--ev-teal), #2ecc71);
+.text-sys-gradient {
+    background: linear-gradient(135deg, #00D2D3 20%, #2ecc71 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+    background-clip: text;
+    color: #00D2D3;
 }
 
-.nav-link {
-    color: var(--ev-navy) !important;
-    font-weight: 600;
-    margin: 0 5px;
-    padding: 8px 16px !important;
-    border-radius: 50px;
+/* BUTTONS */
+.btn-primary-ev {
+    background: linear-gradient(135deg, #0B2447 0%, #19376D 100%);
+    color: white;
+    border: none;
     transition: all 0.3s;
 }
 
-    .nav-link:hover, .nav-link.active {
-        background-color: rgba(0, 210, 211, 0.1);
-        color: var(--ev-teal) !important;
-    }
-
-/* --- 3. BUTTONS (MODERN) --- */
-.btn {
-    border-radius: 50px; /* Pill shape */
-    padding: 0.6rem 1.5rem;
-    font-weight: 700;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    border: none;
-}
-
-.btn-primary-ev {
-    background: var(--gradient-brand);
-    color: white;
-    box-shadow: 0 4px 10px rgba(11, 36, 71, 0.2);
-}
-
     .btn-primary-ev:hover {
-        background: var(--gradient-hover);
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(0, 210, 211, 0.3); /* Glow effect */
-        color: white;
-    }
-
-.btn-outline-ev {
-    background: white;
-    border: 2px solid var(--ev-navy);
-    color: var(--ev-navy);
-}
-
-    .btn-outline-ev:hover {
-        background: var(--ev-navy);
+        background: linear-gradient(135deg, #19376D 0%, #00D2D3 100%);
         color: white;
         transform: translateY(-2px);
-    }
-/* Custom Tabs Evensys Style */
-.nav-tabs-ev .nav-link {
-    border: none;
-    color: #64748b; /* Màu xám Slate */
-    font-weight: 600;
-    padding: 1rem 1.5rem;
-    background: transparent;
-    transition: all 0.3s ease;
-    border-bottom: 3px solid transparent;
-}
-
-    .nav-tabs-ev .nav-link:hover {
-        color: var(--ev-navy); /* Màu Navy khi hover */
-        background-color: rgba(0, 210, 211, 0.05); /* Nền xanh ngọc nhạt */
+        box-shadow: 0 4px 15px rgba(0, 210, 211, 0.3);
     }
 
-    .nav-tabs-ev .nav-link.active {
-        color: var(--ev-navy); /* Chữ màu Navy */
-        border-bottom: 3px solid var(--ev-teal); /* Gạch chân màu Teal */
-        background: transparent;
-    }
-
-    .nav-tabs-ev .nav-link i {
-        color: var(--ev-teal); /* Icon màu Teal */
-    }
-
-    .nav-tabs-ev .nav-link.active i {
-        color: var(--ev-navy); /* Icon đổi màu khi active */
-    }
-/* --- 4. CARDS (HOVER LIFT) --- */
+/* CARDS */
 .card-ev {
-    background: white;
-    border: 1px solid rgba(0,0,0,0.05);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-md);
-    transition: all 0.4s ease;
-    overflow: hidden;
+    border-radius: 16px;
+    transition: transform 0.3s, box-shadow 0.3s;
 }
 
     .card-ev:hover {
-        transform: translateY(-8px);
-        box-shadow: var(--shadow-lg), var(--shadow-glow); /* Kết hợp đổ bóng thường và glow màu xanh */
-        border-color: var(--ev-teal);
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
     }
 
-    .card-ev .card-img-top {
-        height: 200px;
-        object-fit: cover;
-        transition: transform 0.5s ease;
-    }
+/* FOOTER */
+footer {
+    background: var(--ev-navy);
+    color: white;
+}
 
-    .card-ev:hover .card-img-top {
-        transform: scale(1.05);
-    }
-
-/* --- 5. UTILITIES & ANIMATIONS --- */
+/* UTILS */
 .text-navy {
     color: var(--ev-navy) !important;
 }
@@ -168,210 +89,86 @@ body {
     color: var(--ev-teal) !important;
 }
 
-.bg-navy {
-    background-color: var(--ev-navy) !important;
+.bg-light-indigo {
+    background-color: rgba(11, 36, 71, 0.05);
 }
 
-/* Animation Fade In Up */
-.animate-up {
-    animation: fadeInUp 0.8s ease-out forwards;
-    opacity: 0;
-    transform: translateY(30px);
+.shadow-glow {
+    box-shadow: 0 0 15px rgba(0, 210, 211, 0.3);
+}
+/* --- MODERN HEADER STYLES --- */
+.navbar-modern {
+    background-color: rgba(255, 255, 255, 0.95); /* Trắng mờ */
+    backdrop-filter: blur(12px); /* Hiệu ứng kính mờ */
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    padding: 12px 0;
+    transition: all 0.3s ease;
 }
 
-.delay-1 {
-    animation-delay: 0.1s;
+/* Hiệu ứng Link Menu */
+.nav-link-modern {
+    font-weight: 600;
+    color: #475569 !important; /* Màu xám xanh hiện đại */
+    padding: 8px 16px !important;
+    border-radius: 8px;
+    transition: all 0.2s;
+    position: relative;
 }
 
-.delay-2 {
-    animation-delay: 0.2s;
-}
-
-.delay-3 {
-    animation-delay: 0.3s;
-}
-
-@keyframes fadeInUp {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-    width: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: #f1f1f1;
-}
-
-::-webkit-scrollbar-thumb {
-    background: var(--ev-blue);
-    border-radius: 4px;
-}
-
-    ::-webkit-scrollbar-thumb:hover {
-        background: var(--ev-teal);
+    .nav-link-modern:hover, .nav-link-modern.active {
+        color: var(--ev-navy) !important;
+        background-color: rgba(0, 210, 211, 0.1); /* Nền xanh ngọc nhạt */
     }
 
-/* Footer */
-footer {
-    background: var(--ev-navy);
-    color: white;
-    padding: 3rem 0;
-    margin-top: auto;
-}
-/* --- LAYOUT STRUCTURE --- */
-.wrapper {
-    display: flex;
-    width: 100%;
-    align-items: stretch;
-}
-
-/* --- MODERN SIDEBAR --- */
-#sidebar {
-    min-width: 280px;
-    max-width: 280px;
-    background: linear-gradient(180deg, #0B2447 0%, #112D55 100%); /* Navy Gradient */
-    color: #fff;
-    transition: all 0.3s;
-    height: 100vh;
-    position: sticky;
-    top: 0;
-    display: flex;
-    flex-direction: column;
-    z-index: 1000;
-    box-shadow: 5px 0 15px rgba(0,0,0,0.05);
-}
-
-#sidebar.active {
-    margin-left: -280px;
-}
-
-/* Logo Area */
-.sidebar-brand {
-    padding: 25px 25px 30px 25px;
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-}
-
-.sidebar-brand img {
-    height: 45px;
-    width: auto;
-    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); /* Đổ bóng cho logo */
-}
-
-.brand-text {
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-    color: white;
-}
-
-/* Menu Items */
-.sidebar-menu {
-    padding: 20px 15px;
-    flex-grow: 1;
-    overflow-y: auto;
-}
-
-.sidebar-header {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: rgba(255,255,255,0.4);
-    margin: 20px 0 10px 15px;
-    font-weight: 700;
-}
-
-.sidebar-item {
-    margin-bottom: 5px;
-}
-
-.sidebar-link {
-    padding: 12px 18px;
-    display: flex;
-    align-items: center;
-    color: rgba(255,255,255,0.7) !important;
-    text-decoration: none;
+/* Dropdown Menu đẹp hơn */
+.dropdown-menu-modern {
+    border: none;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
     border-radius: 12px;
-    transition: all 0.2s ease;
+    padding: 10px;
+    margin-top: 15px !important; /* Cách xa header chút */
+    animation: fadeInUp 0.2s ease-out forwards;
+}
+
+.dropdown-item {
+    border-radius: 8px;
+    padding: 8px 15px;
     font-weight: 500;
-    font-size: 0.95rem;
 }
 
-.sidebar-link i {
-    font-size: 1.2rem;
-    margin-right: 12px;
-    width: 24px;
-    text-align: center;
-    transition: 0.2s;
-}
+    .dropdown-item:hover {
+        background-color: rgba(0, 210, 211, 0.1);
+        color: var(--ev-navy);
+    }
 
-/* Hover Effect */
-.sidebar-link:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff !important;
-    transform: translateX(5px);
-}
-
-.sidebar-link:hover i {
-    color: var(--ev-teal);
-}
-
-/* Active State (Màu Teal nổi bật) */
-.sidebar-link.active {
-    background: linear-gradient(90deg, rgba(0, 210, 211, 0.15) 0%, rgba(0, 210, 211, 0) 100%);
-    color: var(--ev-teal) !important;
-    border-left: 4px solid var(--ev-teal);
-    border-radius: 0 12px 12px 0; /* Bo góc phải */
-    font-weight: 700;
-}
-
-.sidebar-link.active i {
-    color: var(--ev-teal);
-}
-
-/* User Profile at Bottom */
-.sidebar-footer {
-    padding: 20px;
-    background: rgba(0,0,0,0.2);
-    border-top: 1px solid rgba(255,255,255,0.05);
-}
-
-.user-card {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-decoration: none;
-    color: white !important;
-    transition: 0.2s;
-}
-
-.user-card:hover {
-    opacity: 0.9;
-}
-
-.user-avatar {
-    width: 40px; 
-    height: 40px; 
-    border-radius: 50%;
-    background: var(--ev-teal);
+/* Nút Sign In / Register trên Header */
+.btn-header-outline {
+    border: 2px solid #e2e8f0;
     color: var(--ev-navy);
-    display: flex; 
-    align-items: center; 
-    justify-content: center;
-    font-weight: bold;
-    font-size: 1.1rem;
+    font-weight: 700;
+    border-radius: 50px;
+    padding: 8px 24px;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-    #sidebar { margin-left: -280px; position: fixed; height: 100%; }
-    #sidebar.active { margin-left: 0; }
-    .sidebar-overlay { display: block; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 999; }
+    .btn-header-outline:hover {
+        border-color: var(--ev-navy);
+        background-color: var(--ev-navy);
+        color: white;
+    }
+
+.btn-header-primary {
+    background: linear-gradient(135deg, #0B2447 0%, #19376D 100%);
+    color: white;
+    font-weight: 700;
+    border-radius: 50px;
+    padding: 8px 24px;
+    box-shadow: 0 4px 10px rgba(11, 36, 71, 0.2);
+    border: none;
 }
+
+    .btn-header-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(11, 36, 71, 0.3);
+        color: white;
+    }
