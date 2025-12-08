@@ -1,42 +1,113 @@
 ﻿@model EventManagementSystem.Models.Equipment
-
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Asset Details";
 }
 
-<h1>Details</h1>
+<div class="container py-5">
+    <div class="row">
+        <!-- Cột Trái: Thông tin -->
+        <div class="col-md-4">
+            <div class="card card-ev shadow-sm">
+                <img src="@(Model.ImageUrl ?? "https://placehold.co/400")" class="card-img-top p-3 rounded" alt="...">
+                <div class="card-body">
+                    <h4 class="fw-bold text-navy">@Model.Name</h4>
+                    <span class="badge bg-primary mb-3">@Model.Category</span>
 
-<div>
-    <h4>Equipment</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Name)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.ImageUrl)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.ImageUrl)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Quantity)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Quantity)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Description)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-    </dl>
-</div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>Brand</span> <strong>@Model.Brand</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>S/N</span> <strong class="font-monospace">@Model.SerialNumber</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between bg-light">
+                            <span>Total Stock</span> <strong>@Model.TotalQuantity</strong>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột Phải: Lịch sử bảo trì -->
+        <div class="col-md-8">
+            <div class="card card-ev shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="fw-bold m-0 text-navy">Maintenance History</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.MaintenanceLogs.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Issue</th>
+                                        <th>Status</th>
+                                        <th>Cost</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var log in Model.MaintenanceLogs.OrderByDescending(l => l.ReportedDate))
+                                    {
+                                        <tr>
+                                            <td>@log.ReportedDate.ToString("dd/MM/yyyy")</td>
+                                            <td>@log.Description</td>
+                                            <td>
+                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.Reported)
+                                                {
+                                                    <span class="badge bg-danger">Reported</span>
+                                                }
+                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.InRepair)
+                                                {
+                                                    <span class="badge bg-warning text-dark">Repairing</span>
+                                                }
+                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.Fixed)
+                                                {
+                                                    <span class="badge bg-success">Fixed</span>
+                                                }
+                                            </td>
+                                            <td>@log.Cost.ToString("N0")</td>
+                                            <td>
+                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.Reported)
+                                                {
+                                                    <form asp-action="SendToMaintenance" method="post"><input type="hidden" name="logId" value="@log.Id" /><button class="btn btn-xs btn-warning">Send Repair</button></form>
+                                                }
+                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.InRepair)
+                                                {
+                                                    <button class="btn btn-xs btn-success" data-bs-toggle="modal" data-bs-target="#restockModal-@log.Id">Restock</button>
+
+                                                    <!-- Modal Restock -->
+                                                    <div class="modal fade" id="restockModal-@log.Id">
+                                                        <div class="modal-dialog">
+                                                            <div class="modal-content">
+                                                                <form asp-action="Restock" method="post">
+                                                                    <div class="modal-header"><h5 class="modal-title">Repair Completed</h5></div>
+                                                                    <div class="modal-body">
+                                                                        <input type="hidden" name="logId" value="@log.Id" />
+                                                                        <label>Repair Cost (VND)</label>
+                                                                        <input type="number" name="cost" class="form-control" required />
+                                                                    </div>
+                                                                    <div class="modal-footer"><button class="btn btn-success">Confirm</button></div>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center py-4">No maintenance records found. Item is in good condition.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
 </div>

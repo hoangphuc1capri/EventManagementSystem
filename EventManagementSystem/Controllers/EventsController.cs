@@ -536,7 +536,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // GET: Mở form chọn thiết bị cho sự kiện
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "EventManager,Admin")]
         public async Task<IActionResult> AssignEquipment(int id)
         {
             var @event = await _context.Events.FindAsync(id);
@@ -555,49 +555,85 @@ namespace EventManagementSystem.Controllers
             {
                 EventId = @event.Id,
                 EventName = @event.Name,
-                AvailableEquipments = allEquipments.Select(eq => new EquipmentSelection
-                {
-                    EquipmentId = eq.Id,
-                    EquipmentName = eq.Name,
-                    MaxStock = eq.Quantity,
-                    // Nếu đã có trong bảng phân công thì đánh dấu tick và điền số lượng
-                    IsSelected = currentAssignments.Any(x => x.EquipmentId == eq.Id),
-                    QuantityNeeded = currentAssignments.FirstOrDefault(x => x.EquipmentId == eq.Id)?.QuantityUsed ?? 0
+                AvailableEquipments = allEquipments.Select(eq => {
+
+                    // Tìm xem thiết bị này đã được gán chưa
+                    var assignedItem = currentAssignments.FirstOrDefault(x => x.EquipmentId == eq.Id);
+
+                    // Tính số lượng khả dụng (Available)
+                    // Logic đơn giản: Available = Tổng - Hỏng - Bảo trì
+                    // (Nâng cao: Có thể trừ đi số lượng đang bị sự kiện khác mượn nếu cần)
+                    int realAvailable = eq.TotalQuantity - eq.BrokenQuantity - eq.MaintenanceQuantity;
+
+                    return new EquipmentSelection
+                    {
+                        EquipmentId = eq.Id,
+                        EquipmentName = eq.Name,
+                        ImageUrl = eq.ImageUrl,
+                        TotalStock = eq.TotalQuantity,
+                        Available = realAvailable,
+
+                        // Nếu đã có trong bảng phân công thì đánh dấu tick và điền số lượng cũ
+                        IsSelected = assignedItem != null,
+                        QuantityNeeded = assignedItem?.QuantityUsed ?? 0 // Mặc định là 0 nếu chưa chọn
+                    };
                 }).ToList()
             };
 
             return View(model);
         }
 
-        // POST: Lưu dữ liệu
+        // POST: Lưu danh sách thiết bị
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "EventManager,Admin")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AssignEquipment(EventEquipmentViewModel model)
         {
-            // 1. Xóa hết các thiết bị cũ đã gán cho sự kiện này (Làm mới)
+            // 1. Xóa hết các thiết bị cũ đã gán cho sự kiện này (Làm mới lại từ đầu để tránh trùng lặp)
             var oldRecords = _context.EventEquipments.Where(x => x.EventId == model.EventId);
             _context.EventEquipments.RemoveRange(oldRecords);
 
-            // 2. Thêm lại những cái mới được chọn
-            foreach (var item in model.AvailableEquipments)
+            // 2. Duyệt qua danh sách gửi lên và thêm mới
+            if (model.AvailableEquipments != null)
             {
-                if (item.IsSelected && item.QuantityNeeded > 0)
+                foreach (var item in model.AvailableEquipments)
                 {
-                    // (Optional) Logic kiểm tra tồn kho: if (item.QuantityNeeded > item.MaxStock) { ... }
-
-                    var newRecord = new EventEquipment
+                    // Chỉ xử lý những mục được tích chọn VÀ số lượng > 0
+                    if (item.IsSelected && item.QuantityNeeded > 0)
                     {
-                        EventId = model.EventId,
-                        EquipmentId = item.EquipmentId,
-                        QuantityUsed = item.QuantityNeeded
-                    };
-                    _context.Add(newRecord);
+                        // Kiểm tra Logic: Không được mượn quá số lượng trong kho
+                        // Lấy lại thông tin thiết bị từ DB để check cho chắc chắn
+                        var dbEquipment = await _context.Equipments.FindAsync(item.EquipmentId);
+
+                        if (dbEquipment != null)
+                        {
+                            int maxAvailable = dbEquipment.TotalQuantity - dbEquipment.BrokenQuantity - dbEquipment.MaintenanceQuantity;
+
+                            // Nếu user nhập quá số lượng -> Tự động lấy max
+                            int finalQuantity = item.QuantityNeeded;
+                            if (finalQuantity > maxAvailable)
+                            {
+                                finalQuantity = maxAvailable;
+                                TempData["Warning"] = $"Thiết bị '{dbEquipment.Name}' chỉ còn {maxAvailable} cái. Hệ thống đã tự điều chỉnh.";
+                            }
+
+                            // Lưu vào bảng trung gian
+                            var newRecord = new EventEquipment
+                            {
+                                EventId = model.EventId,
+                                EquipmentId = item.EquipmentId,
+                                QuantityUsed = finalQuantity
+                            };
+                            _context.Add(newRecord);
+                        }
+                    }
                 }
             }
 
             await _context.SaveChangesAsync();
-            TempData["Success"] = "Cập nhật thiết bị thành công!";
+            TempData["Success"] = "Cập nhật danh sách thiết bị thành công!";
+
+            // Quay lại trang chi tiết sự kiện
             return RedirectToAction("Details", new { id = model.EventId });
         }
 

@@ -1,28 +1,62 @@
 ﻿@model IEnumerable<EventManagementSystem.Models.Equipment>
 @{
-    ViewData["Title"] = "Equipment Inventory";
+    ViewData["Title"] = "Inventory Management";
 }
 
 <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3 fw-bold text-navy">Equipment Inventory</h1>
-            <p class="text-muted small mb-0">Track assets and resources</p>
+    <!-- Header Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="h3 fw-bold">@Model.Sum(e => e.TotalQuantity)</div>
+                    <div class="small opacity-75">Total Assets</div>
+                </div>
+            </div>
         </div>
-        <a asp-action="Create" class="btn btn-primary-ev rounded-pill px-4 shadow-sm">
-            <i class="bi bi-plus-lg me-2"></i> Add Item
-        </a>
+        <div class="col-md-3">
+            <div class="card bg-success text-white border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="h3 fw-bold">@Model.Sum(e => e.AvailableQuantity)</div> <!-- Lưu ý: Cần trừ đi số lượng đang mượn ở Event -->
+                    <div class="small opacity-75">Available in Stock</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="h3 fw-bold">@Model.Sum(e => e.MaintenanceQuantity)</div>
+                    <div class="small opacity-75">In Maintenance</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="h3 fw-bold">@Model.Sum(e => e.BrokenQuantity)</div>
+                    <div class="small opacity-75">Broken / Damaged</div>
+                </div>
+            </div>
+        </div>
     </div>
 
+    <!-- Main List -->
     <div class="card card-ev border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold text-navy m-0">Asset List</h5>
+            <a asp-action="Create" class="btn btn-primary-ev btn-sm rounded-pill px-3 fw-bold"><i class="bi bi-plus-lg"></i> Add New Item</a>
+        </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="bg-light">
                         <tr>
-                            <th class="ps-4 text-uppercase text-secondary small fw-bold">Item Name</th>
-                            <th class="text-uppercase text-secondary small fw-bold">Quantity</th>
-                            <th class="text-uppercase text-secondary small fw-bold">Description</th>
+                            <th class="ps-4">Product</th>
+                            <th>Category</th>
+                            <th>Brand/SN</th>
+                            <th class="text-center">Total</th>
+                            <th class="text-center">Broken</th>
+                            <th class="text-center">Maintenance</th>
                             <th class="text-end pe-4">Actions</th>
                         </tr>
                     </thead>
@@ -32,35 +66,65 @@
                             <tr>
                                 <td class="ps-4">
                                     <div class="d-flex align-items-center">
-                                        <div class="bg-light rounded-3 d-flex align-items-center justify-content-center me-3" style="width: 48px; height: 48px;">
-                                            @if (!string.IsNullOrEmpty(item.ImageUrl))
-                                            {
-                                                <img src="@item.ImageUrl" class="w-100 h-100 object-fit-cover rounded-3" />
-                                            }
-                                            else
-                                            {
-                                                <i class="bi bi-speaker text-secondary fs-5"></i>
-                                            }
+                                        @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                        {
+                                            <img src="@item.ImageUrl" class="rounded border me-3" width="40" height="40" style="object-fit:cover;">
+                                        }
+                                        else
+                                        {
+                                            <div class="bg-light rounded d-flex align-items-center justify-content-center me-3" style="width:40px;height:40px;"><i class="bi bi-box"></i></div>
+                                        }
+                                        <div>
+                                            <div class="fw-bold text-navy">@item.Name</div>
                                         </div>
-                                        <div class="fw-bold text-navy">@item.Name</div>
                                     </div>
                                 </td>
-                                <td>
-                                    <span class="badge bg-light text-navy border px-3 py-2">
-                                        @item.Quantity <span class="text-muted fw-normal">units</span>
-                                    </span>
+                                <td><span class="badge bg-light text-secondary border">@item.Category</span></td>
+                                <td class="small text-muted">
+                                    <div>@item.Brand</div>
+                                    <div class="font-monospace">@item.SerialNumber</div>
                                 </td>
-                                <td class="text-muted small">
-                                    @(item.Description?.Length > 50 ? item.Description.Substring(0, 50) + "..." : item.Description)
-                                </td>
+                                <td class="text-center fw-bold">@item.TotalQuantity</td>
+                                <td class="text-center text-danger">@(item.BrokenQuantity > 0 ? item.BrokenQuantity : "-")</td>
+                                <td class="text-center text-warning">@(item.MaintenanceQuantity > 0 ? item.MaintenanceQuantity : "-")</td>
                                 <td class="text-end pe-4">
-                                    <div class="btn-group">
-                                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary rounded-start"><i class="bi bi-pencil"></i></a>
-                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-info-circle"></i></a>
-                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger rounded-end"><i class="bi bi-trash"></i></a>
-                                    </div>
+                                    <!-- Nút Báo Hỏng Nhanh -->
+                                    <button class="btn btn-sm btn-outline-danger border-0 rounded-circle" data-bs-toggle="modal" data-bs-target="#reportModal-@item.Id" title="Report Issue">
+                                        <i class="bi bi-exclamation-triangle-fill"></i>
+                                    </button>
+
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary border-0 rounded-circle" title="Edit"><i class="bi bi-pencil"></i></a>
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary border-0 rounded-circle" title="History"><i class="bi bi-clock-history"></i></a>
                                 </td>
                             </tr>
+
+                            <!-- Modal Báo Hỏng -->
+                            <div class="modal fade" id="reportModal-@item.Id" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form asp-action="ReportBroken" method="post">
+                                            <div class="modal-header bg-danger text-white">
+                                                <h5 class="modal-title">Report Issue: @item.Name</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <div class="mb-3">
+                                                    <label>Quantity Damaged</label>
+                                                    <input type="number" name="quantity" class="form-control" value="1" min="1" max="@item.TotalQuantity" />
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label>Issue Description</label>
+                                                    <textarea name="reason" class="form-control" required placeholder="e.g., Broken screen, No sound..."></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="submit" class="btn btn-danger">Confirm Report</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
                         }
                     </tbody>
                 </table>

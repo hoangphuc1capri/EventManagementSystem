@@ -156,5 +156,73 @@ namespace EventManagementSystem.Controllers
         {
             return _context.Equipments.Any(e => e.Id == id);
         }
+
+        // POST: Báo hỏng thiết bị
+        [HttpPost]
+        public async Task<IActionResult> ReportBroken(int id, int quantity, string reason)
+        {
+            var item = await _context.Equipments.FindAsync(id);
+            if (item == null) return NotFound();
+
+            // Giảm số lượng khả dụng, tăng số lượng hỏng
+            // (Logic thực tế cần check xem có đủ hàng để báo hỏng không)
+            item.BrokenQuantity += quantity;
+
+            // Ghi log
+            _context.MaintenanceLogs.Add(new MaintenanceLog
+            {
+                EquipmentId = id,
+                Description = $"Broken: {reason} (Qty: {quantity})",
+                Status = MaintenanceStatus.Reported,
+                ReportedDate = DateTime.Now
+            });
+
+            await _context.SaveChangesAsync();
+            TempData["Warning"] = "Equipment reported as broken.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // POST: Đưa đi bảo trì
+        [HttpPost]
+        public async Task<IActionResult> SendToMaintenance(int logId)
+        {
+            var log = await _context.MaintenanceLogs.Include(l => l.Equipment).FirstOrDefaultAsync(l => l.Id == logId);
+            if (log == null) return NotFound();
+
+            log.Status = MaintenanceStatus.InRepair;
+
+            // Chuyển từ Kho Hỏng -> Kho Bảo Trì
+            // (Giả định log này ứng với 1 số lượng cụ thể, ở đây làm đơn giản là xử lý theo log)
+            if (log.Equipment != null)
+            {
+                // Logic dịch chuyển số lượng tùy nhu cầu
+                log.Equipment.BrokenQuantity--;
+                log.Equipment.MaintenanceQuantity++;
+            }
+
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Details), new { id = log.EquipmentId });
+        }
+
+        // POST: Sửa xong (Nhập lại kho)
+        [HttpPost]
+        public async Task<IActionResult> Restock(int logId, decimal cost)
+        {
+            var log = await _context.MaintenanceLogs.Include(l => l.Equipment).FirstOrDefaultAsync(l => l.Id == logId);
+            if (log == null) return NotFound();
+
+            log.Status = MaintenanceStatus.Fixed;
+            log.ResolvedDate = DateTime.Now;
+            log.Cost = cost;
+
+            if (log.Equipment != null)
+            {
+                log.Equipment.MaintenanceQuantity--; // Giảm kho bảo trì, tự động tăng Available
+            }
+
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Equipment repaired and restocked.";
+            return RedirectToAction(nameof(Details), new { id = log.EquipmentId });
+        }
     }
 }

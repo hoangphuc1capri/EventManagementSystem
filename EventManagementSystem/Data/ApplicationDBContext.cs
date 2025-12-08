@@ -47,6 +47,7 @@ namespace EventManagementSystem.Data
         public DbSet<ExpenseLogistic> ExpenseLogistics { get; set; }
         public DbSet<ExpenseSetup> ExpenseSetups { get; set; }
         public DbSet<PaymentRequest> PaymentRequests { get; set; }
+        public DbSet<MaintenanceLog> MaintenanceLogs { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
