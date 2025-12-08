@@ -3,81 +3,81 @@
 @if (Model == null || !Model.Any())
 {
     <div class="text-center py-4 text-muted">
-        <i class="bi bi-chat-square-dots fs-1"></i>
-        <p class="mt-2">Chưa có đánh giá nào cho sự kiện này.</p>
+        <i class="bi bi-chat-square-dots fs-1 opacity-50"></i>
+        <p class="mt-2 fst-italic">No reviews available for this event yet.</p>
     </div>
 }
 else
 {
-    <!-- Khai báo biến ngay trong khối code đầu tiên để có thể dùng ở mọi nơi -->
-        double overall = Model.Average(f => f.OverallRating);
-        double content = Model.Average(f => f.ContentRating);
-        double time = Model.Average(f => f.TimeRating);
-        double org = Model.Average(f => f.OrganizationRating);
-    
-    
-    <!-- Hàng thẻ thống kê điểm trung bình -->
+    // Tính toán điểm trung bình
+    var overall = Model.Average(f => f.OverallRating);
+    var content = Model.Average(f => f.ContentRating);
+    var time = Model.Average(f => f.TimeRating);
+    var org = Model.Average(f => f.OrganizationRating);
+
+    <!-- Rating Statistics Cards -->
     <div class="row g-3 mb-4">
         <div class="col-md-3">
             <div class="card bg-light text-center h-100 shadow-sm border-0">
                 <div class="card-body">
                     <div class="display-6 fw-bold text-primary">@overall.ToString("0.0")</div>
-                    <div class="small text-muted text-uppercase fw-bold">Hài lòng</div>
+                    <div class="small text-muted text-uppercase fw-bold">Overall</div>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card bg-light text-center h-100 shadow-sm border-0">
-                 <div class="card-body">
+                <div class="card-body">
                     <div class="display-6 fw-bold text-success">@content.ToString("0.0")</div>
-                    <div class="small text-muted text-uppercase fw-bold">Nội dung</div>
+                    <div class="small text-muted text-uppercase fw-bold">Content</div>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-             <div class="card bg-light text-center h-100 shadow-sm border-0">
-                 <div class="card-body">
+            <div class="card bg-light text-center h-100 shadow-sm border-0">
+                <div class="card-body">
                     <div class="display-6 fw-bold text-warning">@time.ToString("0.0")</div>
-                    <div class="small text-muted text-uppercase fw-bold">Thời gian</div>
+                    <div class="small text-muted text-uppercase fw-bold">Timing</div>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-             <div class="card bg-light text-center h-100 shadow-sm border-0">
-                 <div class="card-body">
+            <div class="card bg-light text-center h-100 shadow-sm border-0">
+                <div class="card-body">
                     <div class="display-6 fw-bold text-info">@org.ToString("0.0")</div>
-                    <div class="small text-muted text-uppercase fw-bold">Tổ chức</div>
+                    <div class="small text-muted text-uppercase fw-bold">Organization</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <hr class="my-4">
+    <hr class="my-4 opacity-25">
 
-    <!-- Danh sách các bình luận gần đây -->
-    <h5 class="mb-3 fw-bold">Các bình luận gần đây:</h5>
+    <!-- Recent Comments List -->
+    <h5 class="mb-3 fw-bold text-navy">Recent Feedback</h5>
     <div class="vstack gap-3">
         @foreach (var fb in Model.OrderByDescending(f => f.SubmittedAt).Take(5))
         {
             <div class="border-bottom pb-2">
-                <div class="d-flex justify-content-between">
-                    <strong>@(fb.User?.FullName)</strong>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <strong class="text-dark">@(fb.User?.FullName ?? "Anonymous")</strong>
                     <span>
                         @if (fb.Sentiment == "Positive")
                         {
-                            <span class="badge bg-success"><i class="bi bi-emoji-laughing"></i> Tích cực</span>
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success"><i class="bi bi-emoji-laughing me-1"></i> Positive</span>
                         }
                         else if (fb.Sentiment == "Negative")
                         {
-                            <span class="badge bg-danger"><i class="bi bi-emoji-frown"></i> Tiêu cực</span>
+                            <span class="badge bg-danger bg-opacity-10 text-danger border border-danger"><i class="bi bi-emoji-frown me-1"></i> Negative</span>
                         }
                         else
                         {
-                            <span class="badge bg-secondary"><i class="bi bi-emoji-neutral"></i> Trung tính</span>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary"><i class="bi bi-emoji-neutral me-1"></i> Neutral</span>
                         }
                     </span>
                 </div>
-                <p class="mb-0 text-muted">@fb.Comment</p>
+                <p class="mb-0 text-muted small">"@fb.Comment"</p>
+                <small class="text-muted opacity-50" style="font-size: 0.7rem;">@fb.SubmittedAt.ToString("MMM dd, yyyy HH:mm")</small>
             </div>
         }
     </div>

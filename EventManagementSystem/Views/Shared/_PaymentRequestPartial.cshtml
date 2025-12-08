@@ -1,0 +1,159 @@
+﻿@model IEnumerable<EventManagementSystem.Models.PaymentRequest>
+
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-credit-card-2-front me-2 text-danger"></i> Payment Requests (Quy trình duyệt chi)</h6>
+
+        <!-- Nút mở Modal tạo yêu cầu -->
+        @if (User.IsInRole("EventManager") || User.IsInRole("Admin"))
+        {
+            <button class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#createPaymentModal">
+                <i class="bi bi-plus-lg"></i> Request Payment
+            </button>
+        }
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="ps-4">Request</th>
+                    <th>Requester</th>
+                    <th class="text-end">Amount</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-end pe-4">Admin Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    foreach (var item in Model.OrderByDescending(x => x.CreatedAt))
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="fw-bold text-navy">@item.Title</div>
+                                <small class="text-muted">@item.Category • @item.CreatedAt.ToString("dd/MM HH:mm")</small>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-light rounded-circle me-2 text-center" style="width: 30px; height: 30px; line-height: 30px;">
+                                        @(item.Requester?.FullName?.Substring(0, 1) ?? "U")
+                                    </div>
+                                    <span class="small">@(item.Requester?.FullName ?? "Unknown")</span>
+                                </div>
+                            </td>
+                            <td class="text-end fw-bold font-monospace">@item.Amount.ToString("N0")</td>
+                            <td class="text-center">
+                                @if (item.Status == "Pending")
+                                {
+                                    <span class="badge bg-warning text-dark">Waiting Approval</span>
+                                }
+                                else if (item.Status == "Approved")
+                                {
+
+                                    <span class="badge bg-info text-white">Approved (Not Paid)</span>
+                                }
+                                else if (item.Status == "Paid")
+                                {
+
+                                    <span class="badge bg-success">PAID</span>
+                                }
+                                else
+                                {
+
+                                    <span class="badge bg-secondary">Rejected</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    @if (item.Status == "Pending")
+                                    {
+                                        <form asp-controller="Payments" asp-action="Approve" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button class="btn btn-sm btn-outline-success rounded-pill px-3" title="Approve"><i class="bi bi-check-lg"></i> Approve</button>
+                                        </form>
+                                        <form asp-controller="Payments" asp-action="Reject" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button class="btn btn-sm btn-outline-danger rounded-circle" title="Reject"><i class="bi bi-x-lg"></i></button>
+                                        </form>
+                                    }
+                                    else if (item.Status == "Approved")
+                                    {
+                                        <form asp-controller="Payments" asp-action="MarkPaid" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm"><i class="bi bi-cash-stack me-1"></i> Pay Now</button>
+                                        </form>
+                                    }
+                                    else if (item.Status == "Paid")
+                                    {
+                                        <span class="text-success small"><i class="bi bi-check-all"></i> Done</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">---</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="5" class="text-center py-4 text-muted">No payment requests yet.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL TẠO YÊU CẦU -->
+<div class="modal fade" id="createPaymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title fw-bold">Create Payment Request</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form asp-controller="Payments" asp-action="Create" method="post">
+                    <input type="hidden" name="EventId" value="@ViewBag.EventId" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Title (What for?)</label>
+                        <input name="Title" class="form-control" placeholder="Ex: Pay Speaker Deposit" required />
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Amount (VND)</label>
+                            <input type="number" name="Amount" class="form-control" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Category</label>
+                            <select name="Category" class="form-select">
+                                <option value="Logistics">Logistics</option>
+                                <option value="Speaker">Speaker</option>
+                                <option value="Marketing">Marketing</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description / Note</label>
+                        <textarea name="Description" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Invoice Link (Optional)</label>
+                        <input name="InvoiceUrl" class="form-control" placeholder="https://..." />
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-danger fw-bold">Submit Request</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -70,12 +70,12 @@ namespace EventManagementSystem.Helpers
         {
             return type switch
             {
-                EventType.Workshop => "Hội thảo / Workshop",
-                EventType.Exhibition => "Triển lãm",
-                EventType.Sport => "Thể thao",
+                EventType.Workshop => "Workshop / Seminar",
+                EventType.Exhibition => "Exhibition",
+                EventType.Sport => "Sports Event",
                 EventType.TeamBuilding => "Team Building",
-                EventType.IndustrialVisit => "Tham quan DN",
-                _ => "Sự kiện"
+                EventType.IndustrialVisit => "Industrial Visit",
+                _ => "General Event"
             };
         }
 

@@ -1,0 +1,63 @@
+﻿@model EventManagementSystem.Models.Sponsor
+@{
+    ViewData["Title"] = "Edit Sponsor";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card card-ev border-0 shadow-lg">
+                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                    <h3 class="fw-bold text-navy"><i class="bi bi-pencil-square text-teal me-2"></i> Edit Sponsor</h3>
+                    <p class="text-muted small">Event: <span class="fw-bold">@ViewBag.EventName</span></p>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Edit">
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="EventId" />
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Name" class="form-control bg-light border-0" placeholder="Sponsor Name" />
+                            <label asp-for="Name">Sponsor Company Name</label>
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input asp-for="Amount" type="number" class="form-control bg-light border-0" placeholder="Amount" />
+                                    <label asp-for="Amount">Amount (VND)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <select asp-for="SponsorshipType" class="form-select bg-light border-0">
+                                        <option value="Cash">Cash</option>
+                                        <option value="In-Kind">In-Kind</option>
+                                        <option value="Venue">Venue</option>
+                                    </select>
+                                    <label asp-for="SponsorshipType">Type</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-floating mb-4">
+                            <input asp-for="ContactInfo" class="form-control bg-light border-0" placeholder="Contact" />
+                            <label asp-for="ContactInfo">Contact Info</label>
+                        </div>
+
+                        <div class="form-check form-switch mb-4">
+                            <input class="form-check-input" type="checkbox" asp-for="IsReceived">
+                            <label class="form-check-label" asp-for="IsReceived">Money Received?</label>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary-ev fw-bold shadow-sm py-2">Save Changes</button>
+                            <a asp-controller="Events" asp-action="Details" asp-route-id="@Model.EventId" class="btn btn-light">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

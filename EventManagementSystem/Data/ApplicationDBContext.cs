@@ -41,6 +41,12 @@ namespace EventManagementSystem.Data
         public DbSet<Vehicle> Vehicles { get; set; }
         public DbSet<Game> Games { get; set; }
         public DbSet<GameScore> GameScores { get; set; }
+        public DbSet<Sponsor> Sponsors { get; set; }
+        public DbSet<ExpenseSpeaker> ExpenseSpeakers { get; set; }
+        public DbSet<ExpenseAward> ExpenseAwards { get; set; }
+        public DbSet<ExpenseLogistic> ExpenseLogistics { get; set; }
+        public DbSet<ExpenseSetup> ExpenseSetups { get; set; }
+        public DbSet<PaymentRequest> PaymentRequests { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

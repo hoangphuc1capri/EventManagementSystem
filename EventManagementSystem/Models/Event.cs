@@ -31,7 +31,11 @@ namespace EventManagementSystem.Models
         public EventType Type { get; set; } = EventType.Workshop;
         public string? SafetyRules { get; set; } // VD: "Vui lòng mặc quần dài, mang giày kín mũi..."
 
+        [Column(TypeName = "decimal(18, 2)")]
+        public decimal GrantAmount { get; set; } = 0;
 
+        [Column(TypeName = "decimal(18, 2)")]
+        public decimal TicketPrice { get; set; } = 0;
 
         // --- Các Collection mới ---
         public ICollection<TaskItem> Tasks { get; set; } = new List<TaskItem>();
@@ -50,5 +54,11 @@ namespace EventManagementSystem.Models
         public ICollection<Match> Matches { get; set; } = new List<Match>();
         public ICollection<Vehicle> Vehicles { get; set; } = new List<Vehicle>();
         public ICollection<Game> Games { get; set; } = new List<Game>();
+        public ICollection<Sponsor> Sponsors { get; set; } = new List<Sponsor>();
+        public ICollection<ExpenseSpeaker> ExpenseSpeakers { get; set; } = new List<ExpenseSpeaker>();
+        public ICollection<ExpenseAward> ExpenseAwards { get; set; } = new List<ExpenseAward>();
+        public ICollection<ExpenseLogistic> ExpenseLogistics { get; set; } = new List<ExpenseLogistic>();
+        public ICollection<ExpenseSetup> ExpenseSetups { get; set; } = new List<ExpenseSetup>();
+        public ICollection<PaymentRequest> PaymentRequests { get; set; } = new List<PaymentRequest>();
     }
 }

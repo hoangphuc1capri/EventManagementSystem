@@ -145,6 +145,19 @@ namespace EventManagementSystem.Controllers
 
                 .Include(e => e.Games).ThenInclude(g => g.Scores)
 
+                // 9. NHÀ TÀI TRỢ
+                .Include(e => e.Sponsors)
+
+                // 10. CHI PHÍ
+                .Include(e => e.ExpenseSpeakers)
+                .Include(e => e.ExpenseAwards)
+                .Include(e => e.ExpenseLogistics)
+                .Include(e => e.ExpenseSetups)
+
+                .Include(e => e.PaymentRequests).ThenInclude(pr => pr.Requester) // <--- THÊM DÒNG NÀY
+                 
+
+
                 // TỐI ƯU HIỆU SUẤT (Quan trọng khi Include nhiều bảng)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(m => m.Id == id);
@@ -157,6 +170,9 @@ namespace EventManagementSystem.Controllers
                 // Tự động tính bảng xếp hạng từ kết quả trận đấu
                 ViewBag.Standings = CalculateStandings(@event.Matches.ToList(), @event.Teams.ToList());
             }
+
+            ViewBag.EventId = id;
+
 
             // --- PHÂN LUỒNG GIAO DIỆN ---
             // Nếu là Admin/Manager -> Vào Dashboard quản trị
@@ -1044,6 +1060,29 @@ namespace EventManagementSystem.Controllers
             TempData["Success"] = $"Chúc mừng! Bạn đã trở thành VĐV của đội {team?.Name}.";
 
             return RedirectToAction("Details", new { id = eventId });
+        }
+        // GET: Xem Báo cáo Tài chính (Quyết toán)
+        [Authorize(Roles = "Admin,EventManager")]
+        public async Task<IActionResult> FinancialReport(int id)
+        {
+            var @event = await _context.Events
+                // Include Nguồn thu
+                .Include(e => e.Sponsors)
+                .Include(e => e.Registrations)
+                // Include Chi phí chung
+                .Include(e => e.Budgets)
+                // Include Chi phí đặc thù (Phase 2)
+                .Include(e => e.ExpenseSpeakers)
+                .Include(e => e.ExpenseAwards)
+                .Include(e => e.ExpenseLogistics)
+                .Include(e => e.ExpenseSetups)
+                // Include Yêu cầu thanh toán (Phase 3)
+                .Include(e => e.PaymentRequests).ThenInclude(pr => pr.Requester)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (@event == null) return NotFound();
+
+            return View(@event);
         }
     }
 }

@@ -1,38 +1,70 @@
 ﻿@{
-    ViewData["Title"] = "Gửi thông báo hàng loạt";
+    ViewData["Title"] = "Send Announcement";
 }
 
-<div class="container py-4">
+<div class="container py-5">
     <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow border-info">
-                <div class="card-header bg-info text-dark">
-                    <h4 class="mb-0"><i class="bi bi-megaphone-fill"></i> Gửi thông báo: @ViewData["EventName"]</h4>
+        <div class="col-lg-8">
+            <div class="card card-ev border-0 shadow-lg">
+
+                <!-- HEADER -->
+                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="fw-bold text-navy"><i class="bi bi-megaphone-fill text-teal me-2"></i> Send Announcement</h3>
+                            <p class="text-muted small">Event: <span class="fw-bold text-dark">@ViewData["EventName"]</span></p>
+                        </div>
+                        <a asp-action="Details" asp-route-id="@ViewData["EventId"]" class="btn btn-light btn-sm rounded-circle"><i class="bi bi-x-lg"></i></a>
+                    </div>
                 </div>
-                <div class="card-body">
-                    <div class="alert alert-warning">
-                        <i class="bi bi-info-circle-fill"></i>
-                        Bạn đang chuẩn bị gửi email cho <strong>@ViewData["RecipientCount"]</strong> người tham gia đã được duyệt.
+
+                <div class="card-body p-4">
+                    <div class="alert alert-light border border-info-subtle text-info d-flex align-items-center mb-4">
+                        <i class="bi bi-info-circle-fill fs-4 me-3"></i>
+                        <div>
+                            This message will be sent to <strong>@ViewData["RecipientCount"]</strong> confirmed attendees.
+                        </div>
                     </div>
 
                     <form asp-action="SendAnnouncement" method="post">
                         <input type="hidden" name="eventId" value="@ViewData["EventId"]" />
 
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Tiêu đề Email:</label>
-                            <input type="text" name="subject" class="form-control" placeholder="Ví dụ: Thay đổi địa điểm tổ chức..." required />
+                        <!-- 1. CHỌN MẪU EMAIL (TEMPLATE SELECTOR) -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-navy">Use a Template (Optional)</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="applyTemplate('reminder')">
+                                    <i class="bi bi-alarm"></i> Event Reminder
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-warning" onclick="applyTemplate('change')">
+                                    <i class="bi bi-exclamation-triangle"></i> Schedule Change
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success" onclick="applyTemplate('thanks')">
+                                    <i class="bi bi-heart"></i> Thank You & Feedback
+                                </button>
+                                <button type="button" class="btn btn-sm btn-light border" onclick="applyTemplate('clear')">
+                                    <i class="bi bi-x"></i> Clear
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Nội dung thông báo:</label>
-                            <textarea name="message" class="form-control" rows="6" placeholder="Nhập nội dung chi tiết..." required></textarea>
-                            <div class="form-text">Có thể nhập nhiều dòng.</div>
+                        <!-- 2. NỘI DUNG EMAIL -->
+                        <div class="form-floating mb-3">
+                            <input type="text" name="subject" id="email-subject" class="form-control bg-light border-0" placeholder="Subject" required />
+                            <label for="email-subject">Email Subject</label>
                         </div>
 
-                        <div class="d-flex justify-content-between">
-                            <a asp-action="Details" asp-route-id="@ViewData["EventId"]" class="btn btn-secondary">Hủy bỏ</a>
-                            <button type="submit" class="btn btn-info fw-bold text-dark" onclick="return confirm('Bạn có chắc chắn muốn gửi email cho tất cả mọi người?');">
-                                <i class="bi bi-send-fill"></i> Gửi ngay
+                        <div class="form-floating mb-4">
+                            <textarea name="message" id="email-message" class="form-control bg-light border-0" rows="8" style="height: 200px;" placeholder="Message" required></textarea>
+                            <label for="email-message">Message Content (HTML is supported)</label>
+                        </div>
+
+                        <!-- 3. NÚT GỬI -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a asp-action="Details" asp-route-id="@ViewData["EventId"]" class="btn btn-light fw-bold">Cancel</a>
+                            <button type="submit" class="btn btn-primary-ev px-4 rounded-pill shadow-sm fw-bold"
+                                    onclick="return confirm('Are you sure you want to send this email to all attendees?');">
+                                <i class="bi bi-send-fill me-2"></i> Send Broadcast
                             </button>
                         </div>
                     </form>
@@ -41,3 +73,44 @@
         </div>
     </div>
 </div>
+
+<!-- SCRIPT XỬ LÝ TEMPLATE -->
+@section Scripts {
+    <script>
+        // Kho lưu trữ nội dung các mẫu
+        const templates = {
+            reminder: {
+                subject: "Friendly Reminder: [Event Name] is tomorrow!",
+                message: `Hi everyone,\n\nThis is a friendly reminder that our event, [Event Name], is happening tomorrow!\n\n- Time: [Event Time]\n- Location: [Event Location]\n\nPlease be on time and bring your QR code for a smooth check-in.\n\nWe look forward to seeing you!\nBest regards,\nThe Evensys Team`
+            },
+            change: {
+                subject: "IMPORTANT: Update Regarding [Event Name]",
+                message: `Dear attendees,\n\nPlease note an important change regarding our upcoming event, [Event Name].\n\n[**PLEASE DESCRIBE THE CHANGE HERE, e.g., The venue has been moved to Room B**]\n\nWe apologize for any inconvenience this may cause and appreciate your understanding.\n\nSincerely,\nThe Evensys Team`
+            },
+            thanks: {
+                subject: "Thank you for attending [Event Name]!",
+                message: `Hi everyone,\n\nOn behalf of the entire team, we would like to extend a heartfelt thank you for attending [Event Name]. We hope you had a great time!\n\nWe'd love to hear your feedback to help us improve future events. Please take a moment to fill out our short survey:\n[**INSERT FEEDBACK LINK HERE**]\n\nThanks again for your participation!\nBest,\nThe Evensys Team`
+            }
+        };
+
+        // Hàm áp dụng mẫu vào form
+        function applyTemplate(type) {
+            const subjectInput = document.getElementById('email-subject');
+            const messageInput = document.getElementById('email-message');
+
+            if (type === 'clear') {
+                subjectInput.value = '';
+                messageInput.value = '';
+                return;
+            }
+
+            const template = templates[type];
+            if (template) {
+                // Tự động thay thế các placeholder (nếu có thể)
+                subjectInput.value = template.subject.replace("[Event Name]", "@ViewData["EventName"]");
+                messageInput.value = template.message.replace("[Event Name]", "@ViewData["EventName"]");
+                // (Bạn có thể thêm code để thay thế [Event Time], [Event Location] nếu cần)
+            }
+        }
+    </script>
+}

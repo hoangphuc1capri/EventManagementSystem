@@ -1,0 +1,428 @@
+﻿@model EventManagementSystem.Models.Event
+
+@{
+    // --- 1. TÍNH TOÁN NGUỒN THU (INFLOW) ---
+    decimal grant = Model.GrantAmount;
+
+    // Doanh thu vé = Số người (Confirmed + CheckedIn) * Giá vé
+    int paidAttendees = Model.Registrations?.Count(r => r.Status == "Confirmed" || r.Status == "CheckedIn") ?? 0;
+    decimal ticketRevenue = paidAttendees * Model.TicketPrice;
+
+    // Tài trợ
+    decimal sponsorship = Model.Sponsors?.Sum(s => s.Amount) ?? 0;
+    decimal receivedSponsorship = Model.Sponsors?.Where(s => s.IsReceived).Sum(s => s.Amount) ?? 0; // Tiền thực tế đã nhận
+
+    decimal totalInflow = grant + ticketRevenue + sponsorship;
+
+    // --- 2. TÍNH TOÁN CHI PHÍ (OUTFLOW) ---
+    // A. Chi phí chung (Từ module Budget cũ)
+    decimal generalBudget = Model.Budgets?.Sum(b => b.ActualCost) ?? 0;
+    decimal generalEstimated = Model.Budgets?.Sum(b => b.EstimatedCost) ?? 0;
+
+    // B. Chi phí đặc thù (Từ module Expenses mới)
+    decimal speakerCost = Model.ExpenseSpeakers?.Sum(x => x.Total) ?? 0;
+    decimal awardCost = Model.ExpenseAwards?.Sum(x => x.Total) ?? 0;
+    decimal logisticCost = Model.ExpenseLogistics?.Sum(x => x.Cost) ?? 0;
+    decimal setupCost = Model.ExpenseSetups?.Sum(x => x.Cost) ?? 0;
+
+    // Tổng chi
+    decimal totalOutflow = generalBudget + speakerCost + awardCost + logisticCost + setupCost;
+
+    // --- 3. CÂN ĐỐI (BALANCE) ---
+    decimal balance = totalInflow - totalOutflow;
+
+    // % Giải ngân (Burn rate)
+    int burnRate = (totalInflow > 0) ? (int)((totalOutflow / totalInflow) * 100) : 0;
+    string burnColor = burnRate > 100 ? "bg-danger" : (burnRate > 80 ? "bg-warning" : "bg-success");
+}
+
+<!-- ======================================================= -->
+<!-- 1. DASHBOARD TỔNG QUAN (KPI CARDS) -->
+<!-- ======================================================= -->
+<div class="row g-4 mb-5">
+    <!-- CỘT 1: TỔNG THU -->
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm bg-success text-white overflow-hidden position-relative">
+            <div class="card-body position-relative z-1">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="text-uppercase fw-bold small opacity-75">Total Revenue</div>
+                    <i class="bi bi-graph-up-arrow fs-4 opacity-50"></i>
+                </div>
+                <h2 class="fw-bold mb-3">@totalInflow.ToString("N0") <small class="fs-6">VND</small></h2>
+
+                <div class="small opacity-75 border-top border-white border-opacity-25 pt-2">
+                    <div class="d-flex justify-content-between"><span>Grant:</span> <span>@grant.ToString("N0")</span></div>
+                    <div class="d-flex justify-content-between"><span>Tickets:</span> <span>@ticketRevenue.ToString("N0")</span></div>
+                    <div class="d-flex justify-content-between"><span>Sponsors:</span> <span>@sponsorship.ToString("N0")</span></div>
+                </div>
+            </div>
+            <i class="bi bi-currency-dollar position-absolute bottom-0 end-0 display-1 opacity-10" style="transform: translate(20%, 20%);"></i>
+        </div>
+    </div>
+
+    <!-- CỘT 2: TỔNG CHI -->
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm bg-danger text-white overflow-hidden position-relative">
+            <div class="card-body position-relative z-1">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="text-uppercase fw-bold small opacity-75">Total Expenses</div>
+                    <i class="bi bi-cart-x fs-4 opacity-50"></i>
+                </div>
+                <h2 class="fw-bold mb-3">@totalOutflow.ToString("N0") <small class="fs-6">VND</small></h2>
+
+                <div class="small opacity-75 border-top border-white border-opacity-25 pt-2">
+                    <div class="d-flex justify-content-between"><span>General:</span> <span>@generalBudget.ToString("N0")</span></div>
+                    @if (speakerCost > 0)
+                    {
+                        <div class="d-flex justify-content-between"><span>Speakers:</span> <span>@speakerCost.ToString("N0")</span></div>
+                    }
+                    @if (awardCost > 0)
+                    {
+                        <div class="d-flex justify-content-between"><span>Awards:</span> <span>@awardCost.ToString("N0")</span></div>
+                    }
+                    @if (logisticCost > 0)
+                    {
+                        <div class="d-flex justify-content-between"><span>Logistics:</span> <span>@logisticCost.ToString("N0")</span></div>
+                    }
+                    @if (setupCost > 0)
+                    {
+                        <div class="d-flex justify-content-between"><span>Setup:</span> <span>@setupCost.ToString("N0")</span></div>
+                    }
+                </div>
+            </div>
+            <i class="bi bi-wallet2 position-absolute bottom-0 end-0 display-1 opacity-10" style="transform: translate(20%, 20%);"></i>
+        </div>
+    </div>
+
+    <!-- CỘT 3: LỢI NHUẬN -->
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm bg-primary text-white overflow-hidden position-relative">
+            <div class="card-body position-relative z-1">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="text-uppercase fw-bold small opacity-75">Net Balance</div>
+                    <i class="bi bi-piggy-bank fs-4 opacity-50"></i>
+                </div>
+                <h2 class="fw-bold mb-3">@balance.ToString("N0") <small class="fs-6">VND</small></h2>
+
+                <div class="small border-top border-white border-opacity-25 pt-2">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="opacity-75">Budget Usage:</span>
+                        <span class="fw-bold">@burnRate%</span>
+                    </div>
+                    <div class="progress bg-white bg-opacity-25" style="height: 6px;">
+                        <div class="progress-bar @burnColor" role="progressbar" style="width: @(burnRate > 100 ? 100 : burnRate)%"></div>
+                    </div>
+                </div>
+            </div>
+            <i class="bi bi-pie-chart position-absolute bottom-0 end-0 display-1 opacity-10" style="transform: translate(20%, 20%);"></i>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================= -->
+<!-- 2. CHI PHÍ ĐẶC THÙ (SPECIFIC EXPENSES) -->
+<!-- ======================================================= -->
+<!-- A. CHI PHÍ DIỄN GIẢ (WORKSHOP) -->
+@if (Model.Type == EventManagementSystem.Models.EventType.Workshop)
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 fw-bold text-navy"><i class="bi bi-person-video3 me-2 text-primary"></i> Speaker Expenses</h6>
+            @if (User.IsInRole("EventManager"))
+            {
+                <button class="btn btn-sm btn-primary-ev rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addSpeakerExpModal"><i class="bi bi-plus-lg"></i> Add</button>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light"><tr><th class="ps-4">Speaker</th><th class="text-end">Salary</th><th class="text-end">Travel</th><th class="text-end">Stay</th><th class="text-end pe-4">Total</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.ExpenseSpeakers)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-bold text-navy">@item.SpeakerName</td>
+                            <td class="text-end text-muted">@item.Salary.ToString("N0")</td>
+                            <td class="text-end text-muted">@item.TravelCost.ToString("N0")</td>
+                            <td class="text-end text-muted">@item.StayCost.ToString("N0")</td>
+                            <td class="text-end pe-4 fw-bold text-danger">@item.Total.ToString("N0")</td>
+                            <td class="text-end pe-3">
+                                <form asp-controller="Expenses" asp-action="DeleteSpecific" method="post" onsubmit="return confirm('Delete?');">
+                                    <input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="type" value="Speaker" /><input type="hidden" name="eventId" value="@Model.Id" />
+                                    <button class="btn btn-sm text-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.ExpenseSpeakers.Any())
+                    {
+                        <tr><td colspan="6" class="text-center text-muted fst-italic py-3">No speaker expenses recorded.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Add Speaker Expense -->
+    <div class="modal fade" id="addSpeakerExpModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form asp-controller="Expenses" asp-action="AddSpeakerExpense" method="post">
+                    <div class="modal-header"><h5 class="modal-title fw-bold">Add Speaker Cost</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                        <input type="hidden" name="EventId" value="@Model.Id" />
+                        <div class="mb-3"><label class="form-label fw-bold">Speaker Name</label><input name="SpeakerName" class="form-control" required /></div>
+                        <div class="row g-2">
+                            <div class="col-4"><label class="form-label small text-muted">Salary</label><input type="number" name="Salary" class="form-control" placeholder="0" /></div>
+                            <div class="col-4"><label class="form-label small text-muted">Travel</label><input type="number" name="TravelCost" class="form-control" placeholder="0" /></div>
+                            <div class="col-4"><label class="form-label small text-muted">Stay</label><input type="number" name="StayCost" class="form-control" placeholder="0" /></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn-primary-ev">Save Expense</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- B. CHI PHÍ GIẢI THƯỞNG (SPORT) -->
+@if (Model.Type == EventManagementSystem.Models.EventType.Sport)
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 fw-bold text-navy"><i class="bi bi-trophy-fill me-2 text-warning"></i> Prizes & Awards</h6>
+            @if (User.IsInRole("EventManager"))
+            {
+                <button class="btn btn-sm btn-primary-ev rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addAwardModal"><i class="bi bi-plus-lg"></i> Add</button>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light"><tr><th class="ps-4">Award Name</th><th class="text-center">Qty</th><th class="text-end">Unit Price</th><th class="text-end pe-4">Total</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.ExpenseAwards)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-bold text-navy">@item.AwardName</td>
+                            <td class="text-center"><span class="badge bg-light text-dark border">@item.Quantity</span></td>
+                            <td class="text-end text-muted">@item.UnitPrice.ToString("N0")</td>
+                            <td class="text-end pe-4 fw-bold text-danger">@item.Total.ToString("N0")</td>
+                            <td class="text-end pe-3">
+                                <form asp-controller="Expenses" asp-action="DeleteSpecific" method="post" onsubmit="return confirm('Delete?');">
+                                    <input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="type" value="Award" /><input type="hidden" name="eventId" value="@Model.Id" />
+                                    <button class="btn btn-sm text-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.ExpenseAwards.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted fst-italic py-3">No awards recorded.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Add Award -->
+    <div class="modal fade" id="addAwardModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form asp-controller="Expenses" asp-action="AddAwardExpense" method="post">
+                    <div class="modal-header"><h5 class="modal-title fw-bold">Add Prize</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                        <input type="hidden" name="EventId" value="@Model.Id" />
+                        <div class="mb-3"><label class="form-label fw-bold">Award Name</label><input name="AwardName" class="form-control" required placeholder="Ex: Gold Medal" /></div>
+                        <div class="row g-2">
+                            <div class="col-6"><label class="form-label small text-muted">Quantity</label><input type="number" name="Quantity" class="form-control" value="1" /></div>
+                            <div class="col-6"><label class="form-label small text-muted">Unit Price</label><input type="number" name="UnitPrice" class="form-control" placeholder="0" /></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn-primary-ev">Save Prize</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- C. CHI PHÍ HẬU CẦN (VISIT) -->
+@if (Model.Type == EventManagementSystem.Models.EventType.IndustrialVisit)
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 fw-bold text-navy"><i class="bi bi-bus-front-fill me-2 text-info"></i> Logistics Expenses</h6>
+            @if (User.IsInRole("EventManager"))
+            {
+                <button class="btn btn-sm btn-primary-ev rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#addLogisticModal"><i class="bi bi-plus-lg"></i> Add</button>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light"><tr><th class="ps-4">Item</th><th>Vendor</th><th class="text-end pe-4">Cost</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.ExpenseLogistics)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-bold text-navy">@item.ItemName</td>
+                            <td class="text-muted small">@item.Vendor</td>
+                            <td class="text-end pe-4 fw-bold text-danger">@item.Cost.ToString("N0")</td>
+                            <td class="text-end pe-3">
+                                <form asp-controller="Expenses" asp-action="DeleteSpecific" method="post" onsubmit="return confirm('Delete?');">
+                                    <input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="type" value="Logistic" /><input type="hidden" name="eventId" value="@Model.Id" />
+                                    <button class="btn btn-sm text-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.ExpenseLogistics.Any())
+                    {
+                        <tr><td colspan="4" class="text-center text-muted fst-italic py-3">No logistics expenses.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Add Logistic -->
+    <div class="modal fade" id="addLogisticModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form asp-controller="Expenses" asp-action="AddLogisticExpense" method="post">
+                    <div class="modal-header"><h5 class="modal-title fw-bold">Add Logistic Cost</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                        <input type="hidden" name="EventId" value="@Model.Id" />
+                        <div class="mb-3"><label class="form-label fw-bold">Item Name</label><input name="ItemName" class="form-control" required placeholder="Ex: Bus Rental" /></div>
+                        <div class="mb-3"><label class="form-label">Vendor</label><input name="Vendor" class="form-control" placeholder="Ex: ABC Transport" /></div>
+                        <div class="mb-3"><label class="form-label">Cost</label><input type="number" name="Cost" class="form-control" placeholder="0" /></div>
+                    </div>
+                    <div class="modal-footer"><button type="submit" class="btn btn-primary-ev">Save Expense</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ======================================================= -->
+<!-- 3. NGÂN SÁCH CHUNG (GENERAL BUDGET) & TÀI TRỢ -->
+<!-- ======================================================= -->
+<h6 class="fw-bold text-secondary text-uppercase ls-1 mb-3 mt-5 border-bottom pb-2">General Budget & Sponsorships</h6>
+
+<!-- Bảng Ngân Sách Chung (Code cũ tái sử dụng) -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-wallet2 me-2"></i> General Budget Items</h6>
+        @if (User.IsInRole("EventManager"))
+        {
+            <a asp-controller="Budgets" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold"><i class="bi bi-plus-lg"></i> Add General Item</a>
+        }
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr><th class="ps-4">Item</th><th class="text-end">Estimated</th><th class="text-end">Actual</th><th class="text-end pe-4">Diff</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Budgets != null && Model.Budgets.Any())
+                {
+                    foreach (var item in Model.Budgets)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-bold text-navy">@item.ItemName <span class="badge bg-light text-secondary border ms-2">@item.Category</span></td>
+                            <td class="text-end text-muted font-monospace">@item.EstimatedCost.ToString("N0")</td>
+                            <td class="text-end fw-bold text-dark font-monospace">@item.ActualCost.ToString("N0")</td>
+                            <td class="text-end font-monospace pe-4 @(item.EstimatedCost - item.ActualCost >= 0 ? "text-success" : "text-danger")">
+                                @((item.EstimatedCost - item.ActualCost).ToString("N0"))
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr><td colspan="4" class="text-center text-muted fst-italic py-3">No general budget items.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- BẢNG QUẢN LÝ NHÀ TÀI TRỢ -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-star-fill text-warning me-2"></i> Sponsors</h6>
+        @if (User.IsInRole("EventManager"))
+        {
+            <a asp-controller="Sponsors" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold"><i class="bi bi-plus-lg"></i> Add Sponsor</a>
+        }
+    </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Company Name</th>
+                        <th>Type</th>
+                        <th class="text-end">Value (VND)</th>
+                        <th class="text-center">Status</th>
+                        @if (User.IsInRole("EventManager"))
+                        {
+                            <th class="text-end pe-4">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Sponsors != null && Model.Sponsors.Any())
+                    {
+                        foreach (var s in Model.Sponsors)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold text-navy">
+                                    @s.Name
+                                    @if (!string.IsNullOrEmpty(s.ContactInfo))
+                                    {
+                                        <br>
+                                        <small class="text-muted fw-normal"><i class="bi bi-person"></i> @s.ContactInfo</small>
+         }
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">@s.SponsorshipType</span>
+                                </td>
+                                <td class="text-end fw-bold font-monospace text-dark">@s.Amount.ToString("N0")</td>
+                                <td class="text-center">
+                                    @if (s.IsReceived)
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle-fill me-1"></i> Received</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning bg-opacity-10 text-warning"><i class="bi bi-hourglass-split me-1"></i> Pending</span>
+                                    }
+                                </td>
+                                @if (User.IsInRole("EventManager"))
+                                {
+                                    <td class="text-end pe-4">
+                                        <form asp-controller="Sponsors" asp-action="MarkReceived" method="post" class="d-inline me-2">
+                                            <input type="hidden" name="id" value="@s.Id" />
+                                            @if (!s.IsReceived)
+                                            {
+                                                <button class="btn btn-sm btn-outline-success rounded-circle" title="Mark as Received"><i class="bi bi-check-lg"></i></button>
+                                            }
+                                            else
+                                            {
+                                                <button class="btn btn-sm btn-light text-muted rounded-circle" title="Undo"><i class="bi bi-arrow-counterclockwise"></i></button>
+                                            }
+                                        </form>
+                                        <a asp-controller="Sponsors" asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary rounded-circle me-1"><i class="bi bi-pencil"></i></a>
+                                        <form asp-controller="Sponsors" asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline" onsubmit="return confirm('Remove this sponsor?');">
+                                            <button class="btn btn-sm btn-outline-danger rounded-circle"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr><td colspan="5" class="text-center py-5 text-muted fst-italic">No sponsors added yet.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>

@@ -4,8 +4,8 @@
     @if (!Model.Any())
     {
         <div class="col-12 text-center py-5 text-muted fst-italic">
-            <i class="bi bi-trophy fs-1"></i>
-            <p>Chưa có lịch thi đấu.</p>
+            <i class="bi bi-trophy fs-1 opacity-50"></i>
+            <p class="mt-2">No matches scheduled yet.</p>
         </div>
     }
     else
@@ -13,21 +13,34 @@
         @foreach (var match in Model.OrderBy(m => m.StartTime))
         {
             <div class="col-lg-6">
-                <!-- Thẻ Trận Đấu -->
+                <!-- Match Card -->
                 <div class="card shadow-sm border-0 h-100">
                     <div class="card-header bg-navy text-white d-flex justify-content-between align-items-center">
-                        <span class="small fw-bold text-uppercase">@match.RoundName</span>
-                        <span class="badge bg-danger">@match.Status</span>
+                        <span class="small fw-bold text-uppercase ls-1">@match.RoundName</span>
+                        @if (match.Status == "Live")
+                        {
+                            <span class="badge bg-danger animate__animated animate__pulse animate__infinite">LIVE</span>
+                        }
+                        else if (match.Status == "Finished")
+                        {
+
+                            <span class="badge bg-secondary">Finished</span>
+                        }
+                        else
+                        {
+
+                            <span class="badge bg-primary">Scheduled</span>
+                        }
                     </div>
                     <div class="card-body p-4">
                         <div class="d-flex align-items-center justify-content-between text-center">
 
-                            <!-- ĐỘI A -->
+                            <!-- TEAM A -->
                             <div style="flex: 1;">
-                                <div class="fw-bold fs-5 text-navy mb-2">@(match.TeamA?.Name ?? "TBD")</div>
+                                <div class="fw-bold fs-5 text-navy mb-2 text-truncate">@(match.TeamA?.Name ?? "TBD")</div>
                                 @if (!string.IsNullOrEmpty(match.TeamA?.LogoUrl))
                                 {
-                                    <img src="@match.TeamA.LogoUrl" class="rounded-circle border" style="width: 60px; height: 60px;">
+                                    <img src="@match.TeamA.LogoUrl" class="rounded-circle border p-1" style="width: 60px; height: 60px; object-fit: cover;">
                                 }
                                 else
                                 {
@@ -35,7 +48,7 @@
                                 }
                             </div>
 
-                            <!-- TỶ SỐ -->
+                            <!-- SCORE -->
                             <div class="mx-3 bg-light rounded-3 px-4 py-2 border">
                                 <div class="display-4 fw-bold text-dark font-monospace">
                                     @match.ScoreA - @match.ScoreB
@@ -43,12 +56,12 @@
                                 <div class="small text-muted">@match.StartTime.ToString("HH:mm")</div>
                             </div>
 
-                            <!-- ĐỘI B -->
+                            <!-- TEAM B -->
                             <div style="flex: 1;">
-                                <div class="fw-bold fs-5 text-navy mb-2">@(match.TeamB?.Name ?? "TBD")</div>
+                                <div class="fw-bold fs-5 text-navy mb-2 text-truncate">@(match.TeamB?.Name ?? "TBD")</div>
                                 @if (!string.IsNullOrEmpty(match.TeamB?.LogoUrl))
                                 {
-                                    <img src="@match.TeamB.LogoUrl" class="rounded-circle border" style="width: 60px; height: 60px;">
+                                    <img src="@match.TeamB.LogoUrl" class="rounded-circle border p-1" style="width: 60px; height: 60px; object-fit: cover;">
                                 }
                                 else
                                 {
@@ -57,22 +70,23 @@
                             </div>
                         </div>
 
-                        <!-- Cập nhật tỷ số (Chỉ hiện cho BTC) -->
-                        @if (User.IsInRole("EventManager") || User.IsInRole("Staff"))
+                        <!-- Update Score (Admin/Staff Only) -->
+                        @if (User.IsInRole("EventManager") || User.IsInRole("Staff") || User.IsInRole("Admin"))
                         {
-                            <div class="mt-4 pt-3 border-top text-center">
+                            <div class="mt-4 pt-3 border-top text-center bg-light bg-opacity-25 rounded p-2">
                                 <form asp-controller="Matches" asp-action="UpdateScore" class="row g-2 align-items-center justify-content-center">
                                     <input type="hidden" name="matchId" value="@match.Id" />
-                                    <div class="col-auto"><input type="number" name="scoreA" value="@match.ScoreA" class="form-control text-center fw-bold" style="width: 70px;"></div>
-                                    <div class="col-auto text-muted">:</div>
-                                    <div class="col-auto"><input type="number" name="scoreB" value="@match.ScoreB" class="form-control text-center fw-bold" style="width: 70px;"></div>
+                                    <div class="col-auto"><input type="number" name="scoreA" value="@match.ScoreA" class="form-control form-control-sm text-center fw-bold" style="width: 60px;"></div>
+                                    <div class="col-auto text-muted small">:</div>
+                                    <div class="col-auto"><input type="number" name="scoreB" value="@match.ScoreB" class="form-control form-control-sm text-center fw-bold" style="width: 60px;"></div>
                                     <div class="col-auto">
                                         <select name="status" class="form-select form-select-sm">
-                                            <option value="Live">Live</option>
-                                            <option value="Finished">Kết thúc</option>
+                                            <option value="Scheduled" selected="@(match.Status == "Scheduled")">Scheduled</option>
+                                            <option value="Live" selected="@(match.Status == "Live")">Live</option>
+                                            <option value="Finished" selected="@(match.Status == "Finished")">Finished</option>
                                         </select>
                                     </div>
-                                    <div class="col-auto"><button type="submit" class="btn btn-sm btn-primary-ev">Update</button></div>
+                                    <div class="col-auto"><button type="submit" class="btn btn-sm btn-primary-ev fw-bold">Update</button></div>
                                 </form>
                             </div>
                         }

@@ -1,75 +1,140 @@
 ﻿@model List<EventManagementSystem.Models.StaffAttendance>
 @{
-    ViewData["Title"] = "Chấm công";
-    var currentEvent = ViewBag.CurrentEvent as Event;
-    var lastAttendance = Model.FirstOrDefault(); // Lấy bản ghi gần nhất
+    ViewData["Title"] = "Time Attendance";
+    var currentEvent = ViewBag.CurrentEvent as EventManagementSystem.Models.Event;
+    var lastAttendance = Model.FirstOrDefault();
 }
 
 <div class="container py-5 text-center">
-    <h2 class="fw-bolder text-primary display-5">Bảng Chấm Công Điện Tử</h2>
+    <div class="mb-4">
+        <h2 class="fw-bold text-navy">Staff Attendance</h2>
+        <p class="text-muted">Track your working hours accurately.</p>
+    </div>
 
     @if (currentEvent == null)
     {
-        <div class="alert alert-info mt-4">Hiện không có sự kiện nào đang diễn ra mà bạn được phân công.</div>
+        <div class="alert alert-light border border-info text-info shadow-sm d-inline-block px-5 py-4">
+            <i class="bi bi-calendar-x fs-1 mb-3 d-block"></i>
+            <h5 class="fw-bold">No Active Shift</h5>
+            <p class="mb-0">You are not assigned to any live events right now.</p>
+        </div>
     }
     else
     {
-        <p class="lead text-muted">Sự kiện: <strong>@currentEvent.Name</strong></p>
+        <div class="card card-ev border-0 shadow-lg d-inline-block text-start overflow-hidden" style="max-width: 500px; width: 100%;">
+            <div class="card-header bg-navy text-white text-center py-4">
+                <div class="text-uppercase small opacity-75 ls-1">Current Event</div>
+                <h4 class="fw-bold mb-0">@currentEvent.Name</h4>
+            </div>
 
-        <!-- Đồng hồ số -->
-        <div class="card shadow border-0 d-inline-block p-4 my-4 bg-dark text-white">
-            <div id="clock" class="display-4 fw-bold" style="font-family: 'Courier New', Courier, monospace;"></div>
-        </div>
+            <div class="card-body p-4 text-center">
+                <!-- DIGITAL CLOCK -->
+                <div class="bg-light rounded-4 p-3 mb-4 shadow-inner">
+                    <div id="clock" class="display-3 fw-bold text-dark font-monospace">00:00:00</div>
+                    <div class="text-muted small text-uppercase fw-bold">@DateTime.Now.ToString("dddd, MMM dd")</div>
+                </div>
 
-        <!-- Nút Check-in / Check-out -->
-        <form asp-action="Clock" method="post">
-            <input type="hidden" name="eventId" value="@currentEvent.Id" />
-            @if (lastAttendance == null || lastAttendance.CheckOutTime != null)
-            {
-                <button type="submit" class="btn btn-success btn-lg shadow rounded-pill" style="width: 250px; height: 60px;">
-                    <i class="bi bi-box-arrow-in-right me-2"></i> BẮT ĐẦU (CHECK-IN)
-                </button>
-            }
-            else
-            {
-                <button type="submit" class="btn btn-danger btn-lg shadow rounded-pill" style="width: 250px; height: 60px;">
-                    <i class="bi bi-box-arrow-left me-2"></i> KẾT THÚC (CHECK-OUT)
-                </button>
-            }
-        </form>
+                <!-- ACTION BUTTON -->
+                <form asp-action="Clock" method="post">
+                    <input type="hidden" name="eventId" value="@currentEvent.Id" />
 
-        <!-- Lịch sử chấm công -->
-        <div class="mt-5 text-start" style="max-width: 600px; margin: auto;">
-            <h4 class="fw-bold border-bottom pb-2">Lịch sử Chấm công</h4>
-            <table class="table table-striped">
-                <thead><tr><th>Giờ vào</th><th>Giờ ra</th><th>Tổng thời gian</th></tr></thead>
-                <tbody>
-                    @foreach (var record in Model)
+                    @if (lastAttendance == null || lastAttendance.CheckOutTime != null)
                     {
-                        <tr>
-                            <td>@record.CheckInTime.ToString("HH:mm:ss")</td>
-                            <td>@(record.CheckOutTime?.ToString("HH:mm:ss") ?? "...")</td>
-                            <td>
-                                @if (record.CheckOutTime.HasValue)
-                                {
-                                    @((record.CheckOutTime.Value - record.CheckInTime).ToString(@"hh\h\ mm\m"))
-                                }
-                            </td>
-                        </tr>
+                        <!-- Trạng thái: Chưa Check-in -->
+                        <button type="submit" class="btn btn-success btn-lg w-100 py-3 rounded-pill fw-bold shadow-glow pulse-animation">
+                            <i class="bi bi-fingerprint me-2"></i> CHECK IN
+                        </button>
+                        <p class="text-muted small mt-3 mb-0">Start your shift now</p>
                     }
-                </tbody>
-            </table>
+                    else
+                    {
+                        <!-- Trạng thái: Đang làm việc -->
+                        <div class="mb-3 text-success fw-bold animate-pulse">
+                            <i class="bi bi-circle-fill small me-1"></i> You are clocked in
+                        </div>
+                        <button type="submit" class="btn btn-danger btn-lg w-100 py-3 rounded-pill fw-bold shadow-sm">
+                            <i class="bi bi-box-arrow-right me-2"></i> CHECK OUT
+                        </button>
+                        <p class="text-muted small mt-3 mb-0">Shift started at: @lastAttendance.CheckInTime.ToString("HH:mm")</p>
+                    }
+                </form>
+            </div>
+
+            <!-- HISTORY LIST -->
+            <div class="card-footer bg-white border-top p-0">
+                <div class="accordion" id="historyAccordion">
+                    <div class="accordion-item border-0">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed bg-light text-muted small fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseHistory">
+                                <i class="bi bi-clock-history me-2"></i> View Today's History
+                            </button>
+                        </h2>
+                        <div id="collapseHistory" class="accordion-collapse collapse" data-bs-parent="#historyAccordion">
+                            <div class="accordion-body p-0">
+                                <ul class="list-group list-group-flush small">
+                                    <li class="list-group-item bg-light text-uppercase fw-bold d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
+                                        <span>In</span> <span>Out</span> <span>Duration</span>
+                                    </li>
+                                    @foreach (var record in Model)
+                                    {
+                                        <li class="list-group-item d-flex justify-content-between">
+                                            <span class="text-success fw-bold">@record.CheckInTime.ToString("HH:mm")</span>
+                                            <span class="text-danger fw-bold">@(record.CheckOutTime?.ToString("HH:mm") ?? "--:--")</span>
+                                            <span class="text-dark">
+                                                @if (record.CheckOutTime.HasValue)
+                                                {
+                                                    @((record.CheckOutTime.Value - record.CheckInTime).ToString(@"hh\:mm"))
+                                                }
+                                                else
+                                                {
+
+                                                    <span>Running...</span>
+                                                }
+                                            </span>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     }
 </div>
 
 @section Scripts {
     <script>
-        // Script cho đồng hồ số
         function updateClock() {
-            document.getElementById('clock').innerText = new Date().toLocaleTimeString('vi-VN');
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('en-US', { hour12: false });
         }
         setInterval(updateClock, 1000);
         updateClock();
     </script>
+    <style>
+        .shadow-inner {
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        .pulse-animation {
+            animation: pulse-shadow 2s infinite;
+        }
+        @@keyframes pulse-shadow {
+        0%
+
+        {
+            box-shadow: 0 0 0 0 rgba(28, 200, 138, 0.7);
+        }
+
+        70% {
+            box-shadow: 0 0 0 10px rgba(28, 200, 138, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(28, 200, 138, 0);
+        }
+
+        }
+    </style>
 }
