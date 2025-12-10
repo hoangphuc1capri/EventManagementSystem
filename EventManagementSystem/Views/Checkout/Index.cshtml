@@ -1,0 +1,123 @@
+﻿@model EventManagementSystem.Models.Registration
+@{
+    ViewData["Title"] = "Secure Checkout";
+}
+
+<div class="container py-5">
+    <div class="row g-5 justify-content-center">
+
+        <!-- CỘT TRÁI: THÔNG TIN THANH TOÁN -->
+        <div class="col-lg-6">
+            <h4 class="fw-bold text-navy mb-4">Payment Method</h4>
+
+            <div class="card card-ev border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <!-- Tab chọn phương thức -->
+                    <ul class="nav nav-pills mb-4 gap-2" id="paymentTabs">
+                        <li class="nav-item flex-fill">
+                            <button class="nav-link active w-100 border text-center py-3 fw-bold" data-bs-toggle="pill">
+                                <i class="bi bi-credit-card-2-front fs-4 d-block mb-1"></i> Credit Card
+                            </button>
+                        </li>
+                        <li class="nav-item flex-fill">
+                            <button class="nav-link w-100 border text-center py-3 fw-bold text-muted">
+                                <i class="bi bi-qr-code fs-4 d-block mb-1"></i> MoMo / QR
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Form Thẻ -->
+                    <form asp-action="ProcessPayment" method="post">
+                        <input type="hidden" name="registrationId" value="@Model.Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Cardholder Name</label>
+                            <input type="text" name="cardName" class="form-control form-control-lg bg-light border-0" placeholder="YOUR NAME" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Card Number</label>
+                            <div class="input-group">
+                                <input type="text" name="cardNumber" class="form-control form-control-lg bg-light border-0" placeholder="0000 0000 0000 0000" required />
+                                <span class="input-group-text bg-light border-0"><i class="bi bi-mastercard text-danger"></i></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-uppercase text-muted">Expiration</label>
+                                <input type="text" class="form-control form-control-lg bg-light border-0" placeholder="MM / YY" />
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-uppercase text-muted">CVV</label>
+                                <input type="password" class="form-control form-control-lg bg-light border-0" placeholder="123" />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary-ev w-100 py-3 fw-bold rounded-pill shadow-lg mt-3">
+                            Pay @(Model.TicketType?.Price.ToString("N0")) VND
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="text-center text-muted small">
+                <i class="bi bi-shield-lock-fill text-success"></i> Payments are secure and encrypted.
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: TÓM TẮT ĐƠN HÀNG -->
+        <div class="col-lg-4">
+            <h4 class="fw-bold text-navy mb-4">Order Summary</h4>
+            <div class="card card-ev border-0 shadow-sm bg-white">
+                <div class="card-body p-4">
+                    <!-- Event Info -->
+                    <div class="d-flex align-items-center mb-4">
+                        <img src="@(Model.Event?.ImageUrl ?? "https://placehold.co/100")" class="rounded-3 me-3 object-fit-cover" width="80" height="80">
+                        <div>
+                            <h6 class="fw-bold text-navy mb-1">@Model.Event?.Name</h6>
+                            <div class="text-muted small">@Model.Event?.StartDate.ToString("MMM dd, yyyy")</div>
+                        </div>
+                    </div>
+
+                    <hr class="border-light">
+
+                    <!-- Ticket Details -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Ticket Type</span>
+                        <span class="fw-bold">@Model.TicketType?.Name</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Attendee</span>
+                        <span class="fw-bold text-truncate" style="max-width: 150px;">@Model.User?.FullName</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-4">
+                        <span class="text-muted">Price</span>
+                        <span class="fw-bold">@Model.TicketType?.Price.ToString("N0") ₫</span>
+                    </div>
+
+                    <hr class="border-dashed">
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-navy h5 mb-0">Total</span>
+                        <span class="fw-bold text-primary h4 mb-0">@Model.TicketType?.Price.ToString("N0") ₫</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    /* Styling riêng cho trang checkout */
+    .nav-pills .nav-link.active {
+        background-color: #f1f5f9;
+        color: #0B2447;
+        border: 2px solid #0B2447;
+    }
+
+    .border-dashed {
+        border-style: dashed !important;
+    }
+</style>

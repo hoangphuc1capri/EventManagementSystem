@@ -49,6 +49,7 @@ namespace EventManagementSystem.Data
         public DbSet<PaymentRequest> PaymentRequests { get; set; }
         public DbSet<MaintenanceLog> MaintenanceLogs { get; set; }
         public DbSet<EquipmentUnit> EquipmentUnits { get; set; }
+        public DbSet<TicketType> TicketTypes { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

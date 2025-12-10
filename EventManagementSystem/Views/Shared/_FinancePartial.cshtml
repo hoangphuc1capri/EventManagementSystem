@@ -4,55 +4,63 @@
     // --- 1. TÍNH TOÁN NGUỒN THU (INFLOW) ---
     decimal grant = Model.GrantAmount;
 
-    // Doanh thu vé = Số người (Confirmed + CheckedIn) * Giá vé
-    int paidAttendees = Model.Registrations?.Count(r => r.Status == "Confirmed" || r.Status == "CheckedIn") ?? 0;
-    decimal ticketRevenue = paidAttendees * Model.TicketPrice;
+    // Logic tính doanh thu vé (Đã sửa để hỗ trợ TicketType)
+    decimal ticketRevenue = 0;
+    int paidAttendees = 0;
 
-    // Tài trợ
+    if (Model.Registrations != null)
+    {
+        // Lọc ra những người đã trả tiền/được duyệt
+        var validRegs = Model.Registrations.Where(r => r.Status == "Confirmed" || r.Status == "CheckedIn").ToList();
+        paidAttendees = validRegs.Count;
+
+        // Cộng tổng tiền
+        ticketRevenue = validRegs.Sum(r => r.TicketType != null ? r.TicketType.Price : Model.TicketPrice);
+    }
+
+    // Tổng tài trợ
     decimal sponsorship = Model.Sponsors?.Sum(s => s.Amount) ?? 0;
-    decimal receivedSponsorship = Model.Sponsors?.Where(s => s.IsReceived).Sum(s => s.Amount) ?? 0; // Tiền thực tế đã nhận
+    decimal receivedSponsorship = Model.Sponsors?.Where(s => s.IsReceived).Sum(s => s.Amount) ?? 0;
 
     decimal totalInflow = grant + ticketRevenue + sponsorship;
 
     // --- 2. TÍNH TOÁN CHI PHÍ (OUTFLOW) ---
-    // A. Chi phí chung (Từ module Budget cũ)
+    // Tổng hợp từ tất cả các nguồn chi
     decimal generalBudget = Model.Budgets?.Sum(b => b.ActualCost) ?? 0;
-    decimal generalEstimated = Model.Budgets?.Sum(b => b.EstimatedCost) ?? 0;
-
-    // B. Chi phí đặc thù (Từ module Expenses mới)
     decimal speakerCost = Model.ExpenseSpeakers?.Sum(x => x.Total) ?? 0;
     decimal awardCost = Model.ExpenseAwards?.Sum(x => x.Total) ?? 0;
     decimal logisticCost = Model.ExpenseLogistics?.Sum(x => x.Cost) ?? 0;
     decimal setupCost = Model.ExpenseSetups?.Sum(x => x.Cost) ?? 0;
 
-    // Tổng chi
-    decimal totalOutflow = generalBudget + speakerCost + awardCost + logisticCost + setupCost;
+    // Ước tính (Dự toán)
+    decimal estimatedOutflow = (Model.Budgets?.Sum(b => b.EstimatedCost) ?? 0) + speakerCost + awardCost + logisticCost + setupCost;
 
-    // --- 3. CÂN ĐỐI (BALANCE) ---
-    decimal balance = totalInflow - totalOutflow;
+    // Thực tế
+    decimal actualOutflow = generalBudget + speakerCost + awardCost + logisticCost + setupCost;
 
-    // % Giải ngân (Burn rate)
-    int burnRate = (totalInflow > 0) ? (int)((totalOutflow / totalInflow) * 100) : 0;
+    // --- 3. CÂN ĐỐI (PROFIT/LOSS) ---
+    decimal balance = totalInflow - actualOutflow;
+
+    // % Ngân sách đã dùng
+    int burnRate = (totalInflow > 0) ? (int)((actualOutflow / totalInflow) * 100) : 0;
     string burnColor = burnRate > 100 ? "bg-danger" : (burnRate > 80 ? "bg-warning" : "bg-success");
 }
 
-<!-- ======================================================= -->
-<!-- 1. DASHBOARD TỔNG QUAN (KPI CARDS) -->
-<!-- ======================================================= -->
-<div class="row g-4 mb-5">
+<!-- HÀNG THỐNG KÊ TỔNG QUAN -->
+<div class="row g-4 mb-4">
     <!-- CỘT 1: TỔNG THU -->
     <div class="col-md-4">
-        <div class="card h-100 border-0 shadow-sm bg-success text-white overflow-hidden position-relative">
+        <div class="card h-100 border-0 shadow-sm bg-success text-white position-relative overflow-hidden">
             <div class="card-body position-relative z-1">
-                <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="text-uppercase fw-bold small opacity-75">Total Revenue</div>
-                    <i class="bi bi-graph-up-arrow fs-4 opacity-50"></i>
+                    <i class="bi bi-graph-up-arrow fs-3 opacity-50"></i>
                 </div>
                 <h2 class="fw-bold mb-3">@totalInflow.ToString("N0") <small class="fs-6">VND</small></h2>
 
                 <div class="small opacity-75 border-top border-white border-opacity-25 pt-2">
                     <div class="d-flex justify-content-between"><span>Grant:</span> <span>@grant.ToString("N0")</span></div>
-                    <div class="d-flex justify-content-between"><span>Tickets:</span> <span>@ticketRevenue.ToString("N0")</span></div>
+                    <div class="d-flex justify-content-between"><span>Tickets (@paidAttendees):</span> <span>@ticketRevenue.ToString("N0")</span></div>
                     <div class="d-flex justify-content-between"><span>Sponsors:</span> <span>@sponsorship.ToString("N0")</span></div>
                 </div>
             </div>
@@ -62,32 +70,21 @@
 
     <!-- CỘT 2: TỔNG CHI -->
     <div class="col-md-4">
-        <div class="card h-100 border-0 shadow-sm bg-danger text-white overflow-hidden position-relative">
+        <div class="card h-100 border-0 shadow-sm bg-danger text-white position-relative overflow-hidden">
             <div class="card-body position-relative z-1">
-                <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="text-uppercase fw-bold small opacity-75">Total Expenses</div>
-                    <i class="bi bi-cart-x fs-4 opacity-50"></i>
+                    <i class="bi bi-cart-x fs-3 opacity-50"></i>
                 </div>
-                <h2 class="fw-bold mb-3">@totalOutflow.ToString("N0") <small class="fs-6">VND</small></h2>
+                <h2 class="fw-bold mb-3">@actualOutflow.ToString("N0") <small class="fs-6">VND</small></h2>
 
                 <div class="small opacity-75 border-top border-white border-opacity-25 pt-2">
-                    <div class="d-flex justify-content-between"><span>General:</span> <span>@generalBudget.ToString("N0")</span></div>
-                    @if (speakerCost > 0)
-                    {
-                        <div class="d-flex justify-content-between"><span>Speakers:</span> <span>@speakerCost.ToString("N0")</span></div>
-                    }
-                    @if (awardCost > 0)
-                    {
-                        <div class="d-flex justify-content-between"><span>Awards:</span> <span>@awardCost.ToString("N0")</span></div>
-                    }
-                    @if (logisticCost > 0)
-                    {
-                        <div class="d-flex justify-content-between"><span>Logistics:</span> <span>@logisticCost.ToString("N0")</span></div>
-                    }
-                    @if (setupCost > 0)
-                    {
-                        <div class="d-flex justify-content-between"><span>Setup:</span> <span>@setupCost.ToString("N0")</span></div>
-                    }
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Budget Burn Rate:</span> <span>@burnRate%</span>
+                    </div>
+                    <div class="progress bg-white bg-opacity-25" style="height: 6px;">
+                        <div class="progress-bar bg-white" role="progressbar" style="width: @(burnRate > 100 ? 100 : burnRate)%"></div>
+                    </div>
                 </div>
             </div>
             <i class="bi bi-wallet2 position-absolute bottom-0 end-0 display-1 opacity-10" style="transform: translate(20%, 20%);"></i>
@@ -96,21 +93,25 @@
 
     <!-- CỘT 3: LỢI NHUẬN -->
     <div class="col-md-4">
-        <div class="card h-100 border-0 shadow-sm bg-primary text-white overflow-hidden position-relative">
+        <div class="card h-100 border-0 shadow-sm bg-primary text-white position-relative overflow-hidden">
             <div class="card-body position-relative z-1">
-                <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="text-uppercase fw-bold small opacity-75">Net Balance</div>
-                    <i class="bi bi-piggy-bank fs-4 opacity-50"></i>
+                    <i class="bi bi-piggy-bank fs-3 opacity-50"></i>
                 </div>
                 <h2 class="fw-bold mb-3">@balance.ToString("N0") <small class="fs-6">VND</small></h2>
 
-                <div class="small border-top border-white border-opacity-25 pt-2">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="opacity-75">Budget Usage:</span>
-                        <span class="fw-bold">@burnRate%</span>
-                    </div>
-                    <div class="progress bg-white bg-opacity-25" style="height: 6px;">
-                        <div class="progress-bar @burnColor" role="progressbar" style="width: @(burnRate > 100 ? 100 : burnRate)%"></div>
+                <div class="small border-top border-white border-opacity-25 pt-2 mt-2">
+                    <div class="text-end">
+                        @if (balance >= 0)
+                        {
+                            <span><i class="bi bi-check-circle-fill"></i> Profitable</span>
+                        }
+                        else
+                        {
+
+                            <span class="text-warning fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> Loss Detected</span>
+                        }
                     </div>
                 </div>
             </div>

@@ -5,34 +5,35 @@
 namespace EventManagementSystem.Migrations
 {
     /// <inheritdoc />
-    public partial class AddLogisticsModule : Migration
+    public partial class AddTicketTypes : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<int>(
-                name: "VehicleId",
+                name: "TicketTypeId",
                 table: "Registrations",
                 type: "int",
                 nullable: true);
 
             migrationBuilder.CreateTable(
-                name: "Vehicles",
+                name: "TicketType",
                 columns: table => new
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    DriverName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    PlateNumber = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Capacity = table.Column<int>(type: "int", nullable: false),
+                    Price = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Quantity = table.Column<int>(type: "int", nullable: false),
+                    SoldCount = table.Column<int>(type: "int", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     EventId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Vehicles", x => x.Id);
+                    table.PrimaryKey("PK_TicketType", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Vehicles_Events_EventId",
+                        name: "FK_TicketType_Events_EventId",
                         column: x => x.EventId,
                         principalTable: "Events",
                         principalColumn: "Id",
@@ -40,20 +41,20 @@ namespace EventManagementSystem.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Registrations_VehicleId",
+                name: "IX_Registrations_TicketTypeId",
                 table: "Registrations",
-                column: "VehicleId");
+                column: "TicketTypeId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Vehicles_EventId",
-                table: "Vehicles",
+                name: "IX_TicketType_EventId",
+                table: "TicketType",
                 column: "EventId");
 
             migrationBuilder.AddForeignKey(
-                name: "FK_Registrations_Vehicles_VehicleId",
+                name: "FK_Registrations_TicketType_TicketTypeId",
                 table: "Registrations",
-                column: "VehicleId",
-                principalTable: "Vehicles",
+                column: "TicketTypeId",
+                principalTable: "TicketType",
                 principalColumn: "Id");
         }
 
@@ -61,18 +62,18 @@ namespace EventManagementSystem.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropForeignKey(
-                name: "FK_Registrations_Vehicles_VehicleId",
+                name: "FK_Registrations_TicketType_TicketTypeId",
                 table: "Registrations");
 
             migrationBuilder.DropTable(
-                name: "Vehicles");
+                name: "TicketType");
 
             migrationBuilder.DropIndex(
-                name: "IX_Registrations_VehicleId",
+                name: "IX_Registrations_TicketTypeId",
                 table: "Registrations");
 
             migrationBuilder.DropColumn(
-                name: "VehicleId",
+                name: "TicketTypeId",
                 table: "Registrations");
         }
     }

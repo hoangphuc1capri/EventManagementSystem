@@ -1,270 +1,141 @@
 ﻿@model IEnumerable<EventManagementSystem.Models.Registration>
+@using EventManagementSystem.Helpers
 @{
     ViewData["Title"] = "My Tickets";
+    var upcomingTickets = Model.Where(r => r.Event?.EndDate >= DateTime.Now).OrderBy(r => r.Event?.StartDate);
+    var pastTickets = Model.Where(r => r.Event?.EndDate < DateTime.Now).OrderByDescending(r => r.Event?.StartDate);
 }
 
-<div class="container py-5">
-    <!-- Header -->
-    <div class="text-center mb-5 animate-up">
-        <h2 class="fw-bold text-navy display-6">My Wallet</h2>
-        <p class="text-muted">Manage your tickets and travel details</p>
+<!-- 1. HERO HEADER -->
+<div class="bg-navy py-5 mb-5" style="background: linear-gradient(135deg, #0B2447 0%, #19376D 100%); margin-top: -1.5rem;">
+    <div class="container text-center">
+        <div class="d-inline-flex align-items-center justify-content-center bg-white bg-opacity-10 rounded-circle p-3 mb-3 backdrop-blur">
+            <i class="bi bi-wallet2 text-teal fs-2"></i>
+        </div>
+        <h1 class="fw-bold text-white display-5 animate-up">My Tickets</h1>
+        <p class="text-white-50 mb-0 animate-up delay-1">Manage your bookings and access your QR codes.</p>
     </div>
-
-    @if (!Model.Any())
-    {
-        <!-- Empty State -->
-        <div class="text-center py-5">
-            <div class="bg-light rounded-circle d-inline-flex p-4 mb-3 shadow-sm">
-                <i class="bi bi-ticket-perforated fs-1 text-muted opacity-50"></i>
-            </div>
-            <h5 class="text-navy fw-bold">No tickets found</h5>
-            <p class="text-muted">You haven't registered for any events yet.</p>
-            <a asp-controller="Home" asp-action="Index" class="btn btn-primary-ev rounded-pill px-4 shadow-sm mt-2">
-                Browse Events
-            </a>
-        </div>
-    }
-    else
-    {
-        <div class="row g-4 justify-content-center">
-            @foreach (var item in Model.OrderByDescending(r => r.RegisterDate))
-            {
-                <div class="col-lg-9 animate-up">
-                    <div class="ticket-card d-md-flex bg-white shadow-sm rounded-4 overflow-hidden border">
-
-                        <!-- LEFT SIDE: EVENT INFO -->
-                        <div class="d-flex justify-content-between mb-3">
-                            <span class="badge bg-light text-navy border font-monospace">
-                                <i class="bi bi-hash"></i> @item.TicketCode.Substring(0, 8)...
-                            </span>
-
-                            <div class="d-flex gap-2">
-                                <!-- 1. Badge Loại Vé (Spectator vs Athlete) -->
-                                @if (item.TeamId != null)
-                                {
-                                    <span class="badge bg-danger text-white shadow-sm">
-                                        <i class="bi bi-person-walking"></i> Vận Động Viên (@item.Team?.Name)
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-info text-dark bg-opacity-25 border border-info">
-                                        <i class="bi bi-eye"></i> Khán Giả
-                                    </span>
-                                }
-                                    @if (item.Status == "Confirmed")
-                                    {
-                                        <span class="badge bg-success bg-opacity-10 text-success border border-success">Confirmed</span>
-                                    }
-                                    else if (item.Status == "CheckedIn")
-                                    {
-
-                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">Checked In</span>
-                                    }
-                                    else if (item.Status == "Pending")
-                                    {
-
-                                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning">Pending Approval</span>
-                                    }
-                                    else if (item.Status == "WaitingList")
-                                    {
-
-                                        <span class="badge bg-secondary bg-opacity-10 text-secondary border">Waiting List</span>
-                                    }
-                                    else
-                                    {
-
-                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">@item.Status</span>
-                                    }
-                                </div>
-                            </div>
-
-                            <!-- Event Name -->
-                            <h4 class="fw-bold text-navy mb-1">@item.Event?.Name</h4>
-                            <span class="badge bg-@EventManagementSystem.Helpers.EventTemplateConfig.GetTypeColor(item.Event!.Type) bg-opacity-10 text-dark mb-3">
-                                @EventManagementSystem.Helpers.EventTemplateConfig.GetTypeName(item.Event.Type)
-                            </span>
-
-                            <!-- Details Grid -->
-                            <div class="row g-3 text-muted small mt-1">
-                                <div class="col-sm-6">
-                                    <div class="d-flex align-items-center">
-                                        <div class="bg-light-indigo p-2 rounded me-2 text-teal"><i class="bi bi-calendar3"></i></div>
-                                        <div>
-                                            <div class="fw-bold text-dark">Date</div>
-                                            <div>@item.Event?.StartDate.ToString("MMM dd, yyyy")</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-sm-6">
-                                    <div class="d-flex align-items-center">
-                                        <div class="bg-light-indigo p-2 rounded me-2 text-teal"><i class="bi bi-clock"></i></div>
-                                        <div>
-                                            <div class="fw-bold text-dark">Time</div>
-                                            <div>@item.Event?.StartDate.ToString("HH:mm")</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-sm-12">
-                                    <div class="d-flex align-items-center">
-                                        <div class="bg-light-indigo p-2 rounded me-2 text-teal"><i class="bi bi-geo-alt"></i></div>
-                                        <div>
-                                            <div class="fw-bold text-dark">Location</div>
-                                            <div>@(item.Event?.Room?.Name ?? "Online") <span class="text-muted">(@(item.Event?.Room?.Location))</span></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- LOGISTICS INFO (Chỉ hiện nếu đã được xếp xe) -->
-                            @if (item.Vehicle != null)
-                            {
-                                <div class="mt-3 pt-3 border-top border-light">
-                                    <div class="d-flex align-items-center bg-light p-2 rounded border border-info border-opacity-25">
-                                        <div class="text-info fs-4 me-3 ms-2"><i class="bi bi-bus-front-fill"></i></div>
-                                        <div>
-                                            <small class="text-uppercase text-muted fw-bold" style="font-size: 0.65rem;">Transportation</small>
-                                            <!-- Tên xe và Biển số -->
-                                            <div class="fw-bold text-navy">@item.Vehicle.Name</div>
-                                            <small class="text-muted">Plate: @item.Vehicle.PlateNumber</small>
-
-                                            <!-- Có thể thêm thông tin Tài xế -->
-                                            <div class="small text-muted">Driver: @(item.Vehicle.DriverName ?? "N/A")</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-                            else if (item.Event.Type == EventManagementSystem.Models.EventType.IndustrialVisit)
-                            {
-                                <!-- Nếu là Industrial Visit mà chưa có xe -->
-                                <div class="mt-3 pt-2 border-top border-light text-warning small fst-italic">
-                                    <i class="bi bi-exclamation-circle"></i> Transport info not assigned yet.
-                                </div>
-                            }
-                        </div>
-
-                        <!-- RIGHT SIDE: QR CODE & ACTIONS -->
-                        <div class="p-4 d-flex flex-column align-items-center justify-content-center bg-light text-center ticket-right" style="min-width: 220px;">
-
-                            <!-- LOGIC: Kiểm tra Industrial Visit & Safety Rules -->
-                            @if (item.Event.Type == EventManagementSystem.Models.EventType.IndustrialVisit && !item.HasAgreedToSafetyRules)
-                            {
-                                <!-- CHƯA ĐỒNG Ý -->
-                                <div class="d-flex flex-column align-items-center justify-content-center h-100 animate-up">
-                                    <i class="bi bi-shield-lock-fill text-warning display-4 mb-2"></i>
-                                    <h6 class="fw-bold text-navy">Action Required</h6>
-                                    <p class="text-muted small lh-sm mb-3">Please review and agree to safety rules to view your ticket.</p>
-
-                                    <button class="btn btn-warning btn-sm fw-bold shadow-sm rounded-pill w-100" data-bs-toggle="modal" data-bs-target="#safetyModal-@item.Id">
-                                        Review Rules
-                                    </button>
-                                </div>
-
-                                <!-- Modal Safety Rules -->
-                                <div class="modal fade" id="safetyModal-@item.Id" tabindex="-1">
-                                    <div class="modal-dialog modal-dialog-centered">
-                                        <div class="modal-content border-0 shadow">
-                                            <div class="modal-header bg-warning text-dark border-0">
-                                                <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i> Safety Regulations</h5>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                            </div>
-                                            <div class="modal-body text-start">
-                                                <p class="fw-bold text-navy">To ensure safety during the visit, please adhere to the following:</p>
-                                                <ul class="text-muted small mb-0" style="line-height: 1.6;">
-                                                    <li>Wear closed-toe shoes (no sandals, heels).</li>
-                                                    <li>Long pants are mandatory.</li>
-                                                    <li>Bring your physical ID/Passport for gate entry.</li>
-                                                    <li>Photography is strictly prohibited inside the factory.</li>
-                                                    @if (!string.IsNullOrEmpty(item.Event.SafetyRules))
-                                                    {
-                                                        <li class="text-dark fw-bold mt-2">Note: @item.Event.SafetyRules</li>
-                                                    }
-                                                </ul>
-                                            </div>
-                                            <div class="modal-footer border-0 bg-light">
-                                                <form asp-controller="Tickets" asp-action="AgreeRules" method="post" class="w-100">
-                                                    <input type="hidden" name="registrationId" value="@item.Id" />
-                                                    <button type="submit" class="btn btn-primary-ev w-100 fw-bold">I Agree & Show Ticket</button>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-                            else
-                            {
-                                <!-- ĐÃ ĐỒNG Ý HOẶC KHÔNG CẦN -> HIỆN QR -->
-                                <div class="animate-up">
-                                    <img src="@Url.Action("GetQrImage", "Tickets", new { ticketCode = item.TicketCode })"
-                                         class="img-fluid rounded border bg-white p-2 shadow-sm mb-3"
-                                         style="width: 140px; height: 140px;" alt="QR Code" />
-
-                                    <div class="text-muted small mb-3 fst-italic">Scan at entrance</div>
-
-                                    @if (item.Status == "Confirmed" || item.Status == "CheckedIn")
-                                    {
-                                        <a asp-action="Print" asp-route-ticketCode="@item.TicketCode" target="_blank" class="btn btn-outline-dark btn-sm rounded-pill w-100 fw-bold">
-                                            <i class="bi bi-printer-fill me-1"></i> Print / PDF
-                                        </a>
-                                    }
-                                    else
-                                    {
-                                        <button class="btn btn-secondary btn-sm rounded-pill w-100 disabled">Ticket Pending</button>
-                                    }
-                                </div>
-                            }
-                        </div>
-                    </div>
-               
-            }
-        </div>
-    }
 </div>
 
+<div class="container pb-5 animate-up delay-2">
+
+    <!-- TABS: UPCOMING vs HISTORY -->
+    <ul class="nav nav-pills mb-4 justify-content-center gap-3" id="ticketTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active rounded-pill px-4 fw-bold" id="upcoming-tab" data-bs-toggle="pill" data-bs-target="#pills-upcoming">
+                Upcoming <span class="badge bg-white text-primary ms-1">@upcomingTickets.Count()</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-pill px-4 fw-bold" id="history-tab" data-bs-toggle="pill" data-bs-target="#pills-history">
+                Past Events <span class="badge bg-secondary text-white ms-1">@pastTickets.Count()</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="ticketTabContent">
+
+        <!-- === TAB 1: UPCOMING === -->
+        <div class="tab-pane fade show active" id="pills-upcoming">
+            @if (!upcomingTickets.Any())
+            {
+                <div class="text-center py-5">
+                    <img src="https://cdn-icons-png.flaticon.com/512/6009/6009864.png" width="100" class="opacity-25 mb-3">
+                    <h5 class="text-navy fw-bold">No upcoming tickets</h5>
+                    <p class="text-muted">You haven't registered for any future events.</p>
+                    <a asp-controller="Events" asp-action="Index" class="btn btn-primary-ev rounded-pill px-4 shadow-sm mt-2">Discover Events</a>
+                </div>
+            }
+            else
+            {
+                <div class="vstack gap-4">
+                    @foreach (var item in upcomingTickets)
+                    {
+                        @await Html.PartialAsync("_TicketCard", item)
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- === TAB 2: HISTORY === -->
+        <div class="tab-pane fade" id="pills-history">
+            @if (!pastTickets.Any())
+            {
+                <div class="text-center py-5 text-muted fst-italic">No past events found.</div>
+            }
+            else
+            {
+                <div class="vstack gap-4">
+                    @foreach (var item in pastTickets)
+                    {
+                        <div class="opacity-75 grayscale-hover">
+                            @await Html.PartialAsync("_TicketCard", item)
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+@foreach (var item in Model.Where(r => r.Event.Type == EventManagementSystem.Models.EventType.IndustrialVisit && !r.HasAgreedToSafetyRules))
+{
+    <!-- Modal Safety -->
+    <div class="modal fade" id="safetyModal-@item.Id" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-warning text-dark border-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-shield-exclamation me-2"></i> Safety First</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-start">
+                    <p class="fw-bold text-navy mb-3">To ensure safety during the visit to @item.Event.Name, please agree to the following:</p>
+                    <ul class="text-muted small mb-4" style="line-height: 1.6;">
+                        <li><i class="bi bi-check2 text-success me-2"></i> Wear closed-toe shoes (no sandals).</li>
+                        <li><i class="bi bi-check2 text-success me-2"></i> Long pants are mandatory.</li>
+                        <li><i class="bi bi-check2 text-success me-2"></i> Bring your physical ID for gate entry.</li>
+                        <li><i class="bi bi-check2 text-success me-2"></i> No photography inside the factory.</li>
+                    </ul>
+
+                    <form asp-controller="Tickets" asp-action="AgreeRules" method="post">
+                        <input type="hidden" name="registrationId" value="@item.Id" />
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary-ev py-2 fw-bold">
+                                I Understand & Agree
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 <style>
-    /* CSS Vé Máy Bay */
-    .ticket-body {
-        border-right: 2px dashed #cbd5e1;
+    /* Custom Tab Style */
+    .nav-pills .nav-link {
+        color: #64748b;
+        background-color: white;
+        border: 1px solid #e2e8f0;
+        transition: all 0.3s;
     }
 
-        /* Hiệu ứng cắt giấy (Notch) */
-        .ticket-body::after, .ticket-body::before {
-            content: "";
-            position: absolute;
-            right: -10px;
-            width: 20px;
-            height: 20px;
-            background-color: var(--bg-body); /* Màu trùng với nền web */
-            border-radius: 50%;
-            box-shadow: inset 2px 0 3px rgba(0,0,0,0.05); /* Bóng đổ nhẹ bên trong notch */
+        .nav-pills .nav-link.active {
+            background-color: #0B2447; /* Navy */
+            color: white;
+            border-color: #0B2447;
+            box-shadow: 0 4px 10px rgba(11, 36, 71, 0.3);
         }
 
-        .ticket-body::after {
-            top: -10px;
+    .grayscale-hover {
+        filter: grayscale(100%);
+        transition: 0.3s;
+    }
+
+        .grayscale-hover:hover {
+            filter: grayscale(0%);
         }
 
-        .ticket-body::before {
-            bottom: -10px;
-        }
-
-    /* Responsive: Mobile thì bỏ border phải, chuyển sang border bottom */
-    @@media (max-width: 767.98px) {
-        .ticket-body {
-            border-right: none;
-            border-bottom: 2px dashed #cbd5e1;
-        }
-
-            .ticket-body::after {
-                top: auto;
-                bottom: -10px;
-                right: -10px;
-            }
-            /* Góc phải dưới */
-            .ticket-body::before {
-                top: auto;
-                bottom: -10px;
-                left: -10px;
-            }
-        /* Góc trái dưới */
+    .backdrop-blur {
+        backdrop-filter: blur(5px);
     }
 </style>

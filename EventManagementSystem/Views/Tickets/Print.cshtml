@@ -1,131 +1,306 @@
 ﻿@model EventManagementSystem.Models.Registration
 @{
-    Layout = null; // Không dùng Layout chung để tránh dính Header/Footer thừa
+    Layout = null;
 }
 
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
     <meta charset="utf-8" />
-    <title>Vé Sự Kiện - @Model.TicketCode</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>E-Ticket: @Model.TicketCode</title>
+    <!-- Bootstrap & Fonts -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
+
     <style>
+        :root {
+            --ev-navy: #0B2447;
+            --ev-teal: #00D2D3;
+        }
+
         body {
-            background: #f0f0f0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        .ticket-container {
-            max-width: 800px;
-            margin: 50px auto;
-            background: #fff;
-            border: 1px solid #ddd;
-            display: flex;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-        }
-
-        .ticket-left {
-            padding: 40px;
-            flex: 1;
-            border-right: 2px dashed #ccc;
-            position: relative;
-        }
-
-        .ticket-right {
-            width: 250px;
-            background: #f8f9fa;
+            background-color: #525659; /* Màu nền xám giống trình xem PDF */
+            font-family: 'Plus Jakarta Sans', sans-serif;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            padding: 20px;
+            min-height: 100vh;
+            padding: 40px 0;
         }
 
-        .event-title {
-            color: #4e73df;
-            font-weight: bold;
-            font-size: 24px;
-            margin-bottom: 20px;
+        /* --- TICKET CONTAINER (Khổ giấy in) --- */
+        .ticket-page {
+            background: white;
+            width: 210mm; /* Khổ A4 chiều rộng */
+            min-height: 297mm; /* Khổ A4 chiều cao (tùy chọn, ở đây mình làm ngắn gọn kiểu vé) */
+            min-height: auto; /* Để nó tự co giãn theo nội dung vé */
+            max-width: 800px;
+            padding: 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+            border-radius: 4px;
         }
 
-        .info-row {
-            margin-bottom: 15px;
+        .ticket-header {
+            background: linear-gradient(135deg, #0B2447 0%, #19376D 100%);
+            color: white;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Họa tiết trang trí header */
+        .header-bg-icon {
+            position: absolute;
+            right: -20px;
+            top: -20px;
+            font-size: 200px;
+            opacity: 0.1;
+            transform: rotate(-15deg);
+            color: white;
+        }
+
+        .ticket-body {
+            padding: 40px;
         }
 
         .info-label {
-            font-weight: bold;
-            color: #666;
             text-transform: uppercase;
-            font-size: 12px;
+            font-size: 10px;
+            letter-spacing: 1px;
+            color: #6c757d;
+            font-weight: 700;
+            margin-bottom: 5px;
         }
 
         .info-value {
-            font-size: 16px;
-            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+            color: #0B2447;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 10px;
         }
 
-        /* Cấu hình khi in */
+        .ticket-code {
+            font-family: 'Courier Prime', monospace;
+            font-size: 24px;
+            letter-spacing: 2px;
+            background: #f8f9fa;
+            padding: 10px;
+            text-align: center;
+            border: 2px dashed #0B2447;
+            color: #0B2447;
+            margin-top: 10px;
+        }
+
+        .qr-section {
+            text-align: center;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e9ecef;
+        }
+
+        .ticket-footer {
+            background: #f8f9fa;
+            padding: 20px 40px;
+            text-align: center;
+            font-size: 12px;
+            color: #6c757d;
+            border-top: 1px dashed #dee2e6;
+        }
+
+        /* Badge vai trò đặc biệt */
+        .role-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .role-athlete {
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #dc2626;
+        }
+
+        .role-guest {
+            background: #e0f2fe;
+            color: #0284c7;
+            border: 1px solid #0284c7;
+        }
+
+        /* --- BUTTONS --- */
+        .action-bar {
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-print {
+            background: #00D2D3;
+            color: #0B2447;
+            border: none;
+            font-weight: 800;
+            padding: 12px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 210, 211, 0.4);
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-close {
+            background: white;
+            color: #0B2447;
+            border: none;
+            font-weight: 700;
+            padding: 12px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        /* --- PRINT SETTINGS --- */
         @@media print {
             body {
-                background: #fff;
+                background: white;
+                padding: 0;
+                margin: 0;
             }
 
-            .ticket-container {
+            .action-bar {
+                display: none !important;
+            }
+
+            .ticket-page {
                 box-shadow: none;
-                border: 2px solid #000;
-                margin: 0;
                 width: 100%;
                 max-width: 100%;
+                border: none;
             }
-
-            .no-print {
-                display: none !important;
+            /* Bắt buộc in màu nền */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
         }
     </style>
 </head>
 <body>
 
-    <div class="text-center mt-4 no-print">
-        <button onclick="window.print()" class="btn btn-primary btn-lg">🖨️ In Vé / Lưu PDF</button>
-        <button onclick="window.close()" class="btn btn-secondary btn-lg">Đóng</button>
+    <!-- ACTION BUTTONS (Sẽ ẩn khi in) -->
+    <div class="action-bar no-print">
+        <a href="javascript:window.print()" class="btn-print">🖨️ Print Ticket</a>
+        <a href="javascript:window.close()" class="btn-close">Close</a>
     </div>
 
-    <div class="ticket-container">
-        <div class="ticket-left">
-            <div class="event-title">@Model.Event?.Name</div>
-
-            <div class="row">
-                <div class="col-6 info-row">
-                    <div class="info-label">Khách tham dự</div>
-                    <div class="info-value">@Model.User?.FullName</div>
-                </div>
-                <div class="col-6 info-row">
-                    <div class="info-label">Mã vé</div>
-                    <div class="info-value">@Model.TicketCode</div>
-                </div>
-                <div class="col-6 info-row">
-                    <div class="info-label">Thời gian</div>
-                    <div class="info-value">@Model.Event?.StartDate.ToString("HH:mm - dd/MM/yyyy")</div>
-                </div>
-                <div class="col-6 info-row">
-                    <div class="info-label">Địa điểm</div>
-                    <div class="info-value">@(Model.Event?.Room?.Name ?? "Online")</div>
-                </div>
-                <div class="col-12 info-row">
-                    <div class="info-label">Địa chỉ chi tiết</div>
-                    <div class="info-value">@(Model.Event?.Room?.Location ?? "Cập nhật sau")</div>
-                </div>
+    <!-- TICKET CONTENT -->
+    <div class="ticket-page">
+        <!-- 1. Header -->
+        <div class="ticket-header">
+            <!-- Logo Brand -->
+            <div style="font-size: 24px; font-weight: 800; margin-bottom: 10px;">
+                <span style="color:white">Even</span><span style="color:#00D2D3">sys</span>
             </div>
 
-            <div class="mt-4 pt-3 border-top text-muted small">
-                <p>Lưu ý: Vui lòng xuất trình mã QR tại quầy Check-in. Vé chỉ có giá trị sử dụng 01 lần.</p>
+            <h1 style="margin: 0; font-weight: 800; font-size: 32px; line-height: 1.2;">@Model.Event?.Name</h1>
+            <div style="margin-top: 10px; font-size: 16px; opacity: 0.9;">
+                @(Model.Event?.Type.ToString() ?? "Event") Ticket
+            </div>
+
+            <!-- Background Icon Decoration -->
+            <div class="header-bg-icon">★</div>
+        </div>
+
+        <div class="ticket-body">
+            <div class="row">
+                <!-- Cột Trái: Thông tin khách -->
+                <div class="col-8">
+                    <div class="row">
+                        <div class="col-12 mb-2">
+                            <div class="info-label">Attendee Name</div>
+                            <div class="info-value" style="font-size: 22px;">@Model.User?.FullName</div>
+
+                            <!-- Hiển thị vai trò (Khán giả / VĐV) -->
+                            @if (Model.TeamId != null)
+                            {
+                                <span class="role-badge role-athlete">🏅 Athlete - Team: @Model.Team?.Name</span>
+                            }
+                            else
+                            {
+                                <span class="role-badge role-guest">🎟️ General Admission</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-6">
+                            <div class="info-label">Date</div>
+                            <div class="info-value">@Model.Event?.StartDate.ToString("MMM dd, yyyy")</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="info-label">Time</div>
+                            <div class="info-value">@Model.Event?.StartDate.ToString("HH:mm")</div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="info-label">Venue / Location</div>
+                            <div class="info-value">@(Model.Event?.Room?.Name ?? "Online") <span style="font-weight: 400; font-size: 14px; color: #666;">(@Model.Event?.Room?.Location)</span></div>
+                        </div>
+                    </div>
+
+                    <!-- THÔNG TIN XE ĐƯA ĐÓN (Nếu có) -->
+                    @if (Model.Vehicle != null)
+                    {
+                        <div class="row mt-2" style="background: #eef2ff; padding: 10px; border-radius: 8px; border: 1px solid #dae0f5;">
+                            <div class="col-12">
+                                <div class="info-label" style="color: #4f46e5;">Logistics / Transport</div>
+                                <div style="font-weight: 700; color: #333;">
+                                    🚌 @Model.Vehicle.Name <span style="margin-left: 10px;">Plate: @Model.Vehicle.PlateNumber</span>
+                                </div>
+                                <div style="font-size: 12px; color: #666; margin-top: 4px;">Driver: @(Model.Vehicle.DriverName ?? "N/A")</div>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="mt-4">
+                        <div class="info-label">Ticket ID</div>
+                        <div class="ticket-code">@Model.TicketCode</div>
+                    </div>
+                </div>
+
+                <!-- Cột Phải: QR Code -->
+                <div class="col-4">
+                    <div class="qr-section">
+                        <img src="@Url.Action("GetQrImage", "Tickets", new { ticketCode = Model.TicketCode })"
+                             style="width: 100%; height: auto; display: block;" />
+                        <div style="font-weight: 700; margin-top: 15px; color: #0B2447; font-size: 12px; text-transform: uppercase;">
+                            Scan at Check-in
+                        </div>
+                    </div>
+                    <div style="margin-top: 20px; text-align: center; font-size: 10px; color: #999;">
+                        Issued on: @Model.RegisterDate.ToString("dd/MM/yyyy")
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div class="ticket-right">
-            <img src="@Url.Action("GetQrImage", "Tickets", new { ticketCode = Model.TicketCode })" style="width: 180px; height: 180px;" />
-            <div class="mt-3 text-center fw-bold text-muted">SCAN ME</div>
+        <!-- Footer -->
+        <div class="ticket-footer">
+            <strong>Terms & Conditions:</strong> This ticket is valid for one person only.
+            Please present the QR code at the entrance for scanning.
+            No refunds or exchanges. Event time is subject to change.
+            <br><br>
+            Powered by <strong>Evensys</strong> Management System.
         </div>
     </div>
 

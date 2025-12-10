@@ -3,6 +3,11 @@
 @inject SignInManager<AppUser> SignInManager
 @inject UserManager<AppUser> UserManager
 
+@{
+    // Xác định User có phải nhân sự nội bộ không
+    bool isInternal = User.IsInRole("Admin") || User.IsInRole("EventManager") || User.IsInRole("Staff");
+}
+
 <ul class="navbar-nav align-items-center">
     @if (SignInManager.IsSignedIn(User))
     {
@@ -11,27 +16,56 @@
         var initial = name?.Substring(0, 1).ToUpper() ?? "U";
 
         <li class="nav-item dropdown">
-            <a class="nav-link d-flex align-items-center gap-2 p-0" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
-                <div class="bg-gradient-primary rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-sm border border-2 border-white"
-                     style="width: 42px; height: 42px; background: linear-gradient(135deg, #0B2447, #00D2D3);">
-                    @(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "U")
+            <!-- Avatar Button -->
+            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 p-0" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <div class="avatar-circle bg-gradient-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-sm border border-2 border-white"
+                     style="width: 40px; height: 40px; background: linear-gradient(135deg, #0B2447, #00D2D3);">
+                    @initial
                 </div>
+                <span class="d-none d-lg-inline fw-semibold text-dark">@name</span>
             </a>
-            <!-- Dropdown menu giữ nguyên như cũ -->
-            <ul class="dropdown-menu dropdown-menu-end dropdown-menu-modern shadow-lg border-0 mt-3">
-                <li class="px-3 py-2 border-bottom">
+
+            <!-- Dropdown Menu -->
+            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-3 animate-up delay-1" style="min-width: 240px;">
+                <!-- Header User Info -->
+                <li class="px-3 py-3 border-bottom bg-light bg-opacity-50 rounded-top">
                     <div class="fw-bold text-navy">@name</div>
                     <div class="small text-muted text-truncate">@user?.Email</div>
+                    @if (isInternal)
+                    {
+                        <span class="badge bg-navy mt-2 text-uppercase" style="font-size: 0.65rem;">Staff Access</span>
+                    }
                 </li>
-                <li><a class="dropdown-item py-2 mt-1" asp-area="Identity" asp-page="/Account/Manage/Index"><i class="bi bi-person-gear me-2 text-teal"></i> Profile Settings</a></li>
-                @if (!User.IsInRole("Admin"))
+
+                <!-- Menu Items -->
+                <li>
+                    <a class="dropdown-item py-2 mt-2 d-flex align-items-center" asp-area="Identity" asp-page="/Account/Manage/Index">
+                        <i class="bi bi-person-gear me-3 text-secondary"></i> Account Settings
+                    </a>
+                </li>
+
+                <!-- CHỈ HIỆN CHO KHÁCH HÀNG (USER THƯỜNG) -->
+                @if (!isInternal)
                 {
-                    <li><a class="dropdown-item py-2" asp-controller="Tickets" asp-action="Index"><i class="bi bi-ticket-perforated me-2 text-teal"></i> My Tickets</a></li>
+                    <li>
+                        <a class="dropdown-item py-2 d-flex align-items-center" asp-controller="Tickets" asp-action="Index">
+                            <i class="bi bi-ticket-perforated me-3 text-teal"></i> My Tickets
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item py-2 d-flex align-items-center" asp-controller="UserPayments" asp-action="Index">
+                            <i class="bi bi-credit-card-2-front me-3 text-warning"></i> Billings
+                        </a>
+                    </li>
                 }
-                <li><hr class="dropdown-divider"></li>
+
+                <li><hr class="dropdown-divider my-2"></li>
+
                 <li>
                     <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                        <button type="submit" class="dropdown-item py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i> Log Out</button>
+                        <button type="submit" class="dropdown-item py-2 text-danger d-flex align-items-center">
+                            <i class="bi bi-box-arrow-right me-3"></i> Log Out
+                        </button>
                     </form>
                 </li>
             </ul>
@@ -40,7 +74,7 @@
     else
     {
         <li class="nav-item">
-            <a class="nav-link fw-semibold" asp-area="Identity" asp-page="/Account/Register">Register</a>
+            <a class="nav-link fw-semibold text-secondary hover-text-navy" asp-area="Identity" asp-page="/Account/Register">Register</a>
         </li>
         <li class="nav-item ms-2">
             <a class="btn btn-primary-ev btn-sm rounded-pill px-4 fw-bold shadow-sm" asp-area="Identity" asp-page="/Account/Login">Sign In</a>

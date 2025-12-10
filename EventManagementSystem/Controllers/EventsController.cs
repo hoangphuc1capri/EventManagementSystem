@@ -155,8 +155,8 @@ namespace EventManagementSystem.Controllers
                 .Include(e => e.ExpenseSetups)
 
                 .Include(e => e.PaymentRequests).ThenInclude(pr => pr.Requester) // <--- THÊM DÒNG NÀY
-                 
 
+                .Include(e => e.TicketTypes)
 
                 // TỐI ƯU HIỆU SUẤT (Quan trọng khi Include nhiều bảng)
                 .AsSplitQuery()
@@ -397,96 +397,92 @@ namespace EventManagementSystem.Controllers
             return View(@event);
         }
 
-        // POST: Xử lý đăng ký
+        
+        // POST: Xử lý Đăng ký (Đã nâng cấp cho TicketType)
         [HttpPost]
         [Authorize]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ConfirmRegister(int eventId)
+        public async Task<IActionResult> ConfirmRegister(int eventId, int? ticketTypeId)
         {
-            // 1. Lấy ID người dùng hiện tại (Xử lý null để tránh Warning)
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Redirect("/Identity/Account/Login");
-            }
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            // 2. Lấy thông tin sự kiện + Phòng (để check sức chứa)
-            var @event = await _context.Events
-                .Include(e => e.Room)
-                .FirstOrDefaultAsync(e => e.Id == eventId);
+            // 1. Lấy thông tin Event và TicketType
+            var @event = await _context.Events.Include(e => e.Room).FirstOrDefaultAsync(e => e.Id == eventId);
+            var ticketType = await _context.TicketTypes.FirstOrDefaultAsync(t => t.Id == ticketTypeId);
 
             if (@event == null) return NotFound();
 
-            // 3. Kiểm tra xem User này đã đăng ký chưa (tránh spam)
-            var existingReg = await _context.Registrations
-                .FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId);
-
-            if (existingReg != null)
+            // 2. Xác định giá vé
+            decimal finalPrice = 0;
+            if (ticketType != null)
             {
-                TempData["Error"] = $"Bạn đã đăng ký sự kiện này rồi. Trạng thái hiện tại: {existingReg.Status}";
-                return RedirectToAction("Details", new { id = eventId });
-            }
-
-            // 4. Logic kiểm tra chỗ trống (Capacity)
-            // Chỉ đếm những người đã có suất (Confirmed hoặc Pending), không tính người đã Hủy hoặc đang ở WaitingList
-            var currentCount = await _context.Registrations
-                .CountAsync(r => r.EventId == eventId && (r.Status == "Confirmed" || r.Status == "Pending"));
-
-            int roomCapacity = @event.Room?.Capacity ?? 0;
-
-            // Mặc định là Pending (Chờ duyệt)
-            string status = "Pending";
-            string userMessage = "Đăng ký thành công! Vui lòng chờ Ban tổ chức duyệt vé.";
-            string adminNoti = $"🔔 Có đăng ký mới (Chờ duyệt): {@event.Name}";
-
-            // Nếu hết chỗ -> Chuyển sang Waiting List
-            if (roomCapacity > 0 && currentCount >= roomCapacity)
-            {
-                status = "WaitingList";
-                userMessage = "Sự kiện đã hết chỗ. Bạn đã được xếp vào Danh sách chờ (Waiting List).";
-                adminNoti = $"⚠️ Có đăng ký mới (Hàng chờ): {@event.Name}";
-            }
-
-            // 5. Lưu vào Database
-            var registration = new Registration
-            {
-                EventId = eventId,
-                UserId = userId,
-                RegisterDate = DateTime.Now,
-                Status = status,
-                TicketCode = Guid.NewGuid().ToString().ToUpper() // Sinh sẵn mã vé
-            };
-
-            _context.Add(registration);
-            await _context.SaveChangesAsync();
-
-            // 6. Gửi thông báo Realtime (SignalR)
-            // Dùng try-catch để đảm bảo nếu SignalR lỗi kết nối thì User vẫn đăng ký được bình thường
-            try
-            {
-                if (_hubContext != null)
+                finalPrice = ticketType.Price;
+                // Kiểm tra xem loại vé này còn không
+                if (ticketType.SoldCount >= ticketType.Quantity)
                 {
-                    await _hubContext.Clients.All.SendAsync("ReceiveNotification", adminNoti);
+                    TempData["Error"] = "Loại vé này đã bán hết!";
+                    return RedirectToAction("Details", new { id = eventId });
                 }
-            }
-            catch (Exception)
-            {
-                // Bỏ qua lỗi SignalR (log ra console nếu cần)
-            }
-
-            // 7. Phản hồi ra giao diện
-            if (status == "WaitingList")
-            {
-                TempData["Error"] = userMessage; // Hiện màu đỏ/vàng để User chú ý
             }
             else
             {
-                TempData["Success"] = userMessage; // Hiện màu xanh
+                finalPrice = @event.TicketPrice; // Fallback nếu không chọn loại vé
             }
 
-            return RedirectToAction("Details", new { id = eventId });
-        }
+            // 3. Kiểm tra trùng
+            var existing = await _context.Registrations.FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId);
+            if (existing != null)
+            {
+                if (existing.Status == "PendingPayment")
+                    return RedirectToAction("Index", "Checkout", new { registrationId = existing.Id });
 
+                TempData["Error"] = "Bạn đã đăng ký rồi.";
+                return RedirectToAction("Details", new { id = eventId });
+            }
+
+            // 4. Xác định trạng thái
+            string status = "Confirmed";
+
+            // Nếu có phí -> Chờ thanh toán
+            if (finalPrice > 0)
+            {
+                status = "PendingPayment";
+            }
+            // Nếu miễn phí -> Đã xác nhận & Tăng số lượng đã bán LUÔN
+            else
+            {
+                status = "Confirmed";
+                if (ticketType != null)
+                {
+                    ticketType.SoldCount += 1; // <--- CẬP NHẬT SỐ LƯỢNG (QUAN TRỌNG)
+                }
+            }
+
+            // 5. Tạo Registration
+            var reg = new Registration
+            {
+                EventId = eventId,
+                UserId = userId,
+                TicketTypeId = ticketTypeId, // Lưu loại vé
+                RegisterDate = DateTime.Now,
+                Status = status,
+                TicketCode = Guid.NewGuid().ToString().ToUpper()
+            };
+
+            _context.Add(reg);
+            await _context.SaveChangesAsync();
+
+            // 6. Điều hướng
+            if (status == "PendingPayment")
+            {
+                return RedirectToAction("Index", "Checkout", new { registrationId = reg.Id });
+            }
+            else
+            {
+                TempData["Success"] = "Đăng ký vé miễn phí thành công!";
+                return RedirectToAction("Details", new { id = eventId });
+            }
+        }
         [Authorize(Roles = "EventManager")]
         public async Task<IActionResult> ApproveUser(int registrationId)
         {

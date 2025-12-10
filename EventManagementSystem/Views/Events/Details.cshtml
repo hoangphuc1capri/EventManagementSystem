@@ -299,6 +299,60 @@
                                 </div>
                             </div>
                         </div>
+                        <!-- ... Code mô tả sự kiện ... -->
+                        <!-- PHẦN QUẢN LÝ VÉ (TICKET TYPES) -->
+                        <div class="mt-4">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                                <h6 class="fw-bold m-0"><i class="bi bi-ticket-perforated text-teal"></i> Hạng Vé & Giá Vé</h6>
+                                @if (User.IsInRole("EventManager") || User.IsInRole("Admin"))
+                                {
+                                    <a asp-controller="TicketTypes" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        <i class="bi bi-plus-lg"></i> Thêm Hạng Vé
+                                    </a>
+                                }
+                            </div>
+
+                            @if (Model.TicketTypes != null && Model.TicketTypes.Any())
+                            {
+                                <div class="row g-3">
+                                    @foreach (var ticket in Model.TicketTypes)
+                                    {
+                                        <div class="col-md-6 col-lg-4">
+                                            <div class="card h-100 border bg-light">
+                                                <div class="card-body p-3">
+                                                    <div class="d-flex justify-content-between mb-2">
+                                                        <span class="fw-bold text-navy">@ticket.Name</span>
+                                                        <span class="badge bg-white text-dark border">
+                                                            @(ticket.Price == 0 ? "FREE" : ticket.Price.ToString("N0") + " đ")
+                                                        </span>
+                                                    </div>
+                                                    <div class="small text-muted mb-2">
+                                                        <i class="bi bi-people-fill me-1"></i> Đã bán: <strong>@ticket.SoldCount</strong> / @ticket.Quantity
+                                                    </div>
+                                                    <p class="small text-secondary mb-3 text-truncate">@(ticket.Description ?? "Không có mô tả")</p>
+
+                                                    @if (User.IsInRole("EventManager") || User.IsInRole("Admin"))
+                                                    {
+                                                        <div class="d-flex gap-2">
+                                                            <a asp-controller="TicketTypes" asp-action="Edit" asp-route-id="@ticket.Id" class="btn btn-xs btn-white border w-50">Sửa</a>
+                                                            <form asp-controller="TicketTypes" asp-action="Delete" asp-route-id="@ticket.Id" method="post" class="w-50" onsubmit="return confirm('Xóa loại vé này?');">
+                                                                <button class="btn btn-xs btn-white border text-danger w-100">Xóa</button>
+                                                            </form>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="alert alert-warning small">
+                                    Chưa có hạng vé nào. <a asp-controller="TicketTypes" asp-action="Create" asp-route-eventId="@Model.Id" class="fw-bold">Tạo vé ngay</a> để khách có thể đăng ký.
+                                </div>
+                            }
+                        </div>
                     </div>
                 </div>
 

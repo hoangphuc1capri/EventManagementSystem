@@ -60,5 +60,7 @@ namespace EventManagementSystem.Models
         public ICollection<ExpenseLogistic> ExpenseLogistics { get; set; } = new List<ExpenseLogistic>();
         public ICollection<ExpenseSetup> ExpenseSetups { get; set; } = new List<ExpenseSetup>();
         public ICollection<PaymentRequest> PaymentRequests { get; set; } = new List<PaymentRequest>();
+        public ICollection<TicketType> TicketTypes { get; set; } = new List<TicketType>();
+
     }
 }

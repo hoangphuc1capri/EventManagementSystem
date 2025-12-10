@@ -839,6 +839,9 @@ namespace EventManagementSystem.Migrations
                     b.Property<string>("TicketCode")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("TicketTypeId")
+                        .HasColumnType("int");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -851,6 +854,8 @@ namespace EventManagementSystem.Migrations
                     b.HasIndex("EventId");
 
                     b.HasIndex("TeamId");
+
+                    b.HasIndex("TicketTypeId");
 
                     b.HasIndex("UserId");
 
@@ -1115,6 +1120,40 @@ namespace EventManagementSystem.Migrations
                     b.HasIndex("EventId");
 
                     b.ToTable("Teams");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.TicketType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SoldCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("TicketTypes");
                 });
 
             modelBuilder.Entity("EventManagementSystem.Models.Vehicle", b =>
@@ -1561,6 +1600,10 @@ namespace EventManagementSystem.Migrations
                         .WithMany()
                         .HasForeignKey("TeamId");
 
+                    b.HasOne("EventManagementSystem.Models.TicketType", "TicketType")
+                        .WithMany()
+                        .HasForeignKey("TicketTypeId");
+
                     b.HasOne("EventManagementSystem.Models.AppUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -1574,6 +1617,8 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("Event");
 
                     b.Navigation("Team");
+
+                    b.Navigation("TicketType");
 
                     b.Navigation("User");
 
@@ -1663,6 +1708,17 @@ namespace EventManagementSystem.Migrations
                 {
                     b.HasOne("EventManagementSystem.Models.Event", "Event")
                         .WithMany("Teams")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("EventManagementSystem.Models.TicketType", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.Event", "Event")
+                        .WithMany("TicketTypes")
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1780,6 +1836,8 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("Tasks");
 
                     b.Navigation("Teams");
+
+                    b.Navigation("TicketTypes");
 
                     b.Navigation("Vehicles");
                 });

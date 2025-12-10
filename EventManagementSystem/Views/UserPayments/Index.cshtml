@@ -1,0 +1,196 @@
+﻿@model IEnumerable<EventManagementSystem.Models.Registration>
+@{
+    ViewData["Title"] = "Billing & Payments";
+
+    // Phân loại hóa đơn
+    var pendingBills = Model.Where(r => r.Status == "PendingPayment").OrderBy(r => r.RegisterDate);
+    var historyBills = Model.Where(r => r.Status == "Confirmed" || r.Status == "CheckedIn" || r.Status == "Cancelled").OrderByDescending(r => r.RegisterDate);
+}
+
+<!-- 1. HERO HEADER -->
+<div class="bg-navy py-5 mb-5" style="background: linear-gradient(135deg, #0B2447 0%, #19376D 100%); margin-top: -1.5rem;">
+    <div class="container text-center">
+        <div class="d-inline-flex align-items-center justify-content-center bg-white bg-opacity-10 rounded-circle p-3 mb-3 backdrop-blur">
+            <i class="bi bi-credit-card-2-front text-teal fs-2"></i>
+        </div>
+        <h1 class="fw-bold text-white display-6 animate-up">Billing Center</h1>
+        <p class="text-white-50 mb-0 animate-up delay-1">Track your invoices and payment history</p>
+    </div>
+</div>
+
+<div class="container pb-5 animate-up delay-2">
+
+    <!-- 2. NAVIGATION TABS -->
+    <ul class="nav nav-pills mb-4 justify-content-center gap-3" id="billingTabs" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link active rounded-pill px-4 fw-bold shadow-sm" id="pills-pending-tab" data-bs-toggle="pill" data-bs-target="#pills-pending">
+                Unpaid Invoices
+                @if (pendingBills.Any())
+                {
+                    <span class="badge bg-danger ms-2">@pendingBills.Count()</span>
+                }
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link rounded-pill px-4 fw-bold shadow-sm" id="pills-history-tab" data-bs-toggle="pill" data-bs-target="#pills-history">
+                Transaction History
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="billingTabContent">
+
+        <!-- === TAB 1: PENDING (DẠNG CARD NỔI BẬT) === -->
+        <div class="tab-pane fade show active" id="pills-pending">
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    @if (!pendingBills.Any())
+                    {
+                        <div class="text-center py-5 bg-white rounded-4 shadow-sm border border-light">
+                            <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
+                                <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                            </div>
+                            <h5 class="text-navy fw-bold">All caught up!</h5>
+                            <p class="text-muted">You have no pending payments.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="vstack gap-3">
+                            @foreach (var item in pendingBills)
+                            {
+                                decimal price = item.TicketType?.Price ?? item.Event.TicketPrice;
+
+                                <div class="card card-ev border-0 shadow-sm border-start border-4 border-warning">
+                                    <div class="card-body p-4 d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
+
+                                        <!-- Info -->
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> Payment Required</span>
+                                                <small class="text-muted">ID: #@item.TicketCode.Substring(0, 8)</small>
+                                            </div>
+                                            <h5 class="fw-bold text-navy mb-1">@item.Event?.Name</h5>
+                                            <div class="small text-muted">
+                                                <span><i class="bi bi-calendar3 me-1"></i> @item.RegisterDate.ToString("dd/MM/yyyy")</span>
+                                                <span class="mx-2">•</span>
+                                                <span>@(item.TicketType?.Name ?? "General Ticket")</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Price & Action -->
+                                        <div class="text-end">
+                                            <div class="display-6 fw-bold text-navy mb-2">@price.ToString("N0") <small class="fs-6 text-muted">VND</small></div>
+                                            <a asp-controller="Checkout" asp-action="Index" asp-route-registrationId="@item.Id" class="btn btn-primary-ev rounded-pill px-4 fw-bold shadow-sm w-100">
+                                                Pay Now
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- === TAB 2: HISTORY (DẠNG BẢNG CHUẨN) === -->
+        <div class="tab-pane fade" id="pills-history">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4 py-3 text-uppercase text-muted small fw-bold">Event & Ticket</th>
+                                    <th class="py-3 text-uppercase text-muted small fw-bold">Date</th>
+                                    <th class="py-3 text-uppercase text-muted small fw-bold">Method</th>
+                                    <th class="text-end py-3 text-uppercase text-muted small fw-bold">Amount</th>
+                                    <th class="text-center py-3 text-uppercase text-muted small fw-bold">Status</th>
+                                    <th class="text-end pe-4 py-3 text-uppercase text-muted small fw-bold">Invoice</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!historyBills.Any())
+                                {
+                                    <tr><td colspan="6" class="text-center py-5 text-muted fst-italic">No transaction history found.</td></tr>
+                                }
+                                else
+                                {
+                                    @foreach (var item in historyBills)
+                                    {
+                                        decimal price = item.TicketType?.Price ?? item.Event.TicketPrice;
+
+                                        <tr>
+                                            <td class="ps-4 py-3">
+                                                <div class="fw-bold text-navy">@item.Event?.Name</div>
+                                                <small class="text-teal">@(item.TicketType?.Name ?? "Standard")</small>
+                                            </td>
+                                            <td class="text-muted small">
+                                                <div>@item.RegisterDate.ToString("dd MMM yyyy")</div>
+                                                <div>@item.RegisterDate.ToString("HH:mm")</div>
+                                            </td>
+                                            <td class="small text-muted">
+                                                <i class="bi bi-credit-card me-1"></i> Credit Card
+                                            </td>
+                                            <td class="text-end fw-bold text-dark fs-5">
+                                                @price.ToString("N0") <small class="text-muted fs-6 fw-normal">₫</small>
+                                            </td>
+                                            <td class="text-center">
+                                                @if (item.Status == "Cancelled")
+                                                {
+                                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">Cancelled</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success bg-opacity-10 text-success border border-success">Paid</span>
+                                                }
+                                            </td>
+                                            <td class="text-end pe-4">
+                                                <a asp-controller="UserPayments" asp-action="Invoice" asp-route-id="@item.Id" target="_blank" class="btn btn-sm btn-light text-navy border rounded-circle shadow-sm" title="Download Invoice">
+                                                    <i class="bi bi-download"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    /* Tab Styling */
+    .nav-pills .nav-link {
+        background-color: white;
+        color: #64748b;
+        border: 1px solid #e2e8f0;
+        transition: all 0.3s;
+    }
+
+        .nav-pills .nav-link:hover {
+            background-color: #f8fafc;
+        }
+
+        .nav-pills .nav-link.active {
+            background-color: #0B2447; /* Navy */
+            color: white;
+            border-color: #0B2447;
+            box-shadow: 0 4px 12px rgba(11, 36, 71, 0.3);
+        }
+
+    /* Table Styling */
+    .table th {
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .table td {
+        vertical-align: middle;
+    }
+</style>

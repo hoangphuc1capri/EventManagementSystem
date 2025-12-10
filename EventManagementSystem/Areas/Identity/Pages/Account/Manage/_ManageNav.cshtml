@@ -2,14 +2,41 @@
 @{
     var hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
 }
-<ul class="nav nav-pills flex-column">
-    <li class="nav-item"><a class="nav-link @ManageNavPages.IndexNavClass(ViewContext)" id="profile" asp-page="./Index">Profile</a></li>
-    <li class="nav-item"><a class="nav-link @ManageNavPages.EmailNavClass(ViewContext)" id="email" asp-page="./Email">Email</a></li>
-    <li class="nav-item"><a class="nav-link @ManageNavPages.ChangePasswordNavClass(ViewContext)" id="change-password" asp-page="./ChangePassword">Password</a></li>
+
+<div class="list-group list-group-flush">
+    <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"].ToString().EndsWith("Index") ? "active-nav" : "")" id="profile" asp-page="./Index">
+        <i class="bi bi-person-circle me-2"></i> Profile
+    </a>
+    <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"].ToString().EndsWith("Email") ? "active-nav" : "")" id="email" asp-page="./Email">
+        <i class="bi bi-envelope me-2"></i> Email
+    </a>
+    <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"].ToString().EndsWith("ChangePassword") ? "active-nav" : "")" id="change-password" asp-page="./ChangePassword">
+        <i class="bi bi-shield-lock me-2"></i> Password
+    </a>
     @if (hasExternalLogins)
     {
-        <li id="external-logins" class="nav-item"><a id="external-login" class="nav-link @ManageNavPages.ExternalLoginsNavClass(ViewContext)" asp-page="./ExternalLogins">External logins</a></li>
+        <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"].ToString().EndsWith("ExternalLogins") ? "active-nav" : "")" id="external-login" asp-page="./ExternalLogins">
+            <i class="bi bi-google me-2"></i> Social Logins
+        </a>
     }
-    <li class="nav-item"><a class="nav-link @ManageNavPages.TwoFactorAuthenticationNavClass(ViewContext)" id="two-factor" asp-page="./TwoFactorAuthentication">Two-factor authentication</a></li>
-    <li class="nav-item"><a class="nav-link @ManageNavPages.PersonalDataNavClass(ViewContext)" id="personal-data" asp-page="./PersonalData">Personal data</a></li>
-</ul>
+</div>
+
+<style>
+    .list-group-item {
+        border: none;
+        color: #64748b;
+        transition: 0.2s;
+    }
+
+        .list-group-item:hover {
+            background-color: #f8fafc;
+            color: #0B2447;
+        }
+
+    /* Active State (Màu Teal) */
+    .active-nav {
+        background-color: rgba(0, 210, 211, 0.1) !important;
+        color: #00898a !important;
+        border-left: 4px solid #00D2D3 !important;
+    }
+</style>

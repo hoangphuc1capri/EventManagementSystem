@@ -1,0 +1,238 @@
+﻿@model EventManagementSystem.Models.SystemFinanceViewModel
+@{
+    ViewData["Title"] = "Financial HQ";
+}
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold text-navy">Financial Headquarters</h1>
+            <p class="text-muted small mb-0">System-wide financial performance & analytics.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <!-- Nút Print: Trỏ đến Action Print -->
+            <a asp-action="Print" target="_blank" class="btn btn-light shadow-sm fw-bold">
+                <i class="bi bi-printer me-2"></i> Print Report
+            </a>
+
+            <!-- Nút Export: Trỏ đến Action Export -->
+            <a asp-action="Export" class="btn btn-primary-ev shadow-sm fw-bold">
+                <i class="bi bi-file-earmark-excel me-2"></i> Export Data
+            </a>
+        </div>
+    </div>
+
+    <!-- 1. KEY METRICS (BIG NUMBERS) -->
+    <div class="row g-4 mb-4">
+        <div class="col-xl-4 col-md-6">
+            <div class="card card-ev border-0 shadow-sm border-start border-4 border-success h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-uppercase fw-bold text-success small ls-1">Total Revenue</div>
+                            <div class="h2 mb-0 fw-bold text-navy">@Model.TotalSystemInflow.ToString("N0")</div>
+                        </div>
+                        <div class="bg-success bg-opacity-10 text-success rounded-circle p-3">
+                            <i class="bi bi-graph-up-arrow fs-3"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span class="text-success fw-bold"><i class="bi bi-ticket-perforated"></i> @((Model.TotalTicketSales / Model.TotalSystemInflow * 100).ToString("0"))%</span> from Tickets
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 col-md-6">
+            <div class="card card-ev border-0 shadow-sm border-start border-4 border-danger h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-uppercase fw-bold text-danger small ls-1">Total Expenses</div>
+                            <div class="h2 mb-0 fw-bold text-navy">@Model.TotalSystemOutflow.ToString("N0")</div>
+                        </div>
+                        <div class="bg-danger bg-opacity-10 text-danger rounded-circle p-3">
+                            <i class="bi bi-graph-down-arrow fs-3"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        Across @Model.EventSummaries.Count events
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4 col-md-12">
+            <div class="card card-ev border-0 shadow-sm border-start border-4 border-primary h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-uppercase fw-bold text-primary small ls-1">Net Profit</div>
+                            <div class="h2 mb-0 fw-bold text-navy">@Model.TotalBalance.ToString("N0")</div>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-3">
+                            <i class="bi bi-wallet2 fs-3"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small">
+                        @if (Model.TotalBalance >= 0)
+                        {
+                            <span class="text-success fw-bold"><i class="bi bi-check-circle-fill"></i> Healthy Status</span>
+                        }
+                        else
+                        {
+                            <span class="text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> Deficit Alert</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. CHARTS SECTION -->
+    <div class="row g-4 mb-4">
+        <!-- Revenue Trend (Line Chart) -->
+        <div class="col-lg-8">
+            <div class="card card-ev border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-navy">Revenue vs Expenses (Last 6 Months)</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="trendChart" style="max-height: 350px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cost Breakdown (Doughnut Chart) -->
+        <div class="col-lg-4">
+            <div class="card card-ev border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-navy">Cost Composition</h6>
+                </div>
+                <div class="card-body">
+                    <div style="height: 250px;">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                    <div class="mt-4 small">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span><span class="text-primary">●</span> Logistics</span>
+                            <span class="fw-bold">@Model.CostLogistics.ToString("N0")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span><span class="text-info">●</span> Speakers</span>
+                            <span class="fw-bold">@Model.CostSpeakers.ToString("N0")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span><span class="text-warning">●</span> Awards</span>
+                            <span class="fw-bold">@Model.CostAwards.ToString("N0")</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. TOP PERFORMERS TABLE -->
+    <div class="card card-ev border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 fw-bold text-navy">Event Financial Performance</h6>
+            <span class="badge bg-light text-muted">@Model.EventSummaries.Count records</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light text-uppercase small text-muted">
+                        <tr>
+                            <th class="ps-4">Event Name</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-end text-success">Revenue</th>
+                            <th class="text-end text-danger">Expenses</th>
+                            <th class="text-end">Profit/Loss</th>
+                            <th class="text-end pe-4">ROI</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.EventSummaries.OrderByDescending(x => x.Profit))
+                        {
+                            decimal roi = item.Expenses > 0 ? (item.Profit / item.Expenses) * 100 : 0;
+                            <tr>
+                                <td class="ps-4 fw-bold text-navy">@item.EventName</td>
+                                <td class="text-center">
+                                    @if (item.Status == "Active")
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success">Active</span>
+                                    }
+                                    else
+                                    {
+
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary">Closed</span>
+                                    }
+                                </td>
+                                <td class="text-end text-success font-monospace">@item.Revenue.ToString("N0")</td>
+                                <td class="text-end text-danger font-monospace">@item.Expenses.ToString("N0")</td>
+                                <td class="text-end fw-bold font-monospace @(item.Profit >= 0 ? "text-navy" : "text-danger")">
+                                    @item.Profit.ToString("N0")
+                                </td>
+                                <td class="text-end pe-4">
+                                    @if (roi > 0)
+                                    {
+                                        <span class="text-success small fw-bold">+@roi.ToString("0")%</span>
+                                    }
+                                    else
+                                    {
+
+                                        <span class="text-danger small fw-bold">@roi.ToString("0")%</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // --- DATA SETUP ---
+        const labels = @Json.Serialize(Model.ChartLabels);
+        const revenueData = @Json.Serialize(Model.MonthlyRevenue);
+        const expenseData = @Json.Serialize(Model.MonthlyExpenses);
+
+        // --- 1. TREND CHART (Line) ---
+        new Chart(document.getElementById('trendChart'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: 'Revenue', data: revenueData, borderColor: '#1cc88a', backgroundColor: 'rgba(28, 200, 138, 0.1)', fill: true, tension: 0.3 },
+                    { label: 'Expenses', data: expenseData, borderColor: '#e74a3b', backgroundColor: 'rgba(231, 74, 59, 0.0)', borderDash: [5, 5], tension: 0.3 }
+                ]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        // --- 2. COST BREAKDOWN (Doughnut) ---
+        new Chart(document.getElementById('costChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['General', 'Logistics', 'Speakers', 'Awards', 'Setup'],
+                datasets: [{
+                    data: [@Model.CostGeneral, @Model.CostLogistics, @Model.CostSpeakers, @Model.CostAwards, @Model.CostSetup],
+                    backgroundColor: ['#4e73df', '#36b9cc', '#1cc88a', '#f6c23e', '#e74a3b'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: { legend: { display: false } }
+            }
+        });
+    </script>
+}

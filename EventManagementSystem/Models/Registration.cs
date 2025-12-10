@@ -27,7 +27,12 @@ namespace EventManagementSystem.Models
         [ForeignKey("TeamId")]
         public Team? Team { get; set; }
 
+        public int? TicketTypeId { get; set; }
+        [ForeignKey("TicketTypeId")]
+        public TicketType? TicketType { get; set; }
+
         // Helper property để xác định vai trò
         public bool IsAthlete => TeamId.HasValue;
+
     }
 }
