@@ -1,0 +1,181 @@
+﻿@model EventManagementSystem.Models.EquipmentUnit
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Asset Tag - @Model.UnitCode</title>
+    <!-- Import Font Mã vạch (Libre Barcode) và Font chữ -->
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Barcode+128&family=Roboto:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f0;
+            font-family: 'Roboto', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Khung tem nhãn (Kích thước mô phỏng ~ 8cm x 4cm) */
+        .label-container {
+            width: 320px;
+            height: 160px;
+            background: white;
+            border: 1px solid #000;
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            margin-top: 50px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .label-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .company-header {
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #555;
+            border-bottom: 2px solid #0B2447;
+            padding-bottom: 4px;
+            margin-bottom: 6px;
+        }
+
+        .asset-name {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #000;
+            max-height: 34px;
+            overflow: hidden;
+        }
+
+        .asset-code {
+            font-size: 24px;
+            font-weight: 900;
+            color: #000;
+            margin: 5px 0;
+            font-family: monospace;
+        }
+
+        .barcode {
+            font-family: 'Libre Barcode 128', cursive;
+            font-size: 40px;
+            line-height: 0.8;
+            margin-left: -5px;
+        }
+
+        .label-qr {
+            width: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-left: 1px dashed #ccc;
+            padding-left: 10px;
+            margin-left: 10px;
+        }
+
+        .qr-image {
+            width: 90px;
+            height: 90px;
+            object-fit: contain;
+        }
+
+        .scan-text {
+            font-size: 8px;
+            text-transform: uppercase;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+
+        .sn-text {
+            font-size: 9px;
+            color: #555;
+            margin-top: 2px;
+        }
+
+        /* Nút in - Ẩn khi in */
+        .print-actions {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background: #0B2447;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        @@media print {
+            body
+
+        {
+            background: white;
+        }
+
+        .print-actions {
+            display: none;
+        }
+
+        .label-container {
+            margin: 0;
+            box-shadow: none;
+            border: 1px solid #ccc; /* Border nhạt hơn khi in */
+            page-break-inside: avoid;
+        }
+
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-actions">
+        <button onclick="window.print()">🖨️ Print Label</button>
+        <div style="margin-top: 10px; font-size: 12px; color: #666;">Compatible with standard label printers</div>
+    </div>
+
+    <!-- TEM NHÃN -->
+    <div class="label-container">
+        <div class="label-content">
+            <div>
+                <div class="company-header">EVENSYS PROPERTY</div>
+                <div class="asset-name">@Model.Equipment?.Name</div>
+                <div class="sn-text">S/N: @(Model.SerialNumber ?? "N/A")</div>
+            </div>
+
+            <div>
+                <div class="asset-code">@Model.UnitCode</div>
+                <!-- Barcode giả lập từ UnitCode -->
+                <div class="barcode">@Model.UnitCode</div>
+            </div>
+        </div>
+
+        <div class="label-qr">
+            <!-- QR Code dẫn tới trang chi tiết của thiết bị này -->
+            <img src="@Url.Action("GetEquipmentQr", "Equipments", new { id = Model.Id })" class="qr-image" />
+            <div class="scan-text">SCAN FOR INFO</div>
+        </div>
+    </div>
+
+</body>
+</html>

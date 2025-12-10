@@ -61,9 +61,8 @@
                         </li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
-                            <a class="dropdown-item d-flex align-items-center gap-2" asp-action="FinancialReport" asp-route-id="@Model.Id" target="_blank">
-                                <i class="bi bi-printer-fill text-dark"></i>
-                                <span>Print Financial Report</span>
+                            <a class="dropdown-item" asp-action="Report" asp-route-id="@Model.Id" target="_blank">
+                                <i class="bi bi-file-earmark-pdf me-2"></i> Print Event Report
                             </a>
                         </li>
                         <li>

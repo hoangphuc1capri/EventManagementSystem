@@ -53,11 +53,22 @@
                                     <label asp-for="SerialNumber">Serial Number / Asset ID</label>
                                 </div>
                             </div>
-                            <div class="col-md-4">
-                                <div class="form-floating">
-                                    <input asp-for="TotalQuantity" type="number" class="form-control bg-light border-0" placeholder="Qty" value="1" min="1" />
-                                    <label asp-for="TotalQuantity">Initial Quantity</label>
-                                    <span asp-validation-for="TotalQuantity" class="text-danger small"></span>
+                            <!-- Sửa phần nhập số lượng -->
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <!-- Đổi name thành initialQuantity để khớp Controller -->
+                                        <input type="number" name="initialQuantity" class="form-control bg-light border-0" value="1" min="1" />
+                                        <label>Initial Quantity (Số lượng nhập kho)</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <!-- Ô nhập mã tiền tố -->
+                                        <input type="text" name="prefixCode" class="form-control bg-light border-0" placeholder="VD: MIC, LOA" required />
+                                        <label>Asset Tag Prefix (VD: MIC)</label>
+                                        <div class="form-text">System will generate IDs like: MIC-001, MIC-002...</div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

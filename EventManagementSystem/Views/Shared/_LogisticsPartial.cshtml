@@ -1,13 +1,13 @@
 ﻿@model EventManagementSystem.Models.Event
 
-<!-- 1. QUẢN LÝ LỘ TRÌNH (ITINERARY) -->
+<!-- 1. ITINERARY MANAGEMENT -->
 <div class="card mb-4 border-0 bg-white shadow-sm">
     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
-        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-map-fill me-2 text-teal"></i> Lộ trình tham quan (Itinerary)</h6>
+        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-map-fill me-2 text-teal"></i> Visit Itinerary</h6>
         @if (User.IsInRole("EventManager"))
         {
             <a asp-controller="Sessions" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-sm btn-primary-ev rounded-pill px-3">
-                <i class="bi bi-plus-lg"></i> Thêm mốc lộ trình
+                <i class="bi bi-plus-lg"></i> Add Stop
             </a>
         }
     </div>
@@ -15,7 +15,7 @@
         @if (Model.Sessions == null || !Model.Sessions.Any())
         {
             <div class="text-center text-muted fst-italic py-3">
-                Chưa có lộ trình nào. Hãy thêm mốc thời gian (VD: 07:00 Tập trung).
+                No itinerary created yet. Add stops like "7:00 AM - Gathering".
             </div>
         }
         else
@@ -24,33 +24,33 @@
                 @foreach (var item in Model.Sessions.OrderBy(s => s.StartTime))
                 {
                     <div class="timeline-item d-flex gap-3 pb-4 position-relative">
-                        <!-- Cột mốc thời gian -->
+                        <!-- Time Column -->
                         <div class="text-center" style="min-width: 80px;">
                             <div class="fw-bold text-navy">@item.StartTime.ToString("HH:mm")</div>
                             <small class="text-muted">@item.EndTime.ToString("HH:mm")</small>
                         </div>
 
-                        <!-- Đường kẻ dọc -->
+                        <!-- Vertical Line -->
                         <div class="timeline-marker position-relative">
                             <div class="bg-teal rounded-circle border border-white border-2 shadow-sm" style="width: 16px; height: 16px; z-index: 2; position: relative;"></div>
                             <div class="vr position-absolute start-50 translate-middle-x h-100 bg-light" style="top: 0; width: 2px; z-index: 1;"></div>
                         </div>
 
-                        <!-- Nội dung -->
+                        <!-- Content -->
                         <div class="card flex-grow-1 border-0 bg-light p-3 rounded-3 mt-n2">
                             <div class="d-flex justify-content-between">
                                 <h6 class="fw-bold text-navy mb-1">@item.Title</h6>
 
-                                <!-- Nút sửa xóa (Chỉ Admin thấy) -->
+                                <!-- Edit/Delete Buttons -->
                                 @if (User.IsInRole("EventManager"))
                                 {
                                     <div class="dropdown">
                                         <button class="btn btn-link text-muted p-0" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
                                         <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
-                                            <li><a class="dropdown-item" asp-controller="Sessions" asp-action="Edit" asp-route-id="@item.Id">Sửa</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Sessions" asp-action="Edit" asp-route-id="@item.Id">Edit</a></li>
                                             <li>
                                                 <form asp-controller="Sessions" asp-action="Delete" asp-route-id="@item.Id" method="post">
-                                                    <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Xóa mốc này?')">Xóa</button>
+                                                    <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Delete this stop?')">Delete</button>
                                                 </form>
                                             </li>
                                         </ul>
@@ -70,57 +70,52 @@
     </div>
 </div>
 
-<!-- 2. QUẢN LÝ XE (VEHICLES) - Code cũ nhưng cập nhật lại Model -->
-<div class="col-12 mb-3">
-    <div class="card bg-light border-0 p-3">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="fw-bold text-navy mb-0"><i class="bi bi-bus-front-fill me-2"></i> Quản lý Đội xe</h6>
+<!-- 2. VEHICLE MANAGEMENT (Quản lý Xe) -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-bus-front-fill me-2 text-warning"></i> Transportation Fleet</h6>
 
-            <!-- GROUP BUTTONS MỚI -->
-            @if (User.IsInRole("EventManager"))
-            {
-                <div class="btn-group">
-                    <form asp-controller="Vehicles" asp-action="AutoAssign" method="post">
-                        <input type="hidden" name="eventId" value="@Model.Id" />
-                        <button type="submit" class="btn btn-sm btn-success fw-bold rounded-start" onclick="return confirm('Hệ thống sẽ tự động điền đầy các xe theo thứ tự. Tiếp tục?');">
-                            <i class="bi bi-magic me-1"></i> Auto Xếp Xe
-                        </button>
-                    </form>
+        <!-- ============================================= -->
+        <!-- GROUP BUTTONS AUTO ASSIGN & RESET (ĐÃ THÊM LẠI) -->
+        <!-- ============================================= -->
+        @if (User.IsInRole("EventManager"))
+        {
+            <div class="btn-group shadow-sm">
+                <!-- Nút Xếp xe Tự động -->
+                <form asp-controller="Vehicles" asp-action="AutoAssign" method="post">
+                    <input type="hidden" name="eventId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-sm btn-success fw-bold rounded-start"
+                            onclick="return confirm('The system will automatically assign all unassigned attendees to available vehicles. Continue?');">
+                        <i class="bi bi-magic me-1"></i> Auto Assign
+                    </button>
+                </form>
 
-                    <form asp-controller="Vehicles" asp-action="ResetAll" method="post">
-                        <input type="hidden" name="eventId" value="@Model.Id" />
-                        <button type="submit" class="btn btn-sm btn-outline-danger fw-bold rounded-end" onclick="return confirm('Cảnh báo: Tất cả hành khách sẽ bị mời xuống xe. Bạn có chắc không?');">
-                            <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
-                        </button>
-                    </form>
-                </div>
-            }
-        </div>
+                <!-- Nút Reset -->
+                <form asp-controller="Vehicles" asp-action="ResetAll" method="post">
+                    <input type="hidden" name="eventId" value="@Model.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger fw-bold rounded-end"
+                            onclick="return confirm('WARNING: This will remove all passengers from all vehicles. Are you sure?');">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> Reset All
+                    </button>
+                </form>
+            </div>
+        }
+    </div>
+    <div class="card-body bg-light bg-opacity-25">
         <!-- Form thêm xe -->
         @if (User.IsInRole("EventManager"))
         {
             <div class="card bg-white border-0 shadow-sm p-3 mb-4">
                 <form asp-controller="Vehicles" asp-action="Create" method="post" class="row g-2 align-items-center">
-                    <input type="hidden" name="eventId" value="@Model.Id" />
-                    <div class="col-md-3">
-                        <input type="text" name="Name" class="form-control form-control-sm" placeholder="Tên xe (VD: Bus #1)" required />
-                    </div>
-                    <div class="col-md-3">
-                        <input type="text" name="DriverName" class="form-control form-control-sm" placeholder="Tài xế / SĐT" />
-                    </div>
-                    <div class="col-md-2">
-                        <input type="text" name="PlateNumber" class="form-control form-control-sm" placeholder="Biển số" />
-                    </div>
-                    <div class="col-md-2">
-                        <input type="number" name="Capacity" class="form-control form-control-sm" placeholder="Số ghế" required />
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-sm btn-outline-primary w-100 fw-bold">Thêm xe</button>
-                    </div>
+                    <input type="hidden" name="EventId" value="@Model.Id" />
+                    <div class="col-md-3"><input type="text" name="Name" class="form-control form-control-sm" placeholder="Vehicle Name (e.g., Bus #1)" required /></div>
+                    <div class="col-md-3"><input type="text" name="DriverName" class="form-control form-control-sm" placeholder="Driver / Contact" /></div>
+                    <div class="col-md-2"><input type="text" name="PlateNumber" class="form-control form-control-sm" placeholder="Plate No." /></div>
+                    <div class="col-md-2"><input type="number" name="Capacity" class="form-control form-control-sm" placeholder="Seats" required /></div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-primary w-100 fw-bold">Add Vehicle</button></div>
                 </form>
             </div>
         }
-
 
         <!-- Danh sách xe -->
         <div class="row g-3">
@@ -136,10 +131,10 @@
                                 <span class="fw-bold text-navy">@bus.Name</span>
                                 <span class="badge bg-light text-dark border">@bus.PlateNumber</span>
                             </div>
-                            <div class="small text-muted mb-2"><i class="bi bi-person-badge me-1"></i> @(bus.DriverName ?? "Chưa rõ tài xế")</div>
+                            <div class="small text-muted mb-2"><i class="bi bi-person-badge me-1"></i> @(bus.DriverName ?? "Driver not assigned")</div>
 
                             <div class="d-flex justify-content-between small text-muted mb-1">
-                                <span>Sức chứa</span>
+                                <span>Occupancy</span>
                                 <span class="fw-bold text-dark">@passengerCount / @bus.Capacity</span>
                             </div>
                             <div class="progress mb-3" style="height: 6px;">
@@ -160,7 +155,7 @@
                                                     <form asp-controller="Vehicles" asp-action="AssignPassenger" method="post" class="d-inline">
                                                         <input type="hidden" name="registrationId" value="@p.Id" />
                                                         <input type="hidden" name="vehicleId" value="" />
-                                                        <button type="submit" class="btn btn-link p-0 text-danger" title="Xóa khỏi xe"><i class="bi bi-x"></i></button>
+                                                        <button type="submit" class="btn btn-link p-0 text-danger" title="Remove from vehicle"><i class="bi bi-x"></i></button>
                                                     </form>
                                                 }
                                             </li>
@@ -169,8 +164,7 @@
                                 }
                                 else
                                 {
-
-                                    <div class="text-muted fst-italic text-center small">Xe trống</div>
+                                    <div class="text-muted fst-italic text-center small">Vehicle is empty</div>
                                 }
                             </div>
                         </div>
@@ -182,11 +176,11 @@
 </div>
 
 <style>
-    /* CSS cho Timeline dọc (giống Grab/Uber) */
+    /* CSS for vertical timeline (like Grab/Uber) */
     .timeline-item:last-child .vr {
         display: none;
     }
-    /* Ẩn đường kẻ ở item cuối */
+
     .custom-scroll::-webkit-scrollbar {
         width: 4px;
     }

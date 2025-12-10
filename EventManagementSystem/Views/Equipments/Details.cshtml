@@ -1,113 +1,202 @@
 ﻿@model EventManagementSystem.Models.Equipment
+
 @{
-    ViewData["Title"] = "Asset Details";
+    ViewData["Title"] = "Asset Details: " + Model.Name;
+
+    // Tính toán thống kê từ danh sách Units
+    int total = Model.Units.Count;
+    int available = Model.Units.Count(u => u.Status == EventManagementSystem.Models.UnitStatus.Available);
+    int inUse = Model.Units.Count(u => u.Status == EventManagementSystem.Models.UnitStatus.InUse);
+    int broken = Model.Units.Count(u => u.Status == EventManagementSystem.Models.UnitStatus.Broken);
+    int maintenance = Model.Units.Count(u => u.Status == EventManagementSystem.Models.UnitStatus.Maintenance);
 }
 
-<div class="container py-5">
-    <div class="row">
-        <!-- Cột Trái: Thông tin -->
-        <div class="col-md-4">
-            <div class="card card-ev shadow-sm">
-                <img src="@(Model.ImageUrl ?? "https://placehold.co/400")" class="card-img-top p-3 rounded" alt="...">
-                <div class="card-body">
-                    <h4 class="fw-bold text-navy">@Model.Name</h4>
-                    <span class="badge bg-primary mb-3">@Model.Category</span>
+<div class="container-fluid py-4">
+    <!-- HEADER & ACTIONS -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <a asp-action="Index" class="btn btn-light rounded-circle shadow-sm"><i class="bi bi-arrow-left"></i></a>
+            <div>
+                <h1 class="h3 fw-bold text-navy mb-0">@Model.Name</h1>
+                <div class="text-muted small">
+                    <span class="badge bg-light text-secondary border me-2">@Model.Category</span>
+                    <span>Brand: <strong>@(Model.Brand ?? "Generic")</strong></span>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">
+                <i class="bi bi-pencil me-1"></i> Edit Info
+            </a>
+            <!-- Nút nhập thêm hàng -->
+            <button class="btn btn-primary-ev btn-sm rounded-pill px-3 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addStockModal">
+                <i class="bi bi-plus-lg me-1"></i> Add Stock
+            </button>
+        </div>
+    </div>
 
-                    <ul class="list-group list-group-flush small">
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>Brand</span> <strong>@Model.Brand</strong>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between">
-                            <span>S/N</span> <strong class="font-monospace">@Model.SerialNumber</strong>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between bg-light">
-                            <span>Total Stock</span> <strong>@Model.TotalQuantity</strong>
-                        </li>
-                    </ul>
+    <div class="row g-4">
+        <!-- LEFT COLUMN: IMAGE & STATS -->
+        <div class="col-md-4 col-xl-3">
+            <div class="card card-ev border-0 shadow-sm mb-4">
+                <div class="p-3">
+                    <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "https://placehold.co/400" : Model.ImageUrl)"
+                         class="w-100 rounded-3 object-fit-cover" style="height: 250px;" alt="@Model.Name">
+                </div>
+                <div class="card-body pt-0">
+                    <h6 class="fw-bold text-navy border-bottom pb-2 mb-3">Inventory Summary</h6>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">Total Assets</span>
+                        <span class="fw-bold fs-5">@total</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-success"><i class="bi bi-check-circle me-1"></i> Available</span>
+                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill">@available</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-info"><i class="bi bi-box-seam me-1"></i> In Use</span>
+                        <span class="badge bg-info bg-opacity-10 text-info rounded-pill">@inUse</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-warning"><i class="bi bi-tools me-1"></i> Maintenance</span>
+                        <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill">@maintenance</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-danger"><i class="bi bi-x-circle me-1"></i> Broken</span>
+                        <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill">@broken</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-ev border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="fw-bold text-navy mb-2">Description</h6>
+                    <p class="text-muted small mb-0">@(Model.Description ?? "No description provided.")</p>
                 </div>
             </div>
         </div>
 
-        <!-- Cột Phải: Lịch sử bảo trì -->
-        <div class="col-md-8">
-            <div class="card card-ev shadow-sm">
-                <div class="card-header bg-white py-3">
-                    <h5 class="fw-bold m-0 text-navy">Maintenance History</h5>
+        <!-- RIGHT COLUMN: UNIT LIST -->
+        <div class="col-md-8 col-xl-9">
+            <div class="card card-ev border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold text-navy m-0">Unit Management</h5>
+                    <div class="input-group input-group-sm" style="width: 250px;">
+                        <span class="input-group-text bg-light border-0"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control bg-light border-0" placeholder="Search Asset Tag or S/N...">
+                    </div>
                 </div>
-                <div class="card-body">
-                    @if (Model.MaintenanceLogs.Any())
-                    {
-                        <div class="table-responsive">
-                            <table class="table table-sm">
-                                <thead>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light text-secondary small text-uppercase">
+                                <tr>
+                                    <th class="ps-4">Asset Tag</th>
+                                    <th>Status</th>
+                                    <th>Serial Number (S/N)</th>
+                                    <th>Notes</th>
+                                    <th class="text-end pe-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var unit in Model.Units.OrderBy(u => u.UnitCode))
+                                {
                                     <tr>
-                                        <th>Date</th>
-                                        <th>Issue</th>
-                                        <th>Status</th>
-                                        <th>Cost</th>
-                                        <th>Action</th>
+                                        <td class="ps-4">
+                                            <div class="fw-bold font-monospace text-primary">@unit.UnitCode</div>
+                                        </td>
+                                        <td>
+                                            @switch (unit.Status)
+                                            {
+                                                case EventManagementSystem.Models.UnitStatus.Available:
+                                                    <span class="badge bg-success bg-opacity-10 text-success border border-success px-2"><i class="bi bi-check-lg"></i> Available</span>
+                                                    break;
+                                                case EventManagementSystem.Models.UnitStatus.InUse:
+                                                    <span class="badge bg-info bg-opacity-10 text-info border border-info px-2"><i class="bi bi-flag-fill"></i> In Event</span>
+                                                    break;
+                                                case EventManagementSystem.Models.UnitStatus.Broken:
+                                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger px-2"><i class="bi bi-exclamation-octagon"></i> Broken</span>
+                                                    break;
+                                                case EventManagementSystem.Models.UnitStatus.Maintenance:
+                                                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning px-2"><i class="bi bi-tools"></i> Repairing</span>
+                                                    break;
+                                                case EventManagementSystem.Models.UnitStatus.Lost:
+                                                    <span class="badge bg-secondary text-white px-2">Lost</span>
+                                                    break;
+                                            }
+                                        </td>
+                                        <td>
+                                            <!-- Form cập nhật S/N nhanh -->
+                                            <form asp-action="UpdateUnit" method="post">
+                                                <input type="hidden" name="unitId" value="@unit.Id" />
+                                                <input type="text" name="sn" value="@unit.SerialNumber"
+                                                       class="form-control form-control-sm border-0 bg-transparent text-dark p-0"
+                                                       placeholder="Add S/N..."
+                                                       onblur="this.form.submit()"
+                                                       style="width: 100%; cursor: text;" />
+                                            </form>
+                                        </td>
+                                        <td class="small text-muted">@(unit.Note ?? "-")</td>
+                                        <td class="text-end pe-4">
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-light rounded-circle" type="button" data-bs-toggle="dropdown">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg">
+                                                    <li><h6 class="dropdown-header">Update Status</h6></li>
+                                                    <li><a class="dropdown-item text-success" asp-action="SetUnitStatus" asp-route-id="@unit.Id" asp-route-status="Available"><i class="bi bi-check2-circle me-2"></i> Mark Available</a></li>
+                                                    <li><a class="dropdown-item text-danger" asp-action="SetUnitStatus" asp-route-id="@unit.Id" asp-route-status="Broken"><i class="bi bi-x-circle me-2"></i> Report Broken</a></li>
+                                                    <li><a class="dropdown-item text-warning" asp-action="SetUnitStatus" asp-route-id="@unit.Id" asp-route-status="Maintenance"><i class="bi bi-tools me-2"></i> Send to Repair</a></li>
+                                                    <li><hr class="dropdown-divider"></li>
+                                                    <li>
+                                                        <a class="dropdown-item fw-bold text-navy" asp-action="PrintSingleTag" asp-route-id="@unit.Id" target="_blank">
+                                                            <i class="bi bi-printer-fill me-2"></i> Print Asset Tag
+                                                        </a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var log in Model.MaintenanceLogs.OrderByDescending(l => l.ReportedDate))
-                                    {
-                                        <tr>
-                                            <td>@log.ReportedDate.ToString("dd/MM/yyyy")</td>
-                                            <td>@log.Description</td>
-                                            <td>
-                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.Reported)
-                                                {
-                                                    <span class="badge bg-danger">Reported</span>
-                                                }
-                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.InRepair)
-                                                {
-                                                    <span class="badge bg-warning text-dark">Repairing</span>
-                                                }
-                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.Fixed)
-                                                {
-                                                    <span class="badge bg-success">Fixed</span>
-                                                }
-                                            </td>
-                                            <td>@log.Cost.ToString("N0")</td>
-                                            <td>
-                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.Reported)
-                                                {
-                                                    <form asp-action="SendToMaintenance" method="post"><input type="hidden" name="logId" value="@log.Id" /><button class="btn btn-xs btn-warning">Send Repair</button></form>
-                                                }
-                                                @if (log.Status == EventManagementSystem.Models.MaintenanceStatus.InRepair)
-                                                {
-                                                    <button class="btn btn-xs btn-success" data-bs-toggle="modal" data-bs-target="#restockModal-@log.Id">Restock</button>
-
-                                                    <!-- Modal Restock -->
-                                                    <div class="modal fade" id="restockModal-@log.Id">
-                                                        <div class="modal-dialog">
-                                                            <div class="modal-content">
-                                                                <form asp-action="Restock" method="post">
-                                                                    <div class="modal-header"><h5 class="modal-title">Repair Completed</h5></div>
-                                                                    <div class="modal-body">
-                                                                        <input type="hidden" name="logId" value="@log.Id" />
-                                                                        <label>Repair Cost (VND)</label>
-                                                                        <input type="number" name="cost" class="form-control" required />
-                                                                    </div>
-                                                                    <div class="modal-footer"><button class="btn btn-success">Confirm</button></div>
-                                                                </form>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                }
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                    else
-                    {
-                        <p class="text-muted text-center py-4">No maintenance records found. Item is in good condition.</p>
-                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Add Stock (Logic này cần thêm trong Controller nếu muốn hoạt động) -->
+<div class="modal fade" id="addStockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="AddStock" method="post">
+                <!-- Cần tạo action AddStock -->
+                <div class="modal-header">
+                    <h5 class="modal-title">Add More Units</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="equipmentId" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label class="form-label">Quantity to Add</label>
+                        <input type="number" name="quantity" class="form-control" min="1" value="1" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Prefix (Optional)</label>
+                        <input type="text" name="prefix" class="form-control" placeholder="Keep current format" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary-ev">Confirm Add</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

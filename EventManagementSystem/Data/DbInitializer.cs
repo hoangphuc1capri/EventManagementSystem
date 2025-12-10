@@ -12,155 +12,165 @@ namespace EventManagementSystem.Data
             var userManager = serviceProvider.GetRequiredService<UserManager<AppUser>>();
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-            // 1. Đảm bảo Database đã tạo
+            // 1. KIỂM TRA DATABASE
             context.Database.EnsureCreated();
-
-            // Nếu đã có dữ liệu thì không Seed lại (Hoặc bạn có thể xóa DB đi để chạy lại từ đầu)
             if (context.Users.Any()) return;
 
-            // ==========================================
-            // 1. TẠO ROLES
-            // ==========================================
+            // =============================================================
+            // 2. TẠO ROLES & USERS
+            // =============================================================
             string[] roleNames = { "Admin", "EventManager", "Staff", "User" };
-            foreach (var roleName in roleNames)
-            {
-                if (!await roleManager.RoleExistsAsync(roleName))
-                {
-                    await roleManager.CreateAsync(new IdentityRole(roleName));
-                }
-            }
+            foreach (var role in roleNames)
+                if (!await roleManager.RoleExistsAsync(role)) await roleManager.CreateAsync(new IdentityRole(role));
 
-            // ==========================================
-            // 2. TẠO TÀI KHOẢN
-            // ==========================================
             var users = new Dictionary<string, AppUser>();
 
-            // Hàm Helper để tạo User nhanh
             async Task CreateUser(string key, string name, string role)
             {
-                var email = $"{key}@evensys.com";
-                var user = new AppUser { UserName = email, Email = email, FullName = name, EmailConfirmed = true };
+                var user = new AppUser { UserName = $"{key}@ems.com", Email = $"{key}@ems.com", FullName = name, EmailConfirmed = true };
                 await userManager.CreateAsync(user, "Password@123");
                 await userManager.AddToRoleAsync(user, role);
                 users[key] = user;
             }
 
             await CreateUser("admin", "System Administrator", "Admin");
-            await CreateUser("manager", "Sarah Event Manager", "EventManager");
-            await CreateUser("staff1", "John Staff", "Staff");
-            await CreateUser("staff2", "Emily Staff", "Staff");
-            await CreateUser("user1", "Alex Attendee", "User");
+            await CreateUser("manager", "Trần Quản Lý (PM)", "EventManager");
+            await CreateUser("staff1", "Nguyễn Văn A (Logistics)", "Staff");
+            await CreateUser("staff2", "Lê Thị B (Media)", "Staff");
+            await CreateUser("staff3", "Phạm Văn C (Security)", "Staff");
+            await CreateUser("user1", "Khách Hàng Vip", "User");
+            await CreateUser("user2", "Sinh Viên Năng Động", "User");
+            await CreateUser("user3", "Người Yêu Thể Thao", "User");
 
-            // ==========================================
-            // 3. TẠO PHÒNG (ROOMS)
-            // ==========================================
+            await context.SaveChangesAsync();
+
+            // =============================================================
+            // 3. MASTER DATA (PHÒNG & THIẾT BỊ)
+            // =============================================================
             var rooms = new List<Room>
             {
-                new Room { Name = "Grand Ballroom", Capacity = 500, Location = "Floor 1, Main Hall", Description = "Luxury hall for weddings and conferences." },
-                new Room { Name = "Tech Lab A", Capacity = 50, Location = "Floor 2, Wing B", Description = "High-tech computer lab." },
-                new Room { Name = "Outdoor Stadium", Capacity = 2000, Location = "West Campus", Description = "Open air space for sports." }
+                new Room { Name = "Grand Ballroom", Capacity = 500, Location = "Tầng 5, Tòa nhà A", Description = "Hội trường sang trọng, âm thanh vòm." },
+                new Room { Name = "Sân vận động Khu F", Capacity = 2000, Location = "Khu Thể thao", Description = "Sân cỏ nhân tạo, có khán đài." },
+                new Room { Name = "Sảnh Triển lãm Center", Capacity = 1000, Location = "Tầng G", Description = "Không gian mở, thích hợp dựng Booth." },
+                new Room { Name = "Phòng họp 101", Capacity = 50, Location = "Tầng 1", Description = "Phòng họp nhỏ, máy chiếu 4K." }
             };
             context.Rooms.AddRange(rooms);
 
-            // ==========================================
-            // 4. TẠO THIẾT BỊ (EQUIPMENTS) - CẬP NHẬT MỚI
-            // ==========================================
-            var equipments = new List<Equipment>
-            {
-                new Equipment {
-                    Name = "Wireless Microphone Set",
-                    TotalQuantity = 20,
-                    Category = EquipmentCategory.Audio,
-                    Brand = "Shure",
-                    SerialNumber = "AUDIO-001",
-                    ImageUrl = "https://images.unsplash.com/photo-1590845947698-8924d7409b56?auto=format&fit=crop&w=500&q=60"
-                },
-                new Equipment {
-                    Name = "4K Projector",
-                    TotalQuantity = 5,
-                    Category = EquipmentCategory.Visual,
-                    Brand = "Epson",
-                    SerialNumber = "VIS-PRO-05",
-                    ImageUrl = "https://images.unsplash.com/photo-1517502166878-35c93c0032fa?auto=format&fit=crop&w=500&q=60"
-                },
-                new Equipment {
-                    Name = "JBL Stage Speaker",
-                    TotalQuantity = 10,
-                    Category = EquipmentCategory.Audio,
-                    Brand = "JBL",
-                    SerialNumber = "SPK-JBL-99",
-                    BrokenQuantity = 1, // Giả lập 1 cái bị hỏng
-                    ImageUrl = "https://images.unsplash.com/photo-1520523839774-61d58567f1ee?auto=format&fit=crop&w=500&q=60"
-                },
-                new Equipment {
-                    Name = "Dell XPS Laptop",
-                    TotalQuantity = 10,
-                    Category = EquipmentCategory.IT,
-                    Brand = "Dell",
-                    SerialNumber = "IT-LAP-01",
-                    MaintenanceQuantity = 1 // Giả lập 1 cái đang sửa
-                },
-                new Equipment {
-                    Name = "LED Screen P3",
-                    TotalQuantity = 50,
-                    Category = EquipmentCategory.Visual,
-                    Description = "Module LED 50x50cm"
-                },
-                new Equipment {
-                    Name = "Banquet Chair",
-                    TotalQuantity = 200,
-                    Category = EquipmentCategory.Furniture,
-                    Brand = "Hoa Phat"
-                }
-            };
-            context.Equipments.AddRange(equipments);
+            var eqMic = new Equipment { Name = "Micro Shure SM58", Brand = "Shure", Category = EquipmentCategory.Audio, Description = "Mic không dây sự kiện", ImageUrl = "https://images.unsplash.com/photo-1521336575822-6da63fb45455" };
+            var eqCam = new Equipment { Name = "Camera Sony Alpha", Brand = "Sony", Category = EquipmentCategory.Visual, Description = "Máy quay 4K", ImageUrl = "https://images.unsplash.com/photo-1516035069371-29a1b244cc32" };
+            var eqTable = new Equipment { Name = "Bàn tròn sự kiện", Brand = "Hoa Phat", Category = EquipmentCategory.Furniture, Description = "Bàn tiệc 1.2m" };
+
+            context.Equipments.AddRange(eqMic, eqCam, eqTable);
             await context.SaveChangesAsync();
 
-            // ==========================================
-            // 5. TẠO SỰ KIỆN MẪU
-            // ==========================================
-            var events = new List<Event>
+            void GenerateUnits(Equipment eq, int qty, string prefix)
             {
-                new Event {
-                    Name = "Global Tech Summit 2025",
-                    Description = "The biggest tech conference of the year.",
-                    Type = EventType.Workshop,
-                    StartDate = DateTime.Now.AddDays(10),
-                    EndDate = DateTime.Now.AddDays(10).AddHours(8),
-                    IsActive = true,
-                    RoomId = rooms[0].Id,
-                    CreatorId = users["manager"].Id,
-                    EstimatedBudget = 500000000,
-                    GrantAmount = 200000000,
-                    TicketPrice = 1000000 // 1 triệu vé
-                },
-                new Event {
-                    Name = "Charity Football Match",
-                    Description = "Friendly match for charity fundraising.",
-                    Type = EventType.Sport,
-                    StartDate = DateTime.Now.AddDays(20),
-                    EndDate = DateTime.Now.AddDays(20).AddHours(3),
-                    IsActive = true,
-                    RoomId = rooms[2].Id,
-                    CreatorId = users["manager"].Id,
-                    TicketPrice = 50000
+                for (int i = 1; i <= qty; i++)
+                {
+                    context.EquipmentUnits.Add(new EquipmentUnit { EquipmentId = eq.Id, UnitCode = $"{prefix}-{i:000}", Status = UnitStatus.Available, SerialNumber = Guid.NewGuid().ToString().Substring(0, 8).ToUpper() });
                 }
-            };
-            context.Events.AddRange(events);
+            }
+            GenerateUnits(eqMic, 10, "MIC");
+            GenerateUnits(eqCam, 5, "CAM");
+            GenerateUnits(eqTable, 50, "TAB");
             await context.SaveChangesAsync();
 
-            // ==========================================
-            // 6. TẠO DỮ LIỆU LIÊN KẾT (ASSIGNMENT, TASK, BUDGET...)
-            // ==========================================
+            // =============================================================
+            // 4. TẠO SỰ KIỆN & DỮ LIỆU LIÊN QUAN
+            // =============================================================
 
-            // Gán Staff
-            context.StaffAssignments.Add(new StaffAssignment { EventId = events[0].Id, StaffId = users["staff1"].Id, Role = "Logistics" });
+            // --- EVENT 1: SPORT ---
+            var sportEvent = new Event { Name = "EMS Tech Football Cup 2025", Type = EventType.Sport, Description = "Giải bóng đá thường niên.", StartDate = DateTime.Now.AddDays(5), EndDate = DateTime.Now.AddDays(5).AddHours(4), RoomId = rooms[1].Id, CreatorId = users["manager"].Id, IsActive = true, GrantAmount = 20000000, TicketPrice = 50000 };
+            context.Events.Add(sportEvent);
+            await context.SaveChangesAsync();
 
-            // Gán Thiết bị cho sự kiện (Quan trọng để test Available Quantity)
-            context.EventEquipments.Add(new EventEquipment { EventId = events[0].Id, EquipmentId = equipments[0].Id, QuantityUsed = 5 }); // Mượn 5 Mic
+            // Teams & Matches
+            var teamA = new Team { Name = "Dev United", EventId = sportEvent.Id, CaptainName = "Mr. Code" };
+            var teamB = new Team { Name = "QA City", EventId = sportEvent.Id, CaptainName = "Ms. Bug" };
+            var teamC = new Team { Name = "Design FC", EventId = sportEvent.Id, CaptainName = "Mr. Art" };
+            var teamD = new Team { Name = "HR Real", EventId = sportEvent.Id, CaptainName = "Ms. People" };
+            context.Teams.AddRange(teamA, teamB, teamC, teamD);
+            await context.SaveChangesAsync();
+            context.Matches.AddRange(
+                new Match { EventId = sportEvent.Id, TeamAId = teamA.Id, TeamBId = teamB.Id, RoundName = "Vòng Bảng", StartTime = sportEvent.StartDate, Status = "Finished", ScoreA = 2, ScoreB = 1 },
+                new Match { EventId = sportEvent.Id, TeamAId = teamC.Id, TeamBId = teamD.Id, RoundName = "Vòng Bảng", StartTime = sportEvent.StartDate.AddHours(1), Status = "Scheduled" }
+            );
+            context.Registrations.Add(new Registration { EventId = sportEvent.Id, UserId = users["user1"].Id, Status = "Confirmed", TicketCode = "TICKET-SPORT-01" });
+            context.ExpenseAwards.Add(new ExpenseAward { EventId = sportEvent.Id, AwardName = "Cúp Vô Địch", UnitPrice = 5000000 });
 
-            // Tạo Task
-            context.Tasks.Add(new TaskItem { Title = "Setup Stage Audio", EventId = events[0].Id, Phase = "PreEvent", Status = "Pending", Deadline = events[0].StartDate.AddDays(-1) });
+            // --- EVENT 2: VISIT ---
+            var visitEvent = new Event { Name = "Tham Quan Nhà Máy Samsung", Type = EventType.IndustrialVisit, Description = "Chuyến đi thực tế.", StartDate = DateTime.Now.AddDays(2), EndDate = DateTime.Now.AddDays(2).AddHours(5), RoomId = rooms[3].Id, CreatorId = users["manager"].Id, IsActive = true, SafetyRules = "Mặc quần dài, mang giày kín." };
+            context.Events.Add(visitEvent);
+            await context.SaveChangesAsync();
+
+            var bus1 = new Vehicle { Name = "Bus #1", Capacity = 45, PlateNumber = "29B-12345", EventId = visitEvent.Id, DriverName = "Bác Tài A" };
+            context.Vehicles.Add(bus1);
+            context.EventSessions.Add(new EventSession { Title = "Tập trung", StartTime = visitEvent.StartDate, EndTime = visitEvent.StartDate.AddMinutes(30), EventId = visitEvent.Id, Location = "Sảnh A" });
+            await context.SaveChangesAsync();
+            context.Registrations.Add(new Registration { EventId = visitEvent.Id, UserId = users["user3"].Id, Status = "Confirmed", TicketCode = "VISIT-001", VehicleId = bus1.Id, HasAgreedToSafetyRules = true });
+
+            // --- EVENT 3: EXHIBITION ---
+            var expoEvent = new Event { Name = "Vietnam Tech Expo 2025", Type = EventType.Exhibition, Description = "Triển lãm công nghệ.", StartDate = DateTime.Now.AddDays(20), EndDate = DateTime.Now.AddDays(22), RoomId = rooms[2].Id, CreatorId = users["manager"].Id, IsActive = true };
+            context.Events.Add(expoEvent);
+            await context.SaveChangesAsync();
+
+            var company1 = new Exhibitor { CompanyName = "FPT Software", LogoUrl = "https://upload.wikimedia.org/wikipedia/commons/1/11/FPT_logo_2010.svg" };
+            context.Exhibitors.Add(company1);
+            await context.SaveChangesAsync();
+            context.Booths.Add(new Booth { Name = "A-01", Category = "VIP", Price = 20000000, Status = "Booked", EventId = expoEvent.Id, ExhibitorId = company1.Id });
+
+            // =============================================================
+            // 5. DỮ LIỆU VẬN HÀNH (SỬA LẠI PHẦN TASK ĐỂ KHÔNG BỊ LỖI)
+            // =============================================================
+
+            // Phân công Staff
+            context.StaffAssignments.AddRange(
+                new StaffAssignment { EventId = sportEvent.Id, StaffId = users["staff1"].Id, Role = "Logistics" },
+                new StaffAssignment { EventId = sportEvent.Id, StaffId = users["staff2"].Id, Role = "Media" }
+            );
+            await context.SaveChangesAsync();
+
+            // --- TẠO TASK (KHÔNG DÙNG AssigneeId NỮA) ---
+            var task1 = new TaskItem { EventId = sportEvent.Id, Title = "Kẻ vạch sân bóng", Phase = "PreEvent", Status = "Done", Deadline = DateTime.Now.AddDays(-1) };
+            var task2 = new TaskItem { EventId = sportEvent.Id, Title = "Livestream trận khai mạc", Phase = "DuringEvent", Status = "Pending", Deadline = sportEvent.StartDate };
+            var task3 = new TaskItem { EventId = sportEvent.Id, Title = "Check-in khán giả", Phase = "DuringEvent", Status = "InProgress", Deadline = sportEvent.StartDate };
+
+            context.Tasks.AddRange(task1, task2, task3);
+            await context.SaveChangesAsync(); // Lưu để lấy TaskId
+
+            // --- GÁN TASK CHO NHÂN VIÊN (BẢNG TRUNG GIAN) ---
+            context.TaskAssignments.AddRange(
+                new TaskAssignment { TaskId = task1.Id, StaffId = users["staff1"].Id }, // Staff1 làm Task1
+                new TaskAssignment { TaskId = task2.Id, StaffId = users["staff2"].Id }, // Staff2 làm Task2
+                new TaskAssignment { TaskId = task3.Id, StaffId = users["staff1"].Id }, // Staff1 làm Task3
+                new TaskAssignment { TaskId = task3.Id, StaffId = users["staff2"].Id }  // Staff2 CÙNG làm Task3 (Nhiều người)
+            );
+
+            // Ngân sách & Thanh toán
+            context.Budgets.Add(new Budget { EventId = sportEvent.Id, ItemName = "Thuê trọng tài", EstimatedCost = 2000000, ActualCost = 2000000, Category = "Staff", IsPaid = true });
+
+            context.PaymentRequests.Add(new PaymentRequest
+            {
+                EventId = sportEvent.Id,
+                Title = "Thanh toán tiền nước uống",
+                Amount = 500000,
+                Category = "F&B",
+                Status = "Approved",
+                RequesterId = users["staff1"].Id,
+                CreatedAt = DateTime.Now
+            });
+
+            context.Feedbacks.Add(new Feedback
+            {
+                EventId = sportEvent.Id,
+                UserId = users["user1"].Id,
+                OverallRating = 5,
+                ContentRating = 4,
+                TimeRating = 5,
+                OrganizationRating = 5,
+                Comment = "Trận đấu quá kịch tính! Tổ chức tốt.",
+                Sentiment = "Positive"
+            });
 
             await context.SaveChangesAsync();
         }
