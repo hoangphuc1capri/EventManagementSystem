@@ -17,5 +17,7 @@ namespace EventManagementSystem.Models
 
         // Khởi tạo List rỗng ngay từ đầu
         public ICollection<Event> Events { get; set; } = new List<Event>();
+        public ICollection<Section> Sections { get; set; } = new List<Section>();
+
     }
 }

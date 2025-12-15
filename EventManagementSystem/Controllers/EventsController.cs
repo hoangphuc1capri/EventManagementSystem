@@ -218,7 +218,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // GET: Events/Create
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
 
         public IActionResult Create()
         {
@@ -232,7 +232,7 @@ namespace EventManagementSystem.Controllers
         // POST: Events/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
 
         public async Task<IActionResult> Create(Event @event) // <--- Xóa [Bind] đi cho gọn và nhận đủ hết
         {
@@ -266,7 +266,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // GET: Events/Edit/5
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
 
         public async Task<IActionResult> Edit(int? id)
         {
@@ -288,7 +288,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // POST: Events/Edit/5
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Event @event) // <--- Xóa [Bind] ở đây nữa
@@ -324,7 +324,7 @@ namespace EventManagementSystem.Controllers
         }
         // POST: Xóa file đính kèm
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> DeleteFile(int fileId)
         {
             var file = await _context.EventFiles.FindAsync(fileId);
@@ -483,7 +483,7 @@ namespace EventManagementSystem.Controllers
                 return RedirectToAction("Details", new { id = eventId });
             }
         }
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> ApproveUser(int registrationId)
         {
             var reg = await _context.Registrations
@@ -712,7 +712,7 @@ namespace EventManagementSystem.Controllers
             }
         }
         // GET: Mở form phân công
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> AssignStaff(int id)
         {
             var @event = await _context.Events.FindAsync(id);
@@ -751,7 +751,7 @@ namespace EventManagementSystem.Controllers
 
         // POST: Lưu phân công (Kèm Role)
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AssignStaff(EventStaffViewModel model)
         {
@@ -780,7 +780,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // GET: Hiện form soạn email gửi cho tất cả người tham gia
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> SendAnnouncement(int id)
         {
             var @event = await _context.Events.FindAsync(id);
@@ -798,7 +798,7 @@ namespace EventManagementSystem.Controllers
 
         // POST: Thực hiện gửi email
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SendAnnouncement(int eventId, string subject, string message)
         {
@@ -847,7 +847,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // POST: Sao chép sự kiện
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> Duplicate(int id)
         {
             // 1. Tìm sự kiện gốc
@@ -882,7 +882,7 @@ namespace EventManagementSystem.Controllers
 
         // POST: Gửi email nhắc nhở tự động
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SendReminder(int id)
         {
@@ -932,7 +932,7 @@ namespace EventManagementSystem.Controllers
             return RedirectToAction("Details", new { id });
         }
         // GET: Hiển thị form thêm Task cho một sự kiện
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> AddTask(int eventId)
         {
             var @event = await _context.Events.FindAsync(eventId);
@@ -954,7 +954,7 @@ namespace EventManagementSystem.Controllers
 
         // POST: Lưu Task mới
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> AddTask(TaskItem taskItem)
         {
             if (ModelState.IsValid)
@@ -989,7 +989,7 @@ namespace EventManagementSystem.Controllers
         }
         // POST: Xử lý Upload file (có thể gọi từ trang Edit)
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> UploadFiles(int eventId, List<IFormFile> files)
         {
             var @event = await _context.Events.FindAsync(eventId);
@@ -1043,7 +1043,7 @@ namespace EventManagementSystem.Controllers
             return View(@event);
         }
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> AutoGenerateTeams(int eventId, int numberOfTeams)
         {
             // --- KHÚC QUAN TRỌNG NHẤT: TẠO ĐỘI NGAY LẬP TỨC ---
@@ -1135,6 +1135,77 @@ namespace EventManagementSystem.Controllers
             if (@event == null) return NotFound();
 
             return View(@event);
+        }
+        // GET: /Events/SeatSelection/5
+        [Authorize] // Bắt buộc đăng nhập
+        public async Task<IActionResult> SeatSelection(int id)
+        {
+            var @event = await _context.Events
+                .Include(e => e.Room).ThenInclude(r => r.Sections).ThenInclude(s => s.Seats)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.Id == id);
+
+            if (@event == null || @event.Room?.Sections == null || !@event.Room.Sections.Any(s => s.Type == SectionType.Seated))
+            {
+                // Nếu sự kiện không có khu vực ghế ngồi -> quay về trang đăng ký thường
+                return RedirectToAction("Details", new { id = id });
+            }
+
+            // Lấy danh sách ID các ghế đã được đặt cho sự kiện này
+            var bookedSeatIds = await _context.Registrations
+                .Where(r => r.EventId == id && r.SeatId != null && (r.Status == "Confirmed" || r.Status == "PendingPayment"))
+                .Select(r => r.SeatId.Value)
+                .ToListAsync();
+
+            ViewBag.BookedSeats = bookedSeatIds;
+            return View(@event);
+        }
+        // POST: /Events/ConfirmSeatBooking
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmSeatBooking(int eventId, int seatId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            // Kiểm tra xem ghế còn trống không (đề phòng 2 người cùng đặt 1 lúc)
+            bool isSeatTaken = await _context.Registrations.AnyAsync(r => r.EventId == eventId && r.SeatId == seatId);
+            if (isSeatTaken)
+            {
+                TempData["Error"] = "Sorry, this seat has just been taken. Please choose another one.";
+                return RedirectToAction("SeatSelection", new { id = eventId });
+            }
+
+            // Lấy thông tin giá tiền từ ghế/khu vực
+            var seat = await _context.Seats.Include(s => s.Section).FirstOrDefaultAsync(s => s.Id == seatId);
+            if (seat == null) return NotFound();
+
+            decimal price = seat.Section.BasePrice;
+
+            // Tạo vé mới
+            var registration = new Registration
+            {
+                EventId = eventId,
+                UserId = userId,
+                SeatId = seatId, // <-- GÁN GHẾ ĐÃ CHỌN
+                RegisterDate = DateTime.Now,
+                Status = (price > 0) ? "PendingPayment" : "Confirmed",
+                TicketCode = Guid.NewGuid().ToString().ToUpper()
+            };
+
+            _context.Registrations.Add(registration);
+            await _context.SaveChangesAsync();
+
+            // Điều hướng
+            if (price > 0)
+            {
+                return RedirectToAction("Index", "Checkout", new { registrationId = registration.Id });
+            }
+            else
+            {
+                TempData["Success"] = $"Successfully booked seat {seat.Name}!";
+                return RedirectToAction("Details", new { id = eventId });
+            }
         }
     }
 }

@@ -1,42 +1,288 @@
 ﻿@model EventManagementSystem.Models.Room
+@using EventManagementSystem.Models
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Layout Editor: " + Model.Name;
 }
 
-<h1>Details</h1>
+<div class="container-fluid py-4">
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <a asp-action="Index" class="btn btn-light rounded-circle shadow-sm"><i class="bi bi-arrow-left"></i></a>
+                <h3 class="fw-bold text-navy m-0">@Model.Name</h3>
+            </div>
+            <p class="text-muted small ms-5 mb-0">Drag boxes to arrange the venue layout.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-success shadow-sm fw-bold" onclick="saveLayout()">
+                <i class="bi bi-floppy2-fill me-2"></i> Save Layout
+            </button>
+            <button class="btn btn-primary-ev shadow-sm fw-bold" data-bs-toggle="modal" data-bs-target="#addSectionModal">
+                <i class="bi bi-plus-lg me-2"></i> Add Item
+            </button>
+        </div>
+    </div>
 
-<div>
-    <h4>Room</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Name)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Location)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Location)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Capacity)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Capacity)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Description)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-    </dl>
+    <div class="row">
+        <!-- CỘT TRÁI: CANVAS (KHÔNG GIAN PHÒNG) -->
+        <div class="col-lg-9">
+            <div id="venue-canvas" class="bg-white border shadow-sm position-relative overflow-hidden rounded-3"
+                 style="height: 700px; background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px; background-color: #f8fafc;">
+
+                <!-- HƯỚNG DẪN TRỐNG -->
+                @if (!Model.Sections.Any())
+                {
+                    <div class="position-absolute top-50 start-50 translate-middle text-center text-muted opacity-50 pointer-events-none">
+                        <i class="bi bi-arrows-move display-1"></i>
+                        <p class="mt-2 fw-bold">Canvas Empty</p>
+                        <small>Click "Add Item" to start designing.</small>
+                    </div>
+                }
+
+                <!-- RENDER CÁC KHU VỰC & VẬT THỂ -->
+                @foreach (var sec in Model.Sections)
+                {
+                    // Style riêng cho Object (Màu đen/xám) vs Khu vực vé (Màu trắng có viền màu)
+                    bool isObject = sec.Type == SectionType.Object;
+                    string bgClass = isObject ? "bg-dark text-white border-0" : "bg-white text-navy";
+                    string borderStyle = isObject ? "" : $"border-top: 4px solid {sec.ColorCode ?? "#4f46e5"};";
+                    string icon = isObject ? "bi-layers-fill" : (sec.Type == SectionType.Seated ? "bi-grid-3x3" : "bi-people-fill");
+                    string zIndex = isObject ? "z-index: 1;" : "z-index: 10;"; // Ghế nổi lên trên vật thể
+
+                    <div class="draggable-section card shadow-sm p-0 text-center user-select-none"
+                         id="sec-@sec.Id"
+                         data-id="@sec.Id"
+                         data-x="@sec.X" data-y="@sec.Y"
+                         style="position: absolute; left: 0; top: 0; width: 160px; transform: translate(@(sec.X)px, @(sec.Y)px); cursor: grab; @borderStyle @zIndex @bgClass">
+
+                        <div class="card-body p-2">
+                            <!-- Tên -->
+                            <div class="fw-bold text-truncate px-1" title="@sec.Name">
+                                <i class="bi @icon me-1 opacity-50"></i> @sec.Name
+                            </div>
+
+                            <!-- Thông tin phụ -->
+                            @if (!isObject)
+                            {
+                                <div class="x-small opacity-75 mt-1 border-top border-opacity-10 pt-1">
+                                    @(sec.Type == SectionType.Seated ? $"{sec.RowCount * sec.ColCount} seats" : $"Cap: {sec.Capacity}")
+                                </div>
+                                <div class="badge bg-success bg-opacity-25 text-success border border-success mt-1">
+                                    @sec.BasePrice.ToString("N0")
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Nút Xóa nhỏ (Góc trên phải) -->
+                        <form asp-action="DeleteSection" method="post" class="position-absolute top-0 end-0 m-1">
+                            <input type="hidden" name="sectionId" value="@sec.Id" />
+                            <button class="btn btn-link text-danger p-0 border-0 opacity-50 hover-opacity-100"
+                                    onclick="return confirm('Delete this item?')" title="Delete">
+                                <i class="bi bi-x-circle-fill"></i>
+                            </button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: DANH SÁCH CHI TIẾT -->
+        <div class="col-lg-3">
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-white fw-bold text-navy">
+                    <i class="bi bi-list-ul me-2"></i> Items List
+                </div>
+                <div class="list-group list-group-flush overflow-auto" style="max-height: 650px;">
+                    @foreach (var sec in Model.Sections)
+                    {
+                        bool isObj = sec.Type == SectionType.Object;
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold @(isObj ? "text-muted" : "text-navy")">
+                                    <i class="bi bi-circle-fill x-small me-1" style="color: @(sec.ColorCode ?? "#333")"></i> @sec.Name
+                                </div>
+                                <div class="x-small text-muted">@sec.Type</div>
+                            </div>
+                            @if (!isObj)
+                            {
+                                <span class="badge bg-light text-dark border">@sec.BasePrice.ToString("N0")</span>
+                            }
+                        </div>
+                    }
+                    @if (!Model.Sections.Any())
+                    {
+                        <div class="p-3 text-center text-muted x-small">No items yet.</div>
+                    }
+                </div>
+            </div>
+
+            <div class="alert alert-info x-small">
+                <i class="bi bi-info-circle-fill me-1"></i> <strong>Tip:</strong>
+                Create "Objects" like Stage, Screen, Entrance to guide attendees. Create "Seated/Standing" sections for ticket sales.
+            </div>
+        </div>
+    </div>
 </div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+
+<!-- MODAL THÊM KHU VỰC / ĐỐI TƯỢNG -->
+<div class="modal fade" id="addSectionModal">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <form asp-action="AddSection" method="post">
+                <div class="modal-header bg-navy text-white border-0">
+                    <h5 class="modal-title fw-bold">Add Layout Item</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <input type="hidden" name="roomId" value="@Model.Id" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Name / Label *</label>
+                        <input name="name" class="form-control" placeholder="e.g. VIP Area, Main Stage, Entrance..." required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Item Type</label>
+                        <select name="type" id="sectionTypeSelector" class="form-select" onchange="toggleFields()">
+                            <option value="Seated">🎟️ Seated Zone (Grid of chairs)</option>
+                            <option value="Standing">🕺 Standing Zone (Free space)</option>
+                            <option value="Object">⬛ Infrastructure (Stage, Screen, Door...)</option>
+                        </select>
+                    </div>
+
+                    <!-- 1. Cấu hình cho SEATED -->
+                    <div id="seatedFields">
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label class="form-label small text-muted">Rows</label>
+                                <input type="number" name="rowCount" class="form-control" value="5" min="1" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small text-muted">Columns</label>
+                                <input type="number" name="colCount" class="form-control" value="10" min="1" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Cấu hình cho STANDING -->
+                    <div id="standingFields" style="display:none;">
+                        <label class="form-label small text-muted">Max Capacity</label>
+                        <input type="number" name="capacity" class="form-control" value="100" min="1" />
+                    </div>
+
+                    <!-- 3. Cấu hình cho OBJECT (Chỉ là thông báo) -->
+                    <div id="objectFields" style="display:none;">
+                        <div class="alert alert-secondary small">
+                            Use this for non-ticketable items like Stages, Screens, Exits, Toilets, etc.
+                        </div>
+                    </div>
+
+                    <!-- Giá tiền (Chỉ hiện cho Seated/Standing) -->
+                    <div class="mt-3" id="priceField">
+                        <label class="form-label fw-bold">Base Ticket Price (VND)</label>
+                        <input type="number" name="basePrice" class="form-control" value="0" step="1000" />
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-ev fw-bold">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
+
+<style>
+    .x-small {
+        font-size: 0.75rem;
+    }
+
+    .hover-opacity-100:hover {
+        opacity: 1 !important;
+    }
+
+    .pointer-events-none {
+        pointer-events: none;
+    }
+</style>
+
+@section Scripts {
+    <!-- Thư viện Interact.js để kéo thả -->
+    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+
+    <script>
+        // 1. Cấu hình Kéo thả
+        interact('.draggable-section').draggable({
+            listeners: {
+                move (event) {
+                    var target = event.target;
+
+                    // Tính toán vị trí mới
+                    var x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
+                    var y = (parseFloat(target.getAttribute('data-y')) || 0) + event.dy;
+
+                    // Dịch chuyển visual
+                    target.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+
+                    // Lưu vị trí vào dataset để tính toán tiếp
+                    target.setAttribute('data-x', x);
+                    target.setAttribute('data-y', y);
+
+                    // Thêm class 'dragging' để tạo hiệu ứng bóng đổ
+                    target.classList.add('shadow-lg');
+                },
+                end (event) {
+                    event.target.classList.remove('shadow-lg');
+                }
+            },
+            modifiers: [
+                interact.modifiers.restrictRect({
+                    restriction: 'parent', // Không cho kéo ra khỏi khung canvas
+                    endOnly: true
+                })
+            ]
+        });
+
+        // 2. Hàm Lưu Vị Trí (Gửi về Server)
+        function saveLayout() {
+            var positions = [];
+            var canvas = document.getElementById('venue-canvas');
+
+            document.querySelectorAll('.draggable-section').forEach(function(el) {
+                var id = el.getAttribute('data-id');
+                var x = parseFloat(el.getAttribute('data-x')) || 0;
+                var y = parseFloat(el.getAttribute('data-y')) || 0;
+
+                positions.push({ id: parseInt(id), x: parseInt(x), y: parseInt(y) });
+            });
+
+            // Gửi AJAX
+            fetch('/Rooms/UpdatePositions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(positions)
+            }).then(res => {
+                if(res.ok) alert('Layout saved successfully!');
+                else alert('Error saving layout.');
+            });
+        }
+
+        // 3. Logic ẩn hiện Modal Form
+        function toggleFields() {
+            var selector = document.getElementById('sectionTypeSelector');
+            var val = selector.value;
+
+            document.getElementById('seatedFields').style.display = (val === 'Seated') ? 'block' : 'none';
+            document.getElementById('standingFields').style.display = (val === 'Standing') ? 'block' : 'none';
+            document.getElementById('objectFields').style.display = (val === 'Object') ? 'block' : 'none';
+
+            // Ẩn giá tiền nếu là Object (vì vật thể thì không bán vé)
+            document.getElementById('priceField').style.display = (val === 'Object') ? 'none' : 'block';
+        }
+
+        // Gọi 1 lần khi load để reset form
+        toggleFields();
+    </script>
+}

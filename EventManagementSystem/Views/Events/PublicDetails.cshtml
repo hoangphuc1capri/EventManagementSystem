@@ -184,85 +184,39 @@
                     <!-- BOOKING SECTION -->
                     @if (Model.IsActive && Model.EndDate > DateTime.Now)
                     {
-                        @if (isLoggedIn && myRegistration == null) // Chỉ hiện nếu chưa đăng ký
+                        @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <!-- A. DÀNH CHO SPORT: ĐĂNG KÝ VẬN ĐỘNG VIÊN -->
-                            @if (Model.Type == EventManagementSystem.Models.EventType.Sport)
+                            // Kiểm tra xem sự kiện này có sơ đồ ghế ngồi không
+                            bool hasSeatedSections = Model.Room?.Sections?.Any(s => s.Type == EventManagementSystem.Models.SectionType.Seated) ?? false;
+
+                            @if (hasSeatedSections)
                             {
-                                <div class="mb-4 pb-4 border-bottom">
-                                    <h6 class="fw-bold text-navy"><i class="bi bi-trophy-fill text-warning me-2"></i> Join as Athlete</h6>
-                                    <p class="text-muted small">Register to participate in a team.</p>
-                                    <button class="btn btn-outline-danger w-100 fw-bold rounded-pill" data-bs-toggle="modal" data-bs-target="#joinTeamModal">
-                                        Register Team
-                                    </button>
-                                </div>
-                            }
-
-                            <!-- B. DANH SÁCH VÉ (CHO KHÁN GIẢ/THAM DỰ) -->
-                            <h5 class="fw-bold text-navy mb-3">Select Tickets</h5>
-
-                            @if (Model.TicketTypes != null && Model.TicketTypes.Any())
-                            {
-                                <div class="vstack gap-3">
-                                    @foreach (var ticket in Model.TicketTypes)
-                                    {
-                                        bool isSoldOut = ticket.Quantity > 0 && ticket.SoldCount >= ticket.Quantity;
-
-                                        <div class="border rounded-3 p-3 @(isSoldOut ? "bg-light opacity-75" : "border-primary bg-light-indigo")">
-                                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                                <h6 class="fw-bold text-navy m-0">@ticket.Name</h6>
-                                                <span class="fw-bold text-primary fs-5">
-                                                    @(ticket.Price == 0 ? "FREE" : ticket.Price.ToString("N0") + "₫")
-                                                </span>
-                                            </div>
-                                            <p class="text-muted x-small mb-2">@ticket.Description</p>
-
-                                            @if (isSoldOut)
-                                            {
-                                                <button class="btn btn-secondary btn-sm w-100 disabled">Sold Out</button>
-                                            }
-                                            else
-                                            {
-                                                <form asp-controller="Events" asp-action="ConfirmRegister" method="post">
-                                                    <input type="hidden" name="eventId" value="@Model.Id" />
-                                                    <input type="hidden" name="ticketTypeId" value="@ticket.Id" />
-                                                    <button class="btn btn-primary-ev btn-sm w-100 fw-bold shadow-sm rounded-pill">
-                                                        Book Now
-                                                    </button>
-                                                </form>
-                                            }
-                                        </div>
-                                    }
-                                </div>
+                                <!-- NÚT MỚI: Dẫn đến trang chọn ghế -->
+                                <a asp-action="SeatSelection" asp-route-id="@Model.Id" class="btn btn-primary-ev w-100 py-3 fw-bold shadow-glow text-uppercase">
+                                    <i class="bi bi- armchair me-2"></i> Select Your Seat
+                                </a>
                             }
                             else
                             {
-                                <!-- Fallback: Nếu chưa cấu hình loại vé -> Vé mặc định từ Event -->
-                                <div class="p-3 border rounded bg-light">
-                                    <div class="d-flex justify-content-between mb-2">
-                                        <span class="fw-bold">General Admission</span>
-                                        <span class="fw-bold text-primary">@(Model.TicketPrice == 0 ? "FREE" : Model.TicketPrice.ToString("N0") + "₫")</span>
-                                    </div>
-                                    <form asp-controller="Events" asp-action="ConfirmRegister" method="post">
-                                        <input type="hidden" name="eventId" value="@Model.Id" />
-                                        <button class="btn btn-primary-ev w-100 fw-bold rounded-pill">Book Ticket</button>
-                                    </form>
-                                </div>
+                                <!-- NÚT CŨ: Dành cho sự kiện không có ghế (vé đứng, workshop...) -->
+                                <form asp-action="ConfirmRegister" method="post">
+                                    <input type="hidden" name="eventId" value="@Model.Id" />
+                                    <button type="submit" class="btn btn-accent w-100 py-3 fw-bold shadow-glow text-uppercase">
+                                        Get Tickets
+                                    </button>
+                                </form>
                             }
                         }
-                        else if (!isLoggedIn)
+                        else
                         {
-                            <!-- CHƯA ĐĂNG NHẬP -->
-                            <div class="text-center p-4 bg-light rounded">
-                                <p class="text-muted mb-3">Please sign in to book tickets.</p>
-                                <a href="/Identity/Account/Login?ReturnUrl=@Context.Request.Path" class="btn btn-primary-ev w-100 rounded-pill fw-bold">Sign In</a>
-                                <div class="mt-2 small">New here? <a href="/Identity/Account/Register" class="text-teal fw-bold">Create Account</a></div>
-                            </div>
+                            <a href="/Identity/Account/Login?ReturnUrl=@Context.Request.Path" class="btn btn-outline-ev w-100 py-3 fw-bold">
+                                Sign In to Book
+                            </a>
                         }
                     }
                     else
                     {
-                        <button class="btn btn-secondary w-100 py-3 rounded-pill" disabled>Registration Closed</button>
+                        <button class="btn btn-secondary w-100 py-3" disabled>Registration Closed</button>
                     }
                 </div>
             </div>

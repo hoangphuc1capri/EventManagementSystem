@@ -19,14 +19,17 @@ namespace EventManagementSystem.Controllers
             _emailService = emailService;
         }
 
-        // GET: Index (Giữ nguyên)
+        // GET: Trang thanh toán
         public async Task<IActionResult> Index(int registrationId)
         {
             var reg = await _context.Registrations
-                .Include(r => r.Event)
+                .Include(r => r.Event).ThenInclude(e => e.Room)
+                .Include(r => r.TicketType)
+                .Include(r => r.Seat) // <-- THÊM DÒNG NÀY ĐỂ LẤY SỐ GHẾ
                 .FirstOrDefaultAsync(r => r.Id == registrationId);
 
-            if (reg == null || reg.Status == "Confirmed") return RedirectToAction("Index", "Home");
+            if (reg == null) return RedirectToAction("Index", "Home");
+
             return View(reg);
         }
 

@@ -109,12 +109,14 @@
                                             <li><hr class="dropdown-divider opacity-50 my-2"></li>
                                         }
 
-                                        <!-- NHÓM VẬN HÀNH (Admin, Manager & Staff) -->
-                                        <li><h6 class="dropdown-header text-uppercase x-small fw-bold text-muted ls-1">Operations</h6></li>
-                                        <li><a class="dropdown-item rounded-3 py-2" asp-controller="Tasks" asp-action="MyTasks"><i class="bi bi-list-check text-warning me-2"></i> My Tasks</a></li>
-                                        <li><a class="dropdown-item rounded-3 py-2" asp-controller="CheckIn" asp-action="Index"><i class="bi bi-qr-code-scan text-dark me-2"></i> Ticket Scanner</a></li>
-                                        <li><a class="dropdown-item rounded-3 py-2" asp-controller="Incidents" asp-action="Index"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i> Report Incident</a></li>
-                                        <li><a class="dropdown-item rounded-3 py-2" asp-controller="Attendance" asp-action="Index"><i class="bi bi-clock-history text-secondary me-2"></i> Time Clock</a></li>
+                                        @if (isStaff || isManager)
+                                        {
+                                            <li><h6 class="dropdown-header text-uppercase x-small fw-bold text-muted ls-1">Operations</h6></li>
+                                            <li><a class="dropdown-item rounded-3 py-2" asp-controller="Tasks" asp-action="MyTasks"><i class="bi bi-list-check text-warning me-2"></i> My Tasks</a></li>
+                                            <li><a class="dropdown-item rounded-3 py-2" asp-controller="CheckIn" asp-action="Index"><i class="bi bi-qr-code-scan text-dark me-2"></i> Ticket Scanner</a></li>
+                                            <li><a class="dropdown-item rounded-3 py-2" asp-controller="Incidents" asp-action="Index"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i> Report Incident</a></li>
+                                            <li><a class="dropdown-item rounded-3 py-2" asp-controller="Attendance" asp-action="Index"><i class="bi bi-clock-history text-secondary me-2"></i> Time Clock</a></li>
+                                        }
                                     </ul>
                                 </li>
                             }
@@ -256,10 +258,10 @@
                 <button onclick="toggleChat()" class="btn-close btn-close-white"></button>
             </div>
             <div id="chat-body" class="p-3">
-                <div class="bot-msg msg">Xin chào! Tôi có thể giúp gì cho bạn?</div>
+                <div class="bot-msg msg">Hello! How can I help you?</div>
             </div>
             <div class="chat-footer p-2 border-top d-flex">
-                <input type="text" id="user-input" class="form-control me-2 border-0 bg-light" placeholder="Nhập câu hỏi..." onkeypress="handleEnter(event)">
+                <input type="text" id="user-input" class="form-control me-2 border-0 bg-light" placeholder="Enter question..." onkeypress="handleEnter(event)">
                 <button onclick="sendMessage()" class="btn btn-primary-ev rounded-circle" style="width: 40px; height: 40px;"><i class="bi bi-send-fill"></i></button>
             </div>
         </div>

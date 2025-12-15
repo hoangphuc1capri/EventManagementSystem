@@ -50,6 +50,8 @@ namespace EventManagementSystem.Data
         public DbSet<MaintenanceLog> MaintenanceLogs { get; set; }
         public DbSet<EquipmentUnit> EquipmentUnits { get; set; }
         public DbSet<TicketType> TicketTypes { get; set; }
+        public DbSet<Seat> Seats { get; set; }
+        public DbSet<Section> Sections { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

@@ -172,3 +172,65 @@ footer {
         box-shadow: 0 6px 15px rgba(11, 36, 71, 0.3);
         color: white;
     }
+/* --- AUTH PAGES STYLING --- */
+/* --- TRANG ĐĂNG NHẬP / ĐĂNG KÝ MỚI (FULL SCREEN) --- */
+.full-screen-bg {
+    /* Ảnh nền sự kiện mờ ảo */
+    background: url('https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=2670&auto=format&fit=crop') no-repeat center center fixed;
+    background-size: cover;
+    /* Căn giữa mọi thứ */
+    min-height: 100vh; /* Chiếm toàn bộ chiều cao màn hình */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 20px;
+}
+
+    /* Lớp phủ màu Navy trong suốt đè lên ảnh để làm nổi chữ */
+    .full-screen-bg::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(11, 36, 71, 0.85); /* Màu Navy (#0B2447) độ mờ 85% */
+        z-index: 1;
+    }
+
+/* Nội dung nổi lên trên lớp phủ */
+.auth-content-wrapper {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+.auth-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    border-radius: 1.5rem;
+    overflow: hidden;
+    position: relative;
+    z-index: 10;
+}
+
+/* Custom Input Fields */
+.form-floating > .form-control {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    background-color: #f8fafc;
+}
+
+    .form-floating > .form-control:focus {
+        border-color: var(--ev-teal);
+        box-shadow: 0 0 0 4px rgba(0, 210, 211, 0.1);
+        background-color: #fff;
+    }
+
+.form-floating > label {
+    color: #64748b;
+}

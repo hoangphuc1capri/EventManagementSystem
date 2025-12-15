@@ -1,0 +1,90 @@
+﻿@model EventManagementSystem.Models.Event
+@using EventManagementSystem.Helpers
+@using EventManagementSystem.Models
+
+@{
+    // --- TÍNH TOÁN SỐ LIỆU ---
+    var registrations = Model.Registrations ?? Enumerable.Empty<Registration>();
+    int pending = registrations.Count(r => r.Status == "Pending" || r.Status == "WaitingList");
+    int approved = registrations.Count(r => r.Status == "Confirmed");
+    int checkedIn = registrations.Count(r => r.Status == "CheckedIn");
+
+    bool hasSeatedSections = Model.Room?.Sections?.Any(s => s.Type == SectionType.Seated) ?? false;
+    bool hasStandingSections = Model.Room?.Sections?.Any(s => s.Type == SectionType.Standing) ?? false;
+}
+
+<!-- 1. THỐNG KÊ NHANH NGƯỜI THAM GIA -->
+<div class="row g-3 mb-4">
+    <div class="col"><div class="card bg-light border-0 text-center p-3"><div class="h4 fw-bold text-warning">@pending</div><small class="text-muted">Pending</small></div></div>
+    <div class="col"><div class="card bg-light border-0 text-center p-3"><div class="h4 fw-bold text-success">@approved</div><small class="text-muted">Approved</small></div></div>
+    <div class="col"><div class="card bg-light border-0 text-center p-3"><div class="h4 fw-bold text-primary">@checkedIn</div><small class="text-muted">Checked-In</small></div></div>
+</div>
+
+<!-- 2. KHU VỰC QUẢN LÝ VÉ & GIÁ -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+
+        <!-- A. DÀNH CHO SỰ KIỆN CÓ GHẾ NGỒI -->
+        @if (hasSeatedSections)
+        {
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold m-0 text-navy"><i class="bi bi- armchair text-primary me-2"></i> Seating & Pricing</h6>
+                <a asp-controller="Rooms" asp-action="Details" asp-route-id="@Model.RoomId" class="btn btn-sm btn-outline-primary rounded-pill">Layout Editor</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var sec in Model.Room.Sections.Where(s => s.Type == SectionType.Seated))
+                {
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>@sec.Name</span>
+                        <span class="fw-bold text-success">@sec.BasePrice.ToString("N0") VND</span>
+                    </li>
+                }
+            </ul>
+        }
+
+        <!-- B. DÀNH CHO SỰ KIỆN KHÔNG CÓ GHẾ NGỒI -->
+        @if (hasStandingSections || !hasSeatedSections)
+        {
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold m-0 text-navy"><i class="bi bi-ticket-perforated text-teal me-2"></i> Ticket Types & Pricing</h6>
+                <a asp-controller="TicketTypes" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-sm btn-primary-ev rounded-pill px-3"><i class="bi bi-plus"></i> Add</a>
+            </div>
+            <div class="vstack gap-2 mt-3">
+                @foreach (var ticket in Model.TicketTypes)
+                {
+                    <div class="p-3 border rounded-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="fw-bold text-navy mb-0">@ticket.Name</h6>
+                                <small class="text-muted">Sold: @ticket.SoldCount / @ticket.Quantity</small>
+                            </div>
+                            <span class="fw-bold text-primary fs-5">@(ticket.Price == 0 ? "FREE" : ticket.Price.ToString("N0") + "₫")</span>
+                        </div>
+                        @if (User.IsInRole("EventManager"))
+                        {
+                            <div class="d-flex gap-2 mt-2 border-top pt-2">
+                                <a asp-controller="TicketTypes" asp-action="Edit" asp-route-id="@ticket.Id" class="btn btn-xs btn-white border w-50">Edit</a>
+                                <form asp-controller="TicketTypes" asp-action="Delete" asp-route-id="@ticket.Id" method="post" class="w-50">
+                                    <button class="btn btn-xs btn-white border text-danger w-100">Delete</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- 3. DANH SÁCH NGƯỜI ĐĂNG KÝ -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-people-fill text-warning me-2"></i> Registration List</h6>
+        <a asp-action="ExportParticipants" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-success">
+            <i class="bi bi-file-earmark-excel"></i> Export
+        </a>
+    </div>
+    <div class="card-body p-0">
+        @await Html.PartialAsync("_AttendeeListPartial", Model.Registrations)
+    </div>
+</div>

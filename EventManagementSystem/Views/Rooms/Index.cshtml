@@ -12,6 +12,7 @@
         <a asp-action="Create" class="btn btn-primary-ev rounded-pill px-4 shadow-sm">
             <i class="bi bi-plus-lg me-2"></i> Add New Room
         </a>
+
     </div>
 
     <div class="row g-4">
@@ -31,6 +32,7 @@
                                 <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
                                     <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@item.Id">Edit</a></li>
                                     <li><a class="dropdown-item" asp-action="Details" asp-route-id="@item.Id">Details</a></li>
+                                    <li><a class="dropdown-item" asp-action="LayoutEditor" asp-route-id="@item.Id">Layout Editor</a></li>
                                     <li><hr class="dropdown-divider"></li>
                                     <li><a class="dropdown-item text-danger" asp-action="Delete" asp-route-id="@item.Id">Delete</a></li>
                                 </ul>

@@ -1,0 +1,341 @@
+﻿@model EventManagementSystem.Models.Event
+@using EventManagementSystem.Models
+
+@{
+    Layout = null; // Fullscreen mode
+    var bookedSeats = ViewBag.BookedSeats as List<int> ?? new List<int>();
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Select Seat - @Model.Name</title>
+
+    <!-- CSS Dependencies -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            overflow: hidden;
+        }
+
+        /* 1. HEADER */
+        .selection-header {
+            height: 70px;
+            background: white;
+            padding: 0 30px;
+            box-shadow: 0 1px 10px rgba(0,0,0,0.05);
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 2. MAP AREA (CANVAS) */
+        .map-viewport {
+            width: 100vw;
+            height: calc(100vh - 150px); /* Trừ Header và Footer */
+            overflow: auto; /* Scroll khi map to */
+            position: relative;
+            background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px);
+            background-size: 24px 24px; /* Lưới chấm */
+            background-color: #f1f5f9;
+        }
+
+        .venue-map {
+            position: relative;
+            min-width: 1500px; /* Canvas rộng để chứa layout lớn */
+            min-height: 1200px;
+            transform-origin: top left;
+            padding: 50px;
+        }
+
+        /* 3. CÁC PHẦN TỬ TRÊN MAP */
+
+        /* A. Khối Vật thể (Sân khấu, Cổng...) */
+        .object-box {
+            position: absolute;
+            background: #1e293b; /* Dark Slate */
+            color: rgba(255,255,255,0.8);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            font-size: 11px;
+            width: 160px; /* Kích thước mặc định nếu DB không lưu */
+            height: 80px;
+            border: 2px solid #334155;
+            z-index: 1;
+        }
+
+        /* B. Khối Ghế (Container) */
+        .section-box {
+            position: absolute;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            /* Width/Height sẽ auto theo nội dung ghế */
+            z-index: 2;
+        }
+
+        .section-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            text-align: center;
+            margin-bottom: 8px;
+            white-space: nowrap;
+        }
+
+        /* C. Ghế Đơn */
+        .seat-grid {
+            display: grid;
+            gap: 4px;
+            justify-content: center;
+        }
+
+        .seat {
+            width: 30px;
+            height: 30px;
+            background-color: #e2e8f0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 9px;
+            font-weight: 700;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+            .seat:hover:not(.booked) {
+                transform: scale(1.15);
+                z-index: 10;
+                border: 1px solid #0B2447;
+                background-color: #a5f1e9;
+            }
+
+            .seat.booked {
+                background-color: #ef4444;
+                color: white;
+                cursor: not-allowed;
+                opacity: 0.4;
+            }
+
+            .seat.selected {
+                background-color: #00D2D3;
+                color: #0B2447;
+                border: 2px solid #0B2447;
+                box-shadow: 0 0 10px rgba(0, 210, 211, 0.5);
+            }
+
+        /* 4. FOOTER (ACTION BAR) */
+        .booking-footer {
+            height: 80px;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 0 30px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+            z-index: 200;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+            .legend span {
+                width: 12px;
+                height: 12px;
+                display: inline-block;
+                border-radius: 2px;
+                margin-right: 5px;
+                vertical-align: middle;
+            }
+    </style>
+</head>
+<body>
+
+    <!-- 1. HEADER -->
+    <div class="selection-header">
+        <div class="d-flex align-items-center gap-3">
+            <a href="javascript:history.back()" class="btn btn-light rounded-circle border shadow-sm">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div>
+                <h5 class="fw-bold m-0" style="color: #0B2447;">@Model.Name</h5>
+                <small class="text-muted"><i class="bi bi-geo-alt-fill me-1"></i> @(Model.Room?.Name)</small>
+            </div>
+        </div>
+
+        <!-- Legend (Chú thích) -->
+        <div class="legend d-none d-md-flex bg-light px-3 py-2 rounded-pill border">
+            <div><span style="background: #e2e8f0;"></span> Available</div>
+            <div><span style="background: #00D2D3; border: 1px solid #0B2447;"></span> Selected</div>
+            <div><span style="background: #ef4444;"></span> Booked</div>
+            <div><span style="background: #1e293b;"></span> Stage/Object</div>
+        </div>
+    </div>
+
+    <!-- 2. MAP AREA -->
+    <div class="map-viewport">
+        <div class="venue-map">
+
+            @if (Model.Room?.Sections != null)
+            {
+                @foreach (var sec in Model.Room.Sections)
+                {
+                    // Lấy tọa độ (Mặc định xếp chồng nếu chưa set, nhưng Admin sẽ set rồi)
+                    int x = sec.X;
+                    int y = sec.Y;
+
+                    // --- CASE 1: ĐỐI TƯỢNG HẠ TẦNG (Sân khấu, Cửa...) ---
+                    if (sec.Type == SectionType.Object)
+                    {
+                        <div class="object-box" style="left: @(x)px; top: @(y)px;">
+                            <i class="bi bi-layers-fill fs-4 mb-1 opacity-50"></i>
+                            <span>@sec.Name</span>
+                        </div>
+                    }
+                    // --- CASE 2: KHU VỰC CÓ GHẾ ---
+                    else if (sec.Type == SectionType.Seated)
+                    {
+                        <div class="section-box" style="left: @(x)px; top: @(y)px; border-top: 4px solid @(sec.ColorCode ?? "#4f46e5");">
+                            <div class="section-title">
+                                @sec.Name <span class="text-success fw-normal ms-1">(@sec.BasePrice.ToString("N0"))</span>
+                            </div>
+
+                            <div class="seat-grid" style="grid-template-columns: repeat(@sec.ColCount, 30px);">
+                                @foreach (var seat in sec.Seats.OrderBy(s => s.RowIndex).ThenBy(s => s.ColIndex))
+                                {
+                                    bool isBooked = bookedSeats.Contains(seat.Id);
+
+                                    <div class="seat @(isBooked ? "booked" : "")"
+                                         onclick="selectSeat(this, @seat.Id, '@seat.Name', @sec.BasePrice, '@sec.Name')"
+                                         title="@(isBooked ? "Booked" : $"{sec.Name} - Seat {seat.Name}")">
+                                        @seat.Name.Split('-').Last()
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    // --- CASE 3: KHU VỰC ĐỨNG ---
+                    else if (sec.Type == SectionType.Standing)
+                    {
+                        <div class="section-box d-flex flex-column align-items-center justify-content-center bg-light"
+                             style="left: @(x)px; top: @(y)px; width: 160px; height: 100px; border: 2px dashed #94a3b8;">
+                            <h6 class="fw-bold text-navy small mb-1">@sec.Name</h6>
+                            <small class="text-muted text-center" style="font-size: 10px;">Standing Area<br>Cap: @sec.Capacity</small>
+                        </div>
+                    }
+                }
+            }
+            else
+            {
+                <div class="position-absolute top-50 start-50 translate-middle text-center">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2 text-muted">Loading Map...</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- 3. FOOTER (ACTION BAR) -->
+    <div class="booking-footer">
+        <div class="d-flex align-items-center gap-3">
+            <div class="bg-light-indigo p-2 rounded-circle border d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                <i class="bi bi-ticket-perforated-fill text-teal fs-4"></i>
+            </div>
+            <div>
+                <div class="small text-muted text-uppercase fw-bold" style="font-size: 10px; letter-spacing: 1px;">Selected Seat</div>
+                <div class="fw-bold" style="color: #0B2447; font-size: 16px;" id="selectedInfo">---</div>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-4">
+            <div class="text-end">
+                <div class="small text-muted">Total Price</div>
+                <div class="fw-bold text-success fs-4 lh-1" id="priceDisplay">0 VND</div>
+            </div>
+
+            <form asp-action="ConfirmSeatBooking" method="post">
+                <input type="hidden" name="eventId" value="@Model.Id" />
+                <input type="hidden" name="seatId" id="inputSeatId" />
+                <button type="submit" id="btnCheckout" class="btn rounded-pill px-5 fw-bold shadow-lg"
+                        style="background: linear-gradient(135deg, #0B2447 0%, #19376D 100%); color: white;" disabled>
+                    Book Seat <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        let currentSeat = null;
+
+        function selectSeat(el, id, name, price, sectionName) {
+            // Nếu ghế đã đặt thì bỏ qua
+            if (el.classList.contains('booked')) return;
+
+            // Bỏ chọn ghế cũ (nếu có)
+            if (currentSeat) {
+                currentSeat.classList.remove('selected');
+            }
+
+            // Logic Toggle (Nếu bấm lại ghế đang chọn thì bỏ chọn)
+            if (currentSeat !== el) {
+                // Chọn ghế mới
+                el.classList.add('selected');
+                currentSeat = el;
+
+                // Cập nhật Footer
+                document.getElementById('inputSeatId').value = id;
+                document.getElementById('selectedInfo').innerText = `${sectionName} • Seat ${name}`;
+                document.getElementById('priceDisplay').innerText = price.toLocaleString('vi-VN') + " VND";
+                document.getElementById('btnCheckout').disabled = false;
+            } else {
+                // Bỏ chọn
+                currentSeat = null;
+                document.getElementById('inputSeatId').value = "";
+                document.getElementById('selectedInfo').innerText = "---";
+                document.getElementById('priceDisplay').innerText = "0 VND";
+                document.getElementById('btnCheckout').disabled = true;
+            }
+        }
+
+        // Auto scroll to center map (Optional)
+        window.onload = function() {
+            const viewport = document.querySelector('.map-viewport');
+            // Cuộn nhẹ vào giữa để người dùng thấy nội dung nếu map quá to
+            viewport.scrollLeft = 200;
+            viewport.scrollTop = 50;
+        };
+    </script>
+</body>
+</html>
