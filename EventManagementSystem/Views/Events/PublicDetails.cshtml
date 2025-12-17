@@ -5,6 +5,21 @@
 @{
     ViewData["Title"] = Model.Name;
 
+    // --- CẤU HÌNH SEO CHO SỰ KIỆN NÀY ---
+    ViewData["OgTitle"] = Model.Name + " | Evensys Events";
+
+    // Lấy mô tả ngắn (cắt bớt nếu dài quá)
+    var shortDesc = Model.Description?.Length > 150
+                    ? Model.Description.Substring(0, 147) + "..."
+                    : Model.Description;
+    ViewData["OgDescription"] = $"📅 {Model.StartDate:dd/MM/yyyy HH:mm} | 📍 {Model.Room?.Name}. {shortDesc}";
+
+    // Lấy ảnh bìa sự kiện
+    if (!string.IsNullOrEmpty(Model.ImageUrl))
+    {
+        ViewData["OgImage"] = Model.ImageUrl;
+    }
+
     // Kiểm tra trạng thái User hiện tại
     bool isLoggedIn = User.Identity?.IsAuthenticated == true;
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);

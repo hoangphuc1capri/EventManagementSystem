@@ -76,7 +76,7 @@ namespace EventManagementSystem.Controllers
                             <p style='margin-top: 5px; font-size: 12px; color: #666;'>(Vui lòng dùng mã này để Check-in)</p>
                         </div>
                         <p>Bạn có thể xem vé và mã QR tại website:</p>
-                        <a href='https://localhost:7055/Tickets' style='background-color: #0B2447; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Xem Vé Của Tôi</a>
+                        <a href='https://evensys.somee.com/Tickets' style='background-color: #0B2447; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Xem Vé Của Tôi</a>
                     </div>";
 
                 // Gửi bất đồng bộ (không chờ)

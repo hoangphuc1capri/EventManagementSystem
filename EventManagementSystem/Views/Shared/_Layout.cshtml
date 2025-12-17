@@ -20,6 +20,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Evensys</title>
 
+    <!-- ======================================================= -->
+    <!-- SEO & SOCIAL MEDIA PREVIEW TAGS (OPEN GRAPH)            -->
+    <!-- ======================================================= -->
+    @{
+        // 1. Lấy URL gốc (Domain) để tạo đường dẫn ảnh tuyệt đối (Facebook bắt buộc có https://...)
+        var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+
+        // 2. Xác định các giá trị (Lấy từ View con hoặc dùng mặc định)
+        var ogTitle = ViewData["OgTitle"] as string ?? "Evensys - Nền tảng Quản lý Sự kiện 4.0";
+        var ogDesc = ViewData["OgDescription"] as string ?? "Hệ thống quản lý sự kiện toàn diện: Đăng ký vé, Check-in QR, Quản lý ngân sách và Vận hành chuyên nghiệp.";
+
+        // Ảnh: Nếu View con có ảnh riêng thì dùng, không thì dùng ảnh mặc định
+        var ogImage = ViewData["OgImage"] as string ?? "/images/social-share.jpg";
+        var fullOgImage = ogImage.StartsWith("http") ? ogImage : baseUrl + ogImage;
+    }
+
+    <!-- 1. Cơ bản cho Google Search -->
+    <meta name="description" content="@ogDesc">
+    <meta name="keywords" content="Event Management, Ticket, QR Code, Workshop, Sport, Exhibition">
+    <meta name="author" content="Evensys Team">
+
+    <!-- 2. Facebook / Zalo / Discord (Open Graph) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Evensys" />
+    <meta property="og:title" content="@ogTitle" />
+    <meta property="og:description" content="@ogDesc" />
+    <meta property="og:image" content="@fullOgImage" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:url" content="@(baseUrl + Context.Request.Path)" />
+
+    <!-- 3. Twitter Card (Giao diện thẻ trên Twitter/X) -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="@ogTitle">
+    <meta name="twitter:description" content="@ogDesc">
+    <meta name="twitter:image" content="@fullOgImage">
+
     <!-- Core CSS -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
