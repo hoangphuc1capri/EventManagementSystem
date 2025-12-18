@@ -38,6 +38,7 @@ builder.Services.AddRazorPages(); // Cần thiết cho Identity Pages
 builder.Services.AddSignalR(); // 1. Đăng ký dịch vụ
 builder.Services.AddSingleton<SentimentService>();
 // Đăng ký AI Service
+builder.Services.AddHttpClient();
 builder.Services.AddScoped<EventManagementSystem.Services.AiService>();
 var app = builder.Build();
 

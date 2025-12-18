@@ -160,6 +160,7 @@ namespace EventManagementSystem.Controllers
 
                 // TỐI ƯU HIỆU SUẤT (Quan trọng khi Include nhiều bảng)
                 .AsSplitQuery()
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (@event == null) return NotFound();

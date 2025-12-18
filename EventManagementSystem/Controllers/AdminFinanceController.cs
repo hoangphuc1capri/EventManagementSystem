@@ -20,27 +20,31 @@ namespace EventManagementSystem.Controllers
         // ==========================================
         // 1. DASHBOARD (XEM TRÊN WEB)
         // ==========================================
-        public async Task<IActionResult> Index()
+        // Sửa lỗi CS0103: Phải có tham số int? year
+        public async Task<IActionResult> Index(int? year)
         {
-            var model = await CalculateFinancialData();
+            // Sửa lỗi CS0128: Chỉ khai báo model 1 lần duy nhất ở đây
+            var model = await CalculateFinancialData(year);
             return View(model);
         }
 
         // ==========================================
         // 2. PRINT REPORT (XEM GIAO DIỆN IN)
         // ==========================================
-        public async Task<IActionResult> Print()
+        // Sửa lỗi CS0103: Thêm tham số int? year
+        public async Task<IActionResult> Print(int? year)
         {
-            var model = await CalculateFinancialData();
+            var model = await CalculateFinancialData(year);
             return View(model);
         }
 
         // ==========================================
         // 3. EXPORT EXCEL (TẢI FILE .XLSX)
         // ==========================================
-        public async Task<IActionResult> Export()
+        // Sửa lỗi CS0103: Thêm tham số int? year
+        public async Task<IActionResult> Export(int? year)
         {
-            var model = await CalculateFinancialData();
+            var model = await CalculateFinancialData(year);
 
             using (var workbook = new XLWorkbook())
             {
@@ -54,7 +58,9 @@ namespace EventManagementSystem.Controllers
                 worksheet.Range("A1:F1").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
                 currentRow++;
-                worksheet.Cell(currentRow, 1).Value = $"Date: {DateTime.Now:dd/MM/yyyy HH:mm}";
+                worksheet.Cell(currentRow, 1).Value = $"Fiscal Year: {model.SelectedYear}";
+                currentRow++;
+                worksheet.Cell(currentRow, 1).Value = $"Generated: {DateTime.Now:dd/MM/yyyy HH:mm}";
                 currentRow += 2;
 
                 // --- SUMMARY ---
@@ -72,7 +78,6 @@ namespace EventManagementSystem.Controllers
                 worksheet.Cell(currentRow, 2).Value = model.TotalBalance;
                 worksheet.Cell(currentRow, 1).Style.Font.Bold = true;
 
-                // Style Number Format
                 worksheet.Range($"B{currentRow - 2}:B{currentRow}").Style.NumberFormat.Format = "#,##0";
 
                 currentRow += 2;
@@ -83,7 +88,7 @@ namespace EventManagementSystem.Controllers
                 worksheet.Cell(currentRow, 3).Value = "Revenue";
                 worksheet.Cell(currentRow, 4).Value = "Expenses";
                 worksheet.Cell(currentRow, 5).Value = "Profit/Loss";
-                worksheet.Cell(currentRow, 6).Value = "ROI (%)";
+                worksheet.Cell(currentRow, 6).Value = "ROI";
 
                 var headerRange = worksheet.Range($"A{currentRow}:F{currentRow}");
                 headerRange.Style.Font.Bold = true;
@@ -101,7 +106,7 @@ namespace EventManagementSystem.Controllers
                     worksheet.Cell(currentRow, 5).Value = item.Profit;
 
                     decimal roi = item.Expenses > 0 ? (item.Profit / item.Expenses) : 0;
-                    worksheet.Cell(currentRow, 6).Value = roi; // Sẽ format % sau
+                    worksheet.Cell(currentRow, 6).Value = roi;
                 }
 
                 // Format cột số
@@ -116,122 +121,156 @@ namespace EventManagementSystem.Controllers
                 using (var stream = new MemoryStream())
                 {
                     workbook.SaveAs(stream);
-                    return File(stream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Financial_HQ_{DateTime.Now:yyyyMMdd}.xlsx");
+                    return File(stream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Financial_Report_{model.SelectedYear}.xlsx");
                 }
             }
         }
 
         // ==========================================
-        // HELPER: HÀM TÍNH TOÁN DỮ LIỆU CHUNG
+        // HELPER: HÀM TÍNH TOÁN DỮ LIỆU
         // ==========================================
-        // HELPER: HÀM TÍNH TOÁN DỮ LIỆU TÀI CHÍNH TOÀN HỆ THỐNG
-        private async Task<SystemFinanceViewModel> CalculateFinancialData()
+        private async Task<SystemFinanceViewModel> CalculateFinancialData(int? year)
         {
-            // 1. Lấy dữ liệu từ Database (Nạp tất cả các bảng liên quan)
+            // 1. LẤY DANH SÁCH NĂM
+            var availableYears = await _context.Events
+                .Select(e => e.StartDate.Year)
+                .Distinct()
+                .OrderByDescending(y => y)
+                .ToListAsync();
+
+            int selectedYear = year ?? (availableYears.Any() ? availableYears.First() : DateTime.Now.Year);
+
+            // 2. QUERY DỮ LIỆU CỦA NĂM ĐƯỢC CHỌN
             var events = await _context.Events
-                // Nạp thông tin Vé & Loại vé (QUAN TRỌNG ĐỂ TÍNH TIỀN)
+                .Where(e => e.StartDate.Year == selectedYear)
                 .Include(e => e.Registrations).ThenInclude(r => r.TicketType)
-
-                // Nạp Nguồn thu
                 .Include(e => e.Sponsors)
-
-                // Nạp Chi phí (Chung & Đặc thù)
                 .Include(e => e.Budgets)
                 .Include(e => e.ExpenseSpeakers)
                 .Include(e => e.ExpenseAwards)
                 .Include(e => e.ExpenseLogistics)
                 .Include(e => e.ExpenseSetups)
-
-                .AsNoTracking() // Tối ưu hiệu suất
+                .AsSplitQuery()
+                .AsNoTracking()
                 .ToListAsync();
 
-            var model = new SystemFinanceViewModel();
+            var model = new SystemFinanceViewModel
+            {
+                SelectedYear = selectedYear,
+                AvailableYears = availableYears
+            };
 
-            // 2. Duyệt qua từng sự kiện để tính toán
             foreach (var evt in events)
             {
-                // --- A. TÍNH NGUỒN THU (INFLOW) ---
-
-                // Doanh thu vé: Cộng tổng giá tiền của các vé có trạng thái 'Confirmed' hoặc 'CheckedIn'
-                // Logic: Nếu vé có TicketType thì lấy giá TicketType, nếu không thì lấy giá Event (Fallback)
+                // INFLOW
                 decimal ticketRev = evt.Registrations
                     .Where(r => r.Status == "Confirmed" || r.Status == "CheckedIn")
                     .Sum(r => r.TicketType != null ? r.TicketType.Price : evt.TicketPrice);
 
                 decimal sponsorRev = evt.Sponsors.Sum(s => s.Amount);
                 decimal grant = evt.GrantAmount;
-
                 decimal totalIn = ticketRev + sponsorRev + grant;
 
-                // --- B. TÍNH CHI PHÍ (OUTFLOW) ---
-
-                decimal general = evt.Budgets.Sum(b => b.ActualCost);
+                // OUTFLOW DETAIL (Khai báo biến cục bộ trong vòng lặp)
+                decimal marketing = evt.Budgets.Where(b => b.Category == "Marketing").Sum(b => b.ActualCost);
+                decimal fandb = evt.Budgets.Where(b => b.Category == "F&B").Sum(b => b.ActualCost);
+                decimal venue = evt.Budgets.Where(b => b.Category == "Venue").Sum(b => b.ActualCost);
+                decimal staffBudget = evt.Budgets.Where(b => b.Category == "Staff").Sum(b => b.ActualCost);
                 decimal speakers = evt.ExpenseSpeakers.Sum(x => x.Total);
-                decimal awards = evt.ExpenseAwards.Sum(x => x.Total);
-                decimal logistics = evt.ExpenseLogistics.Sum(x => x.Cost);
+                decimal hrTotal = staffBudget + speakers;
+
+                decimal equipBudget = evt.Budgets.Where(b => b.Category == "Equipment").Sum(b => b.ActualCost);
                 decimal setups = evt.ExpenseSetups.Sum(x => x.Cost);
+                decimal productionTotal = equipBudget + setups;
 
-                decimal totalOut = general + speakers + awards + logistics + setups;
+                decimal logisticBudget = evt.Budgets.Where(b => b.Category == "Logistics").Sum(b => b.ActualCost);
+                decimal logisticSpecific = evt.ExpenseLogistics.Sum(x => x.Cost);
+                decimal logisticsTotal = logisticBudget + logisticSpecific;
 
-                // --- C. CỘNG DỒN VÀO TỔNG HỆ THỐNG ---
+                decimal awards = evt.ExpenseAwards.Sum(x => x.Total);
+                decimal other = evt.Budgets.Where(b => b.Category == "Other").Sum(b => b.ActualCost);
+
+                decimal totalOut = marketing + fandb + venue + hrTotal + productionTotal + logisticsTotal + awards + other;
+
+                // CỘNG DỒN VÀO TỔNG
                 model.TotalGrants += grant;
                 model.TotalSponsorships += sponsorRev;
                 model.TotalTicketSales += ticketRev;
                 model.TotalSystemOutflow += totalOut;
+                model.TotalMarketingSpend += marketing;
 
-                // Cộng dồn chi tiết chi phí (để vẽ biểu đồ)
-                model.CostGeneral += general;
-                model.CostSpeakers += speakers;
+                model.CostMarketing += marketing;
+                model.CostFandB += fandb;
+                model.CostVenue += venue;
+                model.CostHR += hrTotal;
+                model.CostProduction += productionTotal;
+                model.CostLogistics += logisticsTotal;
                 model.CostAwards += awards;
-                model.CostLogistics += logistics;
-                model.CostSetup += setups;
+                model.CostGeneral += other;
 
-                // Thêm vào danh sách tóm tắt
                 model.EventSummaries.Add(new EventFinanceSummary
                 {
                     EventId = evt.Id,
                     EventName = evt.Name,
+                    Status = evt.IsActive ? "Active" : "Closed",
                     Revenue = totalIn,
-                    Expenses = totalOut, // Profit sẽ tự tính trong Model (Revenue - Expenses)
-                    Status = evt.IsActive ? "Active" : "Closed"
+                    Expenses = totalOut,
+                    RevTickets = ticketRev,
+                    RevSponsors = sponsorRev,
+                    RevGrants = grant,
+                    ExpMarketing = marketing,
+                    ExpFandB = fandb,
+                    ExpVenue = venue,
+                    ExpHR = hrTotal,
+                    ExpProduction = productionTotal,
+                    ExpLogistics = logisticsTotal,
+                    ExpAwards = awards,
+                    ExpOther = other,
+                    ExpSetup = setups,
+                    ExpGeneral = other
                 });
             }
 
-            // Tổng thu toàn hệ thống
-            model.TotalSystemInflow = model.TotalTicketSales + model.TotalSponsorships + model.TotalGrants;
+            model.TotalSystemInflow = model.TotalGrants + model.TotalSponsorships + model.TotalTicketSales;
+            if (model.TotalMarketingSpend > 0)
+                model.MarketingROI = ((model.TotalSystemInflow - model.TotalMarketingSpend) / model.TotalMarketingSpend) * 100;
 
-            // --- D. DỮ LIỆU BIỂU ĐỒ XU HƯỚNG (6 THÁNG GẦN NHẤT) ---
+            // CHART DATA
             var sixMonthsAgo = DateTime.Now.AddMonths(-5);
             for (int i = 0; i < 6; i++)
             {
                 var month = sixMonthsAgo.AddMonths(i);
                 model.ChartLabels.Add(month.ToString("MMM yyyy"));
 
-                // Lọc sự kiện trong tháng này
                 var eventsInMonth = events.Where(e => e.StartDate.Month == month.Month && e.StartDate.Year == month.Year).ToList();
-
-                decimal monthRev = 0;
-                decimal monthExp = 0;
+                decimal mRev = 0, mExp = 0;
 
                 foreach (var e in eventsInMonth)
                 {
-                    // Tính lại doanh thu vé cho tháng này
                     decimal t = e.Registrations
                         .Where(r => r.Status == "Confirmed" || r.Status == "CheckedIn")
                         .Sum(r => r.TicketType != null ? r.TicketType.Price : e.TicketPrice);
-
                     decimal s = e.Sponsors.Sum(x => x.Amount);
 
-                    monthRev += (t + s + e.GrantAmount);
-                    monthExp += (e.Budgets.Sum(b => b.ActualCost) +
-                                 e.ExpenseSpeakers.Sum(x => x.Total) +
-                                 e.ExpenseAwards.Sum(x => x.Total) +
-                                 e.ExpenseLogistics.Sum(x => x.Cost) +
-                                 e.ExpenseSetups.Sum(x => x.Cost));
+                    mRev += (t + s + e.GrantAmount);
+                    mExp += e.Budgets.Sum(b => b.ActualCost) +
+                            e.ExpenseSpeakers.Sum(x => x.Total) +
+                            e.ExpenseAwards.Sum(x => x.Total) +
+                            e.ExpenseLogistics.Sum(x => x.Cost) +
+                            e.ExpenseSetups.Sum(x => x.Cost);
                 }
+                model.MonthlyRevenue.Add(mRev);
+                model.MonthlyExpenses.Add(mExp);
 
-                model.MonthlyRevenue.Add(monthRev);
-                model.MonthlyExpenses.Add(monthExp);
+                decimal mProfit = mRev - mExp;
+                model.MonthlyProfit.Add(mProfit);
+
+                // Best Month Logic (Simple)
+                if (mProfit > model.BestMonthProfit)
+                {
+                    model.BestMonth = $"{month:MMM} ({mProfit:N0})";
+                    model.BestMonthProfit = mProfit;
+                }
             }
 
             return model;

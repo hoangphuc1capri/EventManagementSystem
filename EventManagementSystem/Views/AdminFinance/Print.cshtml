@@ -7,44 +7,41 @@
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <title>Evensys Financial Report</title>
-
+    <title>Financial Report - FY @Model.SelectedYear</title>
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <!-- Brand Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 
     <style>
         :root {
             --ev-navy: #0B2447;
             --ev-teal: #00D2D3;
-            --ev-gray: #f8f9fa;
+            --ev-gray: #f8fafc;
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* Nền xám cho khu vực ngoài trang in */
+            padding: 20px;
             color: #1e293b;
-            background: #fff;
-            font-size: 14px;
         }
 
-        /* --- HEADER & BRANDING --- */
-        .report-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            padding-bottom: 20px;
-            border-bottom: 3px solid var(--ev-navy);
-            margin-bottom: 40px;
+        /* Trang A4 */
+        .report-page {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 20mm;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
         }
 
+        /* Branding */
         .brand-logo {
-            font-size: 28px;
             font-weight: 800;
+            font-size: 28px;
             line-height: 1;
-        }
-
-        .text-navy {
             color: var(--ev-navy);
         }
 
@@ -52,336 +49,235 @@
             color: var(--ev-teal);
         }
 
-        .text-gradient-sys {
-            background: linear-gradient(90deg, #00D2D3, #2ecc71);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
         .report-title {
-            text-align: right;
-        }
-
-            .report-title h1 {
-                font-size: 24px;
-                font-weight: 800;
-                text-transform: uppercase;
-                color: var(--ev-navy);
-                margin: 0;
-            }
-
-        .report-meta {
-            font-size: 12px;
-            color: #64748b;
-        }
-
-        /* --- SUMMARY CARDS --- */
-        .summary-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 20px;
-            margin-bottom: 40px;
-        }
-
-        .summary-card {
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 20px;
-            position: relative;
-            overflow: hidden;
-        }
-
-            .summary-card.primary {
-                background-color: #f0f9ff;
-                border-left: 5px solid var(--ev-navy);
-            }
-
-            .summary-card.danger {
-                background-color: #fef2f2;
-                border-left: 5px solid #dc3545;
-            }
-
-            .summary-card.success {
-                background-color: #f0fdf4;
-                border-left: 5px solid var(--ev-teal);
-            }
-
-        .summary-label {
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-weight: 700;
-            color: #64748b;
-        }
-
-        .summary-value {
             font-size: 24px;
             font-weight: 800;
-            margin-top: 5px;
+            text-transform: uppercase;
             color: var(--ev-navy);
+            letter-spacing: -0.5px;
         }
 
-        /* --- SECTION HEADERS --- */
+        .report-subtitle {
+            font-size: 16px;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        /* Sections */
         .section-header {
+            margin-top: 30px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--ev-navy);
+            padding-bottom: 8px;
+        }
+
+        .section-title {
             font-size: 14px;
             font-weight: 700;
             text-transform: uppercase;
             color: var(--ev-navy);
-            margin-bottom: 15px;
-            display: flex;
-            align-items: center;
+            letter-spacing: 1px;
         }
 
-            .section-header::after {
-                content: "";
-                flex: 1;
-                height: 1px;
-                background: #e2e8f0;
-                margin-left: 15px;
-            }
-
-        /* --- TABLE STYLING --- */
+        /* Tables */
         .table-custom {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 30px;
+            font-size: 14px;
         }
 
             .table-custom th {
-                background-color: var(--ev-navy);
-                color: white;
+                background-color: var(--ev-gray);
                 text-transform: uppercase;
-                font-size: 11px;
-                padding: 12px 10px;
-                text-align: left;
+                font-size: 12px;
+                color: #475569;
+                border-bottom: 2px solid #cbd5e1;
             }
 
             .table-custom td {
-                padding: 10px;
-                border-bottom: 1px solid #e2e8f0;
+                vertical-align: middle;
             }
 
-            .table-custom tr:nth-child(even) {
-                background-color: #f8fafc;
-            }
-
-        .text-right {
-            text-align: right;
-        }
-
-        .fw-bold {
+        .total-row {
+            background-color: var(--ev-navy) !important;
+            color: white !important;
             font-weight: 700;
         }
 
-        /* --- FOOTER --- */
-        .report-footer {
-            margin-top: 50px;
-            border-top: 1px solid #e2e8f0;
-            padding-top: 20px;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .signature-box {
-            width: 200px;
-            text-align: center;
-        }
-
-        .signature-line {
-            margin-top: 60px;
-            border-top: 1px solid #000;
-            width: 100%;
-        }
-
-        /* PRINT SETTINGS */
-        .no-print {
-            text-align: center;
-            margin: 20px 0;
+        /* Summary Box */
+        .summary-box {
+            background: var(--ev-gray);
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
             padding: 20px;
-            background: #f1f5f9;
-            border-bottom: 1px solid #ddd;
         }
 
-        @@media print {
-            .no-print {
-                display: none;
+            .summary-box .display-5 {
+                letter-spacing: -1px;
             }
 
+        /* Print Settings */
+        @@media print {
             body {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
+                background: white;
                 padding: 0;
             }
 
-            .summary-card {
-                break-inside: avoid;
+            .report-page {
+                box-shadow: none;
+                border: none;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .total-row {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                background-color: #0B2447 !important;
+                color: white !important;
+            }
+
+            .section-header {
+                border-bottom-color: #0B2447 !important;
             }
         }
     </style>
 </head>
 <body>
 
-    <!-- CONTROL PANEL (Không in ra) -->
-    <div class="no-print">
-        <div class="container" style="max-width: 600px;">
-            <div class="d-flex gap-2 justify-content-center">
-                <button onclick="window.print()" class="btn btn-primary fw-bold px-4">🖨️ Print Report</button>
-                <button onclick="window.close()" class="btn btn-secondary px-4">Close Window</button>
-            </div>
-            <p class="mt-2 text-muted small">Tip: Enable "Background graphics" in print settings for best results.</p>
+    <!-- ACTION BAR -->
+    <div class="no-print text-center mb-4">
+        <div class="bg-white p-2 rounded shadow-sm d-inline-flex gap-2">
+            <button onclick="window.print()" class="btn btn-primary fw-bold px-4" style="background-color: #0B2447; border: none;">
+                <i class="bi bi-printer-fill me-2"></i> Print / Save as PDF
+            </button>
+            <button onclick="window.close()" class="btn btn-outline-secondary px-4 fw-bold">Close</button>
         </div>
     </div>
 
-    <!-- REPORT CONTENT A4 -->
-    <div class="container" style="max-width: 210mm; margin: 0 auto; padding: 20px;">
+    <!-- REPORT CONTENT -->
+    <div class="report-page">
 
-        <!-- HEADER -->
-        <div class="report-header">
-            <div class="brand">
-                <div class="brand-logo">
-                    <span class="text-navy">Even</span><span class="text-gradient-sys">sys</span>
-                </div>
-                <div class="small text-muted">Event Management Solutions</div>
+        <!-- 1. HEADER -->
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+            <div>
+                <div class="brand-logo">Even<span class="text-teal">sys</span></div>
+                <div class="small text-muted fw-bold mt-1">Event Management System</div>
             </div>
-            <div class="report-title">
-                <h1>Financial Report</h1>
-                <div class="report-meta">
-                    Report ID: #RPT-@DateTime.Now.ToString("yyyyMMdd-HHmm") <br>
-                    Generated: @DateTime.Now.ToString("MMMM dd, yyyy - HH:mm")
+            <div class="text-end">
+                <h1 class="report-title">Annual Performance</h1>
+                <div class="report-subtitle">Financial Year: @Model.SelectedYear</div>
+                <div class="text-muted small mt-2">Generated: @DateTime.Now.ToString("dd MMMM, yyyy")</div>
+            </div>
+        </div>
+
+        <!-- 2. EXECUTIVE SUMMARY -->
+        <div class="section-header"><span class="section-title">I. Executive Summary</span></div>
+        <div class="row g-3">
+            <div class="col-4">
+                <div class="summary-box">
+                    <h2 class="metric-val text-success">@Model.TotalSystemInflow.ToString("N0")</h2>
+                    <span class="metric-lbl">Total Revenue</span>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="summary-box">
+                    <h2 class="metric-val text-danger">@Model.TotalSystemOutflow.ToString("N0")</h2>
+                    <span class="metric-lbl">Total Expenses</span>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="summary-box">
+                    <h2 class="metric-val @(Model.TotalBalance >= 0 ? "text-primary" : "text-danger")">
+                        @Model.TotalBalance.ToString("N0")
+                    </h2>
+                    <span class="metric-lbl">Net Profit / Loss</span>
                 </div>
             </div>
         </div>
 
-        <!-- I. EXECUTIVE SUMMARY -->
-        <div class="section-header">01. Executive Summary</div>
-
-        <div class="summary-grid">
-            <!-- Total Revenue -->
-            <div class="summary-card primary">
-                <div class="summary-label">Total Inflow (Revenue)</div>
-                <div class="summary-value text-navy">@Model.TotalSystemInflow.ToString("N0")</div>
-                <div class="small text-muted mt-2">
-                    Grants, Sponsorships & Tickets
-                </div>
-            </div>
-
-            <!-- Total Expenses -->
-            <div class="summary-card danger">
-                <div class="summary-label">Total Outflow (Expenses)</div>
-                <div class="summary-value text-danger">@Model.TotalSystemOutflow.ToString("N0")</div>
-                <div class="small text-muted mt-2">
-                    Across @Model.EventSummaries.Count Events
-                </div>
-            </div>
-
-            <!-- Net Profit -->
-            <div class="summary-card success">
-                <div class="summary-label">Net Balance</div>
-                <div class="summary-value text-teal">@Model.TotalBalance.ToString("N0")</div>
-                <div class="small text-muted mt-2">
-                    @(Model.TotalBalance >= 0 ? "System Surplus" : "System Deficit")
-                </div>
-            </div>
-        </div>
-
-        <!-- II. BREAKDOWN -->
-        <div class="section-header">02. Financial Composition</div>
-        <div class="row mb-5" style="font-size: 12px;">
-            <div class="col-6">
-                <h6 class="fw-bold text-navy mb-2">Revenue Sources</h6>
-                <table class="table-custom" style="margin-bottom: 0;">
-                    <tr>
-                        <td>Ticket Sales</td>
-                        <td class="text-right fw-bold">@Model.TotalTicketSales.ToString("N0")</td>
-                    </tr>
-                    <tr>
-                        <td>Sponsorships</td>
-                        <td class="text-right fw-bold">@Model.TotalSponsorships.ToString("N0")</td>
-                    </tr>
-                    <tr>
-                        <td>Allocated Grants</td>
-                        <td class="text-right fw-bold">@Model.TotalGrants.ToString("N0")</td>
-                    </tr>
-                </table>
-            </div>
-            <div class="col-6">
-                <h6 class="fw-bold text-navy mb-2">Expense Allocation</h6>
-                <table class="table-custom" style="margin-bottom: 0;">
-                    <tr>
-                        <td>General / Budget</td>
-                        <td class="text-right fw-bold">@Model.CostGeneral.ToString("N0")</td>
-                    </tr>
-                    <tr>
-                        <td>Specialized Costs</td>
-                        <td class="text-right fw-bold">@((Model.CostSpeakers + Model.CostAwards + Model.CostLogistics + Model.CostSetup).ToString("N0"))</td>
-                    </tr>
-                </table>
-            </div>
-        </div>
-
-        <!-- III. DETAILED EVENT PERFORMANCE -->
-        <div class="section-header">03. Event Performance Detail</div>
-
-        <table class="table-custom">
+        <!-- 3. COST STRUCTURE ANALYSIS -->
+        <div class="section-header"><span class="section-title">II. Cost Structure Analysis</span></div>
+        <table class="table table-custom table-sm">
             <thead>
                 <tr>
-                    <th style="width: 5%">#</th>
-                    <th style="width: 35%">Event Name</th>
-                    <th style="width: 15%" class="text-center">Status</th>
-                    <th style="width: 15%" class="text-right">Revenue</th>
-                    <th style="width: 15%" class="text-right">Expenses</th>
-                    <th style="width: 15%" class="text-right">Profit / Loss</th>
+                    <th class="ps-3">Expense Category</th>
+                    <th class="text-end">Amount (VND)</th>
+                    <th class="text-end" style="width: 15%;">% of Total</th>
                 </tr>
             </thead>
             <tbody>
                 @{
-                    int i = 1;
+                    decimal totalExp = Model.TotalSystemOutflow > 0 ? Model.TotalSystemOutflow : 1;
+                    string Pct(decimal val) => (val / totalExp * 100).ToString("0.0") + "%";
                 }
-                @foreach (var item in Model.EventSummaries.OrderByDescending(x => x.Revenue))
-                {
-                    <tr>
-                        <td>@(i++)</td>
-                        <td class="fw-bold text-navy">@item.EventName</td>
-                        <td class="text-center">
-                            @if (item.Status == "Active")
-                            {
-                                <span style="color: #1cc88a; font-weight: bold;">ACTIVE</span>
-                            }
-                            else
-                            {
+                <tr><td class="ps-3">Marketing & Advertising</td><td class="text-end">@Model.CostMarketing.ToString("N0")</td><td class="text-end">@Pct(Model.CostMarketing)</td></tr>
+                <tr><td class="ps-3">Logistics & Transportation</td><td class="text-end">@Model.CostLogistics.ToString("N0")</td><td class="text-end">@Pct(Model.CostLogistics)</td></tr>
+                <tr><td class="ps-3">Human Resources & Speakers</td><td class="text-end">@Model.CostHR.ToString("N0")</td><td class="text-end">@Pct(Model.CostHR)</td></tr>
+                <tr><td class="ps-3">Venue Rental</td><td class="text-end">@Model.CostVenue.ToString("N0")</td><td class="text-end">@Pct(Model.CostVenue)</td></tr>
+                <tr><td class="ps-3">Production & Setup</td><td class="text-end">@Model.CostProduction.ToString("N0")</td><td class="text-end">@Pct(Model.CostProduction)</td></tr>
+                <tr><td class="ps-3">Awards & Prizes</td><td class="text-end">@Model.CostAwards.ToString("N0")</td><td class="text-end">@Pct(Model.CostAwards)</td></tr>
+                <tr><td class="ps-3">F&B (Food & Beverage)</td><td class="text-end">@Model.CostFandB.ToString("N0")</td><td class="text-end">@Pct(Model.CostFandB)</td></tr>
+                <tr><td class="ps-3">General / Other</td><td class="text-end">@Model.CostGeneral.ToString("N0")</td><td class="text-end">@Pct(Model.CostGeneral)</td></tr>
+            </tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td class="ps-3">TOTAL</td>
+                    <td class="text-end">@Model.TotalSystemOutflow.ToString("N0")</td>
+                    <td class="text-end">100%</td>
+                </tr>
+            </tfoot>
+        </table>
 
-                                <span style="color: #858796;">CLOSED</span>
-                            }
-                        </td>
-                        <td class="text-right">@item.Revenue.ToString("N0")</td>
-                        <td class="text-right">@item.Expenses.ToString("N0")</td>
-                        <td class="text-right fw-bold @(item.Profit >= 0 ? "text-navy" : "text-danger")">
-                            @item.Profit.ToString("N0")
-                        </td>
+        <!-- 4. EVENT PERFORMANCE DETAIL -->
+        <div class="section-header"><span class="section-title">III. Event Performance Breakdown</span></div>
+        <table class="table table-custom table-striped table-sm">
+            <thead>
+                <tr>
+                    <th class="text-start ps-3">Event Name</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-end">Revenue</th>
+                    <th class="text-end">Expenses</th>
+                    <th class="text-end">Profit</th>
+                    <th class="text-end">ROI</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.EventSummaries.OrderByDescending(x => x.Profit))
+                {
+                    decimal roi = item.Expenses > 0 ? (item.Profit / item.Expenses) * 100 : 0;
+                    <tr>
+                        <td class="fw-bold ps-3">@item.EventName</td>
+                        <td class="text-center small">@item.Status</td>
+                        <td class="text-end text-success">@item.Revenue.ToString("N0")</td>
+                        <td class="text-end text-danger">@item.Expenses.ToString("N0")</td>
+                        <td class="text-end fw-bold">@item.Profit.ToString("N0")</td>
+                        <td class="text-end fw-bold">@roi.ToString("0")%</td>
                     </tr>
                 }
             </tbody>
         </table>
 
-        <!-- FOOTER & SIGNATURES -->
-        <div class="report-footer">
-            <div class="signature-box">
-                <p class="fw-bold text-navy">Prepared By</p>
-                <div class="signature-line"></div>
-                <p class="small text-muted">Admin / Accountant</p>
-            </div>
-
-            <div class="signature-box">
-                <p class="fw-bold text-navy">Approved By</p>
-                <div class="signature-line"></div>
-                <p class="small text-muted">Chief Financial Officer (CFO)</p>
-            </div>
+        <!-- 5. MARKETING EFFICIENCY -->
+        <div class="mt-4 p-3 border rounded text-center bg-light">
+            <span class="text-uppercase small fw-bold text-muted me-3">Marketing ROI</span>
+            <span class="fs-4 fw-bolder text-primary">@Model.MarketingROI.ToString("N0")%</span>
+            <p class="mb-0 small text-muted">For every 1 VND spent on Marketing, the system generated @((Model.MarketingROI / 100).ToString("N1")) VND in Revenue.</p>
         </div>
 
-        <div class="text-center mt-4 pt-2 border-top border-secondary opacity-50 small">
-            &copy; 2025 Evensys Management System. Confidential Document.
+        <!-- 6. SIGNATURES -->
+        <div class="row mt-5 pt-5">
+            <div class="col-6 text-center">
+                <p class="fw-bold mb-5 small text-uppercase">Prepared By</p>
+                <div class="border-top w-75 mx-auto pt-2 text-muted small">Event Manager</div>
+            </div>
+            <div class="col-6 text-center">
+                <p class="fw-bold mb-5 small text-uppercase">Approved By</p>
+                <div class="border-top w-75 mx-auto pt-2 text-muted small">Chief Financial Officer (CFO)</div>
+            </div>
         </div>
 
     </div>
+
 </body>
 </html>

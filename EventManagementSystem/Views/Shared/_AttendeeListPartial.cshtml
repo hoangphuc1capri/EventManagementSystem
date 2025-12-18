@@ -1,0 +1,106 @@
+﻿@model IEnumerable<EventManagementSystem.Models.Registration>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="bg-light">
+            <tr>
+                <th class="text-uppercase text-secondary small fw-bold ps-3">#</th>
+                <th class="text-uppercase text-secondary small fw-bold">Participant</th>
+                <th class="text-uppercase text-secondary small fw-bold">Email</th>
+                <th class="text-uppercase text-secondary small fw-bold">Registered</th>
+                <th class="text-uppercase text-secondary small fw-bold">Status</th>
+                <th class="text-uppercase text-secondary small fw-bold">Logistics</th>
+                <th class="text-end pe-3">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model != null && Model.Any())
+            {
+                int index = 1;
+                foreach (var reg in Model.OrderBy(r => r.RegisterDate))
+                {
+                    <tr>
+                        <td class="text-muted small ps-3">@(index++)</td>
+                        <td class="fw-bold text-navy">
+                            @(reg.User?.FullName ?? "Unknown")
+                            @if (reg.TeamId != null)
+                            {
+                                <br>
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">Athlete</span>
+         }
+                        </td>
+                        <td class="text-muted small">@(reg.User?.Email)</td>
+                        <td class="text-muted small">@reg.RegisterDate.ToString("dd/MM HH:mm")</td>
+                        <td>
+                            @if (reg.Status == "Confirmed")
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success">Approved</span>
+                            }
+                            else if (reg.Status == "CheckedIn")
+                            {
+
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">Checked In</span>
+                            }
+                            else if (reg.Status == "Pending")
+                            {
+
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning">Pending</span>
+                            }
+                            else if (reg.Status == "WaitingList")
+                            {
+
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border">Waiting List</span>
+                            }
+                            else if (reg.Status == "PendingPayment")
+                            {
+
+                                <span class="badge bg-info bg-opacity-10 text-info border border-info">Unpaid</span>
+                            }
+                            else
+                            {
+
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">@reg.Status</span>
+                            }
+                        </td>
+                        <td class="small text-muted">
+                            <!-- Hiển thị xe hoặc ghế -->
+                            @if (reg.VehicleId != null)
+                            {
+                                <div><i class="bi bi-bus-front"></i> Bus assigned</div>
+                            }
+                            @if (reg.SeatId != null)
+                            {
+                                <div><i class="bi bi-chair"></i> Seat booked</div>
+                            }
+                        </td>
+                        <td class="text-end pe-3">
+                            @if (User.IsInRole("EventManager") || User.IsInRole("Admin"))
+                            {
+                                @if (reg.Status == "Pending" || reg.Status == "WaitingList")
+                                {
+                                    <a asp-controller="Events" asp-action="ApproveUser" asp-route-registrationId="@reg.Id" class="btn btn-sm btn-success shadow-sm" title="Approve">
+                                        <i class="bi bi-check-lg"></i>
+                                    </a>
+                                }
+                                @if (reg.Status != "Cancelled" && reg.Status != "CheckedIn")
+                                {
+                                    <a asp-controller="Events" asp-action="CancelUser" asp-route-registrationId="@reg.Id" class="btn btn-sm btn-light text-danger border ms-1" onclick="return confirm('Cancel this registration?');" title="Cancel">
+                                        <i class="bi bi-x-lg"></i>
+                                    </a>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted fst-italic">
+                        No participants found.
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
