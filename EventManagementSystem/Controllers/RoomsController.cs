@@ -138,107 +138,82 @@ namespace EventManagementSystem.Controllers
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null) return NotFound();
-
             var room = await _context.Rooms
-                .Include(r => r.Sections)
-                    .ThenInclude(s => s.Seats)
+                .Include(r => r.Sections).ThenInclude(s => s.Seats)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
-
             if (room == null) return NotFound();
-
             return View(room);
         }
 
+
         // POST: Rooms/AddSection (Thêm khu vực & tự sinh ghế)
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AddSection(int roomId, string name, SectionType type, int? rowCount, int? colCount, int? capacity, decimal basePrice)
+        public async Task<IActionResult> AddSection([FromBody] SectionCreateModel model)
         {
-            var room = await _context.Rooms.FindAsync(roomId);
-            if (room == null) return NotFound();
+            // 1. Tính toán kích thước hiển thị mặc định
+            int defaultWidth = 200;
+            int defaultHeight = 150;
 
+            // Nếu là Seated: Tự tính rộng/cao dựa trên số ghế (mỗi ghế ~35px + gap)
+            if (model.Type == SectionType.Seated)
+            {
+                defaultWidth = (model.ColCount * 35) + 20; // +padding
+                defaultHeight = (model.RowCount * 35) + 40; // +header height
+            }
+            // Nếu là Visual: Lấy kích thước người dùng nhập
+            else if (model.Type == SectionType.Visual)
+            {
+                defaultWidth = model.Width > 0 ? model.Width : 300;
+                defaultHeight = model.Height > 0 ? model.Height : 100;
+            }
+
+            // 2. Tạo đối tượng Section
             var section = new Section
             {
-                RoomId = roomId,
-                Name = name,
-                Type = type,
-                BasePrice = basePrice,
+                RoomId = model.RoomId,
+                Name = model.Name,
+                Type = model.Type,
+                BasePrice = model.Type == SectionType.Visual ? 0 : model.BasePrice, // Visual thì giá = 0
+                RowCount = model.RowCount,
+                ColCount = model.ColCount,
+                Capacity = model.Type == SectionType.Seated ? (model.RowCount * model.ColCount) : model.Capacity,
+
+                // Tọa độ & Kích thước
                 X = 50,
-                Y = 50
+                Y = 50,
+                Width = defaultWidth,
+                Height = defaultHeight,
+                ColorCode = GetColorByType(model.Type) // Hàm helper chọn màu
             };
 
-            // Logic tùy theo loại khu vực
-            if (type == SectionType.Seated && rowCount.HasValue && colCount.HasValue)
+            // 3. Sinh ghế (Chỉ cho Seated)
+            if (model.Type == SectionType.Seated)
             {
-                section.RowCount = rowCount.Value;
-                section.ColCount = colCount.Value;
-                section.Capacity = rowCount.Value * colCount.Value;
-
-                // Tự động sinh ghế
                 var seats = new List<Seat>();
-                char[] rowLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
-
-                for (int r = 0; r < section.RowCount; r++)
+                char[] rows = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray();
+                for (int r = 0; r < model.RowCount; r++)
                 {
-                    for (int c = 1; c <= section.ColCount; c++)
+                    string rowName = r < 26 ? rows[r].ToString() : "R" + (r + 1);
+                    for (int c = 1; c <= model.ColCount; c++)
                     {
-                        seats.Add(new Seat
-                        {
-                            Name = $"{rowLetters[r]}-{c:00}", // A-01, A-02...
-                            RowIndex = r,
-                            ColIndex = c
-                        });
+                        seats.Add(new Seat { Name = $"{rowName}-{c}", RowIndex = r, ColIndex = c });
                     }
                 }
                 section.Seats = seats;
-            }
-            else if (type == SectionType.Standing && capacity.HasValue)
-            {
-                section.Capacity = capacity.Value;
-            }
-            else if (type == SectionType.Object)
-            {
-                // Object không cần ghế, không cần sức chứa, giá = 0
-                section.Capacity = 0;
-                section.BasePrice = 0;
-                // Có thể set Width/Height khác nếu muốn (ví dụ Sân khấu thì to hơn)
             }
 
             _context.Sections.Add(section);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "New section has been added.";
-            return RedirectToAction("Details", new { id = roomId });
+            return Json(new { success = true });
         }
 
-        // POST: Rooms/DeleteSection
+        // ==========================================
+        // API: LƯU VỊ TRÍ & KÍCH THƯỚC (DRAG & DROP)
+        // ==========================================
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteSection(int sectionId)
-        {
-            var section = await _context.Sections.Include(s => s.Seats).FirstOrDefaultAsync(s => s.Id == sectionId);
-            if (section == null) return NotFound();
-
-            var roomId = section.RoomId;
-            // Xóa các ghế con trước
-            _context.Seats.RemoveRange(section.Seats);
-            // Xóa section cha
-            _context.Sections.Remove(section);
-
-            await _context.SaveChangesAsync();
-            TempData["Success"] = "Section has been deleted.";
-            return RedirectToAction("Details", new { id = roomId });
-        }
-        public class SectionPosition
-        {
-            public int Id { get; set; }
-            public int X { get; set; }
-            public int Y { get; set; }
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> UpdatePositions([FromBody] List<SectionPosition> positions)
+        public async Task<IActionResult> UpdatePositions([FromBody] List<SectionPositionModel> positions)
         {
             foreach (var pos in positions)
             {
@@ -247,14 +222,67 @@ namespace EventManagementSystem.Controllers
                 {
                     section.X = pos.X;
                     section.Y = pos.Y;
+                    section.Width = pos.Width;
+                    section.Height = pos.Height;
                 }
             }
             await _context.SaveChangesAsync();
             return Ok();
         }
+
+        // POST: Xóa Section
+        [HttpPost]
+        public async Task<IActionResult> DeleteSection(int sectionId)
+        {
+            var section = await _context.Sections.Include(s => s.Seats).FirstOrDefaultAsync(s => s.Id == sectionId);
+            if (section != null)
+            {
+                _context.Seats.RemoveRange(section.Seats);
+                _context.Sections.Remove(section);
+                await _context.SaveChangesAsync();
+            }
+            return Ok();
+        }
+
+        // Helper chọn màu
+        private string GetColorByType(SectionType type)
+        {
+            return type switch
+            {
+                SectionType.Seated => "#4f46e5", // Indigo
+                SectionType.Standing => "#0ea5e9", // Sky Blue
+                SectionType.Visual => "#334155", // Dark Slate (Sân khấu)
+                _ => "#64748b"
+            };
+        }
+    
+
+    
         private bool RoomExists(int id)
         {
             return _context.Rooms.Any(e => e.Id == id);
         }
     }
+}
+// --- DTO CLASSES ---
+public class SectionCreateModel
+{
+    public int RoomId { get; set; }
+    public string Name { get; set; }
+    public SectionType Type { get; set; }
+    public int RowCount { get; set; }
+    public int ColCount { get; set; }
+    public int Capacity { get; set; }
+    public decimal BasePrice { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+}
+
+public class SectionPositionModel
+{
+    public int Id { get; set; }
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
 }

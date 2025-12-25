@@ -7,10 +7,9 @@ namespace EventManagementSystem.Models
     // Định nghĩa Enum loại khu vực
     public enum SectionType
     {
-        Seated,   // Có ghế ngồi
-        Standing,  // Đứng
-        Object    // <--- THÊM CÁI NÀY (Sân khấu, Cổng, Màn hình, WC...)
-
+        Seated = 0,    // Ghế ngồi (Có vé)
+        Standing = 1,  // Đứng (Có vé)
+        Visual = 2     // Sân khấu, Màn hình, Cổng... (Không bán vé, chỉ hiển thị)
     }
 
     public class Section

@@ -27,12 +27,17 @@
                             <div class="col-md-4">
                                 <div class="form-floating">
                                     <select asp-for="Category" class="form-select bg-light border-0">
-                                        <option value="Other">Other</option>
-                                        <option value="Logistics">Logistics & Venue</option>
-                                        <option value="Marketing">Marketing & PR</option>
-                                        <option value="F&B">Food & Beverage</option>
-                                        <option value="Staff">Staff & Labor</option>
-                                        <option value="Equipment">Equipment & AV</option>
+                                        <option value="">-- Select Category --</option>
+                                        <option value="Marketing">📢 Marketing & Advertising</option>
+                                        <option value="F&B">🍔 Food & Beverage (F&B)</option>
+                                        <option value="Venue">🏢 Venue & Facility Rental</option>
+                                        <option value="HR">👷 Human Resources & Staff</option>
+                                        <option value="Speaker">🎤 Speakers & Guests</option>
+                                        <option value="Production">💡 Production & AV (Audio/Visual)</option>
+                                        <option value="Logistics">🚚 Logistics & Transportation</option>
+                                        <option value="Awards">🏆 Prizes & Awards</option>
+                                        <option value="Equipment">📦 Equipment & Tools</option>
+                                        <option value="Other">📝 Miscellaneous / Other</option>
                                     </select>
                                     <label asp-for="Category">Category</label>
                                 </div>

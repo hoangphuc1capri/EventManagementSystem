@@ -309,72 +309,188 @@
 </style>
 
 @section Scripts {
+    <!-- 1. THƯ VIỆN CHART.JS VÀ PLUGIN DATALABELS -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
     <script>
-        // --- CHART DATA SETUP ---
+        // Đăng ký Plugin
+        Chart.register(ChartDataLabels);
+
+        // --- HÀM RÚT GỌN SỐ TIỀN (VÍ DỤ: 1.5M, 200k) CHO GỌN BIỂU ĐỒ ---
+        const formatCompact = (value) => {
+            if (value === 0) return ""; // Ẩn số 0
+            return Intl.NumberFormat('en-US', {
+                notation: "compact",
+                maximumFractionDigits: 1
+            }).format(value);
+        };
+
+        // --- DATA SETUP ---
         const labels = @Json.Serialize(Model.ChartLabels);
         const revenueData = @Json.Serialize(Model.MonthlyRevenue);
         const expenseData = @Json.Serialize(Model.MonthlyExpenses);
 
-        // --- 1. TREND CHART ---
+        // --- 1. TREND CHART (Line + Bar) ---
         new Chart(document.getElementById('trendChart'), {
             type: 'bar',
             data: {
                 labels: labels,
                 datasets: [
                     {
-                        type: 'line', label: 'Net Profit', data: @Json.Serialize(Model.MonthlyProfit),
-                        borderColor: '#4e73df', borderWidth: 3, fill: false, tension: 0.3, order: 1
+                        type: 'line',
+                        label: 'Net Profit',
+                        data: @Json.Serialize(Model.MonthlyProfit),
+                        borderColor: '#4e73df',
+                        backgroundColor: '#4e73df',
+                        borderWidth: 3,
+                        fill: false,
+                        tension: 0.3,
+                        order: 1,
+                        // Cấu hình nhãn riêng cho đường Line (Nằm trên điểm)
+                        datalabels: {
+                            align: 'top',
+                            anchor: 'start',
+                            color: '#4e73df',
+                            font: { weight: 'bold' },
+                            offset: 4,
+                            formatter: formatCompact
+                        }
                     },
                     {
-                        type: 'bar', label: 'Revenue', data: revenueData,
-                        backgroundColor: 'rgba(28, 200, 138, 0.6)', borderRadius: 4, order: 2
+                        type: 'bar',
+                        label: 'Revenue',
+                        data: revenueData,
+                        backgroundColor: 'rgba(28, 200, 138, 0.7)',
+                        borderRadius: 4,
+                        order: 2,
+                        // Cấu hình nhãn cho cột Thu (Màu xanh)
+                        datalabels: {
+                            align: 'end',
+                            anchor: 'end',
+                            color: '#1cc88a',
+                            font: { size: 11 },
+                            formatter: formatCompact
+                        }
                     },
                     {
-                        type: 'bar', label: 'Expenses', data: expenseData,
-                        backgroundColor: 'rgba(231, 74, 59, 0.6)', borderRadius: 4, order: 3
+                        type: 'bar',
+                        label: 'Expenses',
+                        data: expenseData,
+                        backgroundColor: 'rgba(231, 74, 59, 0.7)',
+                        borderRadius: 4,
+                        order: 3,
+                        // Cấu hình nhãn cho cột Chi (Màu đỏ)
+                        datalabels: {
+                            align: 'end',
+                            anchor: 'end',
+                            color: '#e74a3b',
+                            font: { size: 11 },
+                            formatter: formatCompact
+                        }
                     }
                 ]
             },
             options: {
-                responsive: true, maintainAspectRatio: false,
-                scales: { y: { beginAtZero: true } },
-                plugins: { legend: { position: 'top' } }
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: {
+                    padding: { top: 30 } // Thêm khoảng trống bên trên để số không bị cắt
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) { return formatCompact(value); } // Format trục Y
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        enabled: true, // Vẫn giữ tooltip để xem số chính xác
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.raw.toLocaleString() + ' VND';
+                            }
+                        }
+                    },
+                    // Cấu hình chung cho DataLabels
+                    datalabels: {
+                        display: function(context) {
+                            return context.dataset.data[context.dataIndex] !== 0; // Chỉ hiện nếu khác 0
+                        }
+                    }
+                }
             }
         });
 
-        // --- 2. COST BREAKDOWN CHART ---
+        // --- 2. COST BREAKDOWN (Doughnut) ---
+        // Lọc bỏ các mục có giá trị = 0 để biểu đồ đẹp hơn
+        const costLabelsFull = ['Marketing', 'F&B', 'Venue', 'HR', 'Production', 'Logistics', 'Awards', 'Other'];
+        const costDataFull = [
+            @Model.CostMarketing, @Model.CostFandB, @Model.CostVenue, @Model.CostHR,
+            @Model.CostProduction, @Model.CostLogistics, @Model.CostAwards, @Model.CostGeneral
+        ];
+        const bgColorsFull = ['#e74a3b', '#f6c23e', '#36b9cc', '#4e73df', '#858796', '#1cc88a', '#fd7e14', '#d1d3e2'];
+
+        // Logic lọc dữ liệu > 0
+        let costLabels = [];
+        let costData = [];
+        let costColors = [];
+
+        for(let i=0; i<costDataFull.length; i++) {
+            if(costDataFull[i] > 0) {
+                costLabels.push(costLabelsFull[i]);
+                costData.push(costDataFull[i]);
+                costColors.push(bgColorsFull[i]);
+            }
+        }
+
         new Chart(document.getElementById('costChart'), {
             type: 'doughnut',
             data: {
-                labels: ['Marketing', 'F&B', 'Venue', 'HR', 'Production', 'Logistics', 'Awards', 'Other'],
+                labels: costLabels,
                 datasets: [{
-                            data: [
-                                @Model.CostMarketing,
-                                @Model.CostFandB,    // (Nếu bạn chưa thêm cái này vào ViewModel thì phải thêm, xem bước dưới)
-                                @Model.CostVenue,
-                                @Model.CostHR,
-                                @Model.CostProduction,
-                                @Model.CostLogistics,
-                                @Model.CostAwards,
-                                @Model.CostGeneral
-                                 ],
-                    backgroundColor: [
-                        '#e74a3b', // Marketing (Red)
-                        '#f6c23e', // F&B (Yellow)
-                        '#36b9cc', // Venue (Cyan)
-                        '#4e73df', // HR (Blue)
-                        '#858796', // Production (Gray)
-                        '#1cc88a', // Logistics (Green)
-                        '#fd7e14', // Awards (Orange)
-                        '#d1d3e2'  // Other (Light Gray)
-                    ],
-                    borderWidth: 0
+                    data: costData,
+                    backgroundColor: costColors,
+                    borderWidth: 1,
+                    borderColor: '#fff'
                 }]
             },
             options: {
-                responsive: true, maintainAspectRatio: false, cutout: '70%',
-                plugins: { legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } } }
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { boxWidth: 12, font: { size: 11 } }
+                    },
+                    // Cấu hình số liệu trên biểu đồ tròn
+                    datalabels: {
+                        color: '#fff', // Chữ màu trắng
+                        font: { weight: 'bold', size: 10 },
+                        formatter: (value, ctx) => {
+                            // Tính phần trăm
+                            let sum = 0;
+                            let dataArr = ctx.chart.data.datasets[0].data;
+                            dataArr.map(data => { sum += data; });
+                            let percentage = (value*100 / sum).toFixed(0) + "%";
+
+                            // Chỉ hiện nếu > 5% để đỡ rối
+                            if ((value*100 / sum) < 5) return "";
+                            return percentage;
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.raw.toLocaleString() + ' VND';
+                            }
+                        }
+                    }
+                }
             }
         });
     </script>
