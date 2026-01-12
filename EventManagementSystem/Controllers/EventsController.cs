@@ -252,13 +252,23 @@ namespace EventManagementSystem.Controllers
                 ModelState.AddModelError("EndDate", "End date must be after start date.");
             }
 
-            // 2. Gán giá trị mặc định nếu null
+            // 2. Kiểm tra RoomId có tồn tại không
+            if (@event.RoomId > 0)
+            {
+                var roomExists = await _context.Rooms.AnyAsync(r => r.Id == @event.RoomId);
+                if (!roomExists)
+                {
+                    ModelState.AddModelError("RoomId", "Selected room does not exist.");
+                }
+            }
+
+            // 3. Gán giá trị mặc định nếu null
             if (string.IsNullOrEmpty(@event.CreatorId))
             {
                 @event.CreatorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             }
 
-            // 3. Kiểm tra Model hợp lệ
+            // 4. Kiểm tra Model hợp lệ
             if (ModelState.IsValid)
             {
                 _context.Add(@event);
@@ -477,6 +487,20 @@ namespace EventManagementSystem.Controllers
             var ticketType = await _context.TicketTypes.FirstOrDefaultAsync(t => t.Id == ticketTypeId);
 
             if (@event == null) return NotFound();
+
+            // VALIDATION: Kiểm tra event còn active không
+            if (!@event.IsActive)
+            {
+                TempData["Error"] = "This event is not active. Registration is not available.";
+                return RedirectToAction("Details", new { id = eventId });
+            }
+
+            // VALIDATION: Kiểm tra event chưa bắt đầu
+            if (@event.StartDate <= DateTime.Now)
+            {
+                TempData["Error"] = "This event has already started. Registration is closed.";
+                return RedirectToAction("Details", new { id = eventId });
+            }
 
             // VALIDATION: Chặn đăng ký qua TicketType nếu Event có Seated Sections
             bool hasSeatedSections = @event.Room?.Sections?.Any(s => s.Type == SectionType.Seated) ?? false;
@@ -1281,9 +1305,44 @@ namespace EventManagementSystem.Controllers
                 .AsNoTracking()
                 .FirstOrDefaultAsync(e => e.Id == id);
 
-            if (@event == null || @event.Room?.Sections == null || !@event.Room.Sections.Any(s => s.Type == SectionType.Seated))
+            if (@event == null)
+            {
+                return NotFound();
+            }
+
+            // VALIDATION: Kiểm tra event còn active không
+            if (!@event.IsActive)
+            {
+                TempData["Error"] = "This event is not active. Seat selection is not available.";
+                return RedirectToAction("Details", new { id = id });
+            }
+
+            // VALIDATION: Kiểm tra event chưa bắt đầu
+            if (@event.StartDate <= DateTime.Now)
+            {
+                TempData["Error"] = "This event has already started. Seat selection is closed.";
+                return RedirectToAction("Details", new { id = id });
+            }
+
+            if (@event.Room?.Sections == null || !@event.Room.Sections.Any(s => s.Type == SectionType.Seated))
             {
                 // Nếu sự kiện không có khu vực ghế ngồi -> quay về trang đăng ký thường
+                TempData["Error"] = "This event does not have seated sections. Please use regular registration.";
+                return RedirectToAction("Details", new { id = id });
+            }
+
+            // VALIDATION: Kiểm tra user chưa đăng ký event này
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var existingRegistration = await _context.Registrations
+                .FirstOrDefaultAsync(r => r.EventId == id && r.UserId == userId);
+            if (existingRegistration != null)
+            {
+                if (existingRegistration.Status == "PendingPayment")
+                {
+                    TempData["Info"] = "You have a pending registration. Please complete payment first.";
+                    return RedirectToAction("Index", "Checkout", new { registrationId = existingRegistration.Id });
+                }
+                TempData["Error"] = "You have already registered for this event.";
                 return RedirectToAction("Details", new { id = id });
             }
 
@@ -1308,17 +1367,66 @@ namespace EventManagementSystem.Controllers
                 return Unauthorized();
             }
 
-            // Kiểm tra xem ghế còn trống không (đề phòng 2 người cùng đặt 1 lúc)
+            // VALIDATION: Lấy thông tin event
+            var @event = await _context.Events
+                .Include(e => e.Room)
+                .FirstOrDefaultAsync(e => e.Id == eventId);
+            if (@event == null)
+            {
+                return NotFound();
+            }
+
+            // VALIDATION: Kiểm tra event còn active không
+            if (!@event.IsActive)
+            {
+                TempData["Error"] = "This event is not active. Seat booking is not available.";
+                return RedirectToAction("Details", new { id = eventId });
+            }
+
+            // VALIDATION: Kiểm tra event chưa bắt đầu
+            if (@event.StartDate <= DateTime.Now)
+            {
+                TempData["Error"] = "This event has already started. Seat booking is closed.";
+                return RedirectToAction("Details", new { id = eventId });
+            }
+
+            // VALIDATION: Kiểm tra user chưa đăng ký event này
+            var existingRegistration = await _context.Registrations
+                .FirstOrDefaultAsync(r => r.EventId == eventId && r.UserId == userId);
+            if (existingRegistration != null)
+            {
+                if (existingRegistration.Status == "PendingPayment")
+                {
+                    return RedirectToAction("Index", "Checkout", new { registrationId = existingRegistration.Id });
+                }
+                TempData["Error"] = "You have already registered for this event.";
+                return RedirectToAction("Details", new { id = eventId });
+            }
+
+            // VALIDATION: Lấy thông tin ghế và kiểm tra tồn tại
+            var seat = await _context.Seats
+                .Include(s => s.Section)
+                    .ThenInclude(sec => sec!.Room)
+                .FirstOrDefaultAsync(s => s.Id == seatId);
+            if (seat == null || seat.Section == null)
+            {
+                return NotFound();
+            }
+
+            // VALIDATION: Kiểm tra ghế thuộc về room của event
+            if (seat.Section.RoomId != @event.RoomId)
+            {
+                TempData["Error"] = "This seat does not belong to the event's room.";
+                return RedirectToAction("SeatSelection", new { id = eventId });
+            }
+
+            // VALIDATION: Kiểm tra xem ghế còn trống không (đề phòng 2 người cùng đặt 1 lúc)
             bool isSeatTaken = await _context.Registrations.AnyAsync(r => r.EventId == eventId && r.SeatId == seatId);
             if (isSeatTaken)
             {
                 TempData["Error"] = "Sorry, this seat has just been taken. Please choose another one.";
                 return RedirectToAction("SeatSelection", new { id = eventId });
             }
-
-            // Lấy thông tin giá tiền từ ghế/khu vực
-            var seat = await _context.Seats.Include(s => s.Section).FirstOrDefaultAsync(s => s.Id == seatId);
-            if (seat == null || seat.Section == null) return NotFound();
 
             decimal price = seat.Section.BasePrice;
 
@@ -1336,7 +1444,8 @@ namespace EventManagementSystem.Controllers
             _context.Registrations.Add(registration);
             await _context.SaveChangesAsync();
 
-            var @event = await _context.Events
+            // Load lại event với Creator để gửi thông báo
+            @event = await _context.Events
                 .Include(e => e.Creator)
                 .FirstOrDefaultAsync(e => e.Id == eventId);
 

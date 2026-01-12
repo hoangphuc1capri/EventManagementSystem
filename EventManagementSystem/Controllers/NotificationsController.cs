@@ -44,6 +44,26 @@ namespace EventManagementSystem.Controllers
             foreach (var item in unreadNotis) item.IsRead = true;
             await _context.SaveChangesAsync();
 
+            TempData["Success"] = "All notifications marked as read.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // API: Đánh dấu một thông báo là đã đọc
+        [HttpPost]
+        public async Task<IActionResult> MarkAsRead(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var noti = await _context.Notifications
+                .FirstOrDefaultAsync(n => n.Id == id && n.UserId == userId);
+
+            if (noti == null)
+            {
+                return NotFound();
+            }
+
+            noti.IsRead = true;
+            await _context.SaveChangesAsync();
+
             return Ok();
         }
 

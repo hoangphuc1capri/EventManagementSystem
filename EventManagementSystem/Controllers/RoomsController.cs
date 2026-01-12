@@ -143,6 +143,37 @@ namespace EventManagementSystem.Controllers
             {
                 return BadRequest();
             }
+
+            // VALIDATION: Kiểm tra RoomId có tồn tại không
+            var room = await _context.Rooms.FindAsync(model.RoomId);
+            if (room == null)
+            {
+                return Json(new { success = false, error = "Room does not exist." });
+            }
+
+            // VALIDATION: Kiểm tra capacity hợp lệ (nếu là Seated thì capacity = RowCount * ColCount)
+            if (model.Type == SectionType.Seated)
+            {
+                if (model.RowCount <= 0 || model.ColCount <= 0)
+                {
+                    return Json(new { success = false, error = "Row count and column count must be greater than 0 for seated sections." });
+                }
+            }
+            else if (model.Capacity <= 0)
+            {
+                return Json(new { success = false, error = "Capacity must be greater than 0." });
+            }
+
+            // VALIDATION: Kiểm tra tổng capacity của các sections không vượt quá room capacity
+            var existingSectionsCapacity = await _context.Sections
+                .Where(s => s.RoomId == model.RoomId)
+                .SumAsync(s => s.Capacity);
+            int newSectionCapacity = model.Type == SectionType.Seated ? (model.RowCount * model.ColCount) : model.Capacity;
+            if (existingSectionsCapacity + newSectionCapacity > room.Capacity)
+            {
+                return Json(new { success = false, error = $"Total capacity exceeds room capacity. Available: {room.Capacity - existingSectionsCapacity}" });
+            }
+
             // 1. Tính toán kích thước hiển thị mặc định
             int defaultWidth = 200;
             int defaultHeight = 150;
