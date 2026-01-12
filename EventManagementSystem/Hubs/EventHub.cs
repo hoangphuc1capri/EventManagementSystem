@@ -9,5 +9,10 @@ namespace EventManagementSystem.Hubs
         {
             await Clients.All.SendAsync("ReceiveMessage", user, message);
         }
+        public async Task LockSeat(int eventId, int seatId, bool isLocked)
+        {
+            // Gửi tín hiệu đến tất cả mọi người đang xem sơ đồ ghế của sự kiện này
+            await Clients.All.SendAsync("SeatStatusChanged", eventId, seatId, isLocked);
+        }
     }
 }

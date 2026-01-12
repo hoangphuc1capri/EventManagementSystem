@@ -1,7 +1,9 @@
+using EventManagementSystem.Authorization;
 using EventManagementSystem.Data;
 using EventManagementSystem.Hubs;
 using EventManagementSystem.Models;
 using EventManagementSystem.Services; // Nhớ dòng này nếu có EmailService
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -40,6 +42,62 @@ builder.Services.AddSingleton<SentimentService>();
 // Đăng ký AI Service
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<EventManagementSystem.Services.AiService>();
+builder.Services.AddScoped<EventManagementSystem.Services.NotificationService>();
+// ==================================================================
+// AUTHORIZATION POLICIES
+// ==================================================================
+builder.Services.AddAuthorization(options =>
+{
+    // Event Management Policies
+    options.AddPolicy(Policies.CanManageEvents, policy =>
+        policy.RequireRole("Admin", "EventManager"));
+    
+    options.AddPolicy(Policies.CanCreateEvents, policy =>
+        policy.RequireRole("Admin", "EventManager"));
+    
+    options.AddPolicy(Policies.CanEditOwnEvents, policy =>
+        policy.RequireRole("Admin", "EventManager"));
+    
+    options.AddPolicy(Policies.CanViewAllEvents, policy =>
+        policy.RequireRole("Admin", "EventManager", "Staff"));
+
+    // Budget & Finance
+    options.AddPolicy(Policies.CanManageBudget, policy =>
+        policy.RequireRole("Admin", "EventManager"));
+    
+    options.AddPolicy(Policies.CanViewFinance, policy =>
+        policy.RequireRole("Admin"));
+
+    // Attendance
+    options.AddPolicy(Policies.CanManageAttendance, policy =>
+        policy.RequireRole("Admin", "EventManager", "Staff"));
+    
+    options.AddPolicy(Policies.CanCheckIn, policy =>
+        policy.RequireRole("Admin", "EventManager", "Staff"));
+
+    // Tasks
+    options.AddPolicy(Policies.CanManageTasks, policy =>
+        policy.RequireRole("Admin", "EventManager", "Staff"));
+
+    // Dashboard
+    options.AddPolicy(Policies.CanViewDashboard, policy =>
+        policy.RequireRole("Admin", "EventManager", "Staff"));
+
+    // Equipment
+    options.AddPolicy(Policies.CanManageEquipment, policy =>
+        policy.RequireRole("Admin", "EventManager"));
+
+    // Incidents
+    options.AddPolicy(Policies.CanViewAllIncidents, policy =>
+        policy.RequireRole("Admin", "EventManager"));
+
+    // User Management
+    options.AddPolicy(Policies.CanManageUsers, policy =>
+        policy.RequireRole("Admin"));
+});
+
+// Register Resource-Based Authorization Handler
+builder.Services.AddScoped<IAuthorizationHandler, EventAuthorizationHandler>();
 var app = builder.Build();
 
 // === SEED DATA (Tạo Admin mặc định) ===

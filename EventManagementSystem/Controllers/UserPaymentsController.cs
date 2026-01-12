@@ -29,7 +29,7 @@ namespace EventManagementSystem.Controllers
 
             // Lọc lại ở Client side cho chắc chắn (Lấy những vé có tiền)
             var billableTransactions = transactions
-                .Where(r => (r.TicketType != null && r.TicketType.Price > 0) || r.Event.TicketPrice > 0)
+                .Where(r => (r.TicketType != null && r.TicketType.Price > 0) || (r.Event != null && r.Event.TicketPrice > 0))
                 .ToList();
 
             return View(billableTransactions);

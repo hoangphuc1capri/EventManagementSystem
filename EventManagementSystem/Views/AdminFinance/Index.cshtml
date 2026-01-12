@@ -1,143 +1,154 @@
 ﻿@model EventManagementSystem.Models.SystemFinanceViewModel
 @{
     ViewData["Title"] = "Financial HQ";
+
+    // --- PHÉP TÍNH AN TOÀN TRÁNH LỖI DIVIDE BY ZERO ---
+    decimal ticketPct = Model.TotalSystemInflow > 0 ? (Model.TotalTicketSales / Model.TotalSystemInflow * 100) : 0;
+    decimal sponsorPct = Model.TotalSystemInflow > 0 ? (Model.TotalSponsorships / Model.TotalSystemInflow * 100) : 0;
+    decimal grantPct = Model.TotalSystemInflow > 0 ? (Model.TotalGrants / Model.TotalSystemInflow * 100) : 0;
+    decimal marketingWeight = Model.TotalSystemOutflow > 0 ? (Model.TotalMarketingSpend / Model.TotalSystemOutflow * 100) : 0;
 }
 
-<div class="container-fluid py-4">
+<div class="container-fluid py-4 animate-up">
 
-    <!-- 1. HEADER & BỘ LỌC -->
+    <!-- 1. HEADER & GLOBAL FILTERS -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <div>
-            <h1 class="h3 fw-bold text-navy"><i class="bi bi-bank2 me-2 text-teal"></i> Financial Headquarters</h1>
-            <p class="text-muted small mb-0">System-wide financial performance & cost analysis.</p>
+            <h1 class="h3 fw-bold text-navy mb-1"><i class="bi bi-bank2 me-2 text-teal"></i> Financial Headquarters</h1>
+            <p class="text-muted small mb-0">Analysis and reporting for the @Model.SelectedYear fiscal period.</p>
         </div>
 
         <div class="d-flex gap-2">
-            <!-- Form lọc năm -->
-            <form method="get" class="d-flex align-items-center bg-white shadow-sm rounded-pill px-2 border">
-                <i class="bi bi-calendar-range text-muted ms-2"></i>
+            <!-- Year Selector -->
+            <form method="get" class="d-flex align-items-center bg-white shadow-sm rounded-pill px-3 border">
+                <i class="bi bi-calendar-check text-teal me-2"></i>
                 <select name="year" class="form-select border-0 bg-transparent fw-bold text-navy py-2" onchange="this.form.submit()" style="width: auto; cursor: pointer;">
                     @foreach (var y in Model.AvailableYears)
                     {
-                        <!option value="@y" @(y == Model.SelectedYear ? "selected" : "")>Fiscal Year @y</!option>
+                        <!option value="@y" @(y == Model.SelectedYear ? "selected" : "")>Year @y</!option>
                     }
                 </select>
             </form>
 
-            <!-- Nút In & Xuất -->
-            <a asp-action="Print" target="_blank" class="btn btn-light shadow-sm fw-bold rounded-pill border">
-                <i class="bi bi-printer me-2"></i> Print Report
+            <a href="/AdminFinance/Print?year=@Model.SelectedYear" target="_blank" class="btn btn-light shadow-sm fw-bold rounded-pill border px-4">
+                <i class="bi bi-printer me-2"></i> Print PDF
             </a>
-            <a asp-action="Export" class="btn btn-primary-ev shadow-sm fw-bold rounded-pill">
+            <a href="/AdminFinance/Export?year=@Model.SelectedYear" class="btn btn-primary-ev shadow-sm fw-bold rounded-pill px-4">
                 <i class="bi bi-file-earmark-excel me-2"></i> Export Data
             </a>
         </div>
     </div>
 
-    <!-- 2. KPI CARDS (CHỈ SỐ CHÍNH) -->
+    <!-- 2. EXECUTIVE KPI CARDS -->
     <div class="row g-4 mb-4">
-        <!-- Tổng Thu -->
+        <!-- Total Inflow Card -->
         <div class="col-xl-3 col-md-6">
             <div class="card card-ev border-0 shadow-sm border-start border-4 border-success h-100">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
                             <div class="text-uppercase fw-bold text-success small ls-1">Total Revenue</div>
                             <div class="h3 mb-0 fw-bold text-navy">@Model.TotalSystemInflow.ToString("N0")</div>
                         </div>
-                        <div class="bg-success bg-opacity-10 text-success rounded-circle p-3"><i class="bi bi-graph-up-arrow fs-3"></i></div>
+                        <div class="bg-success bg-opacity-10 text-success rounded-3 p-2"><i class="bi bi-cash-stack fs-4"></i></div>
                     </div>
-                    <div class="mt-3 small text-muted border-top pt-2">
-                        <div class="d-flex justify-content-between"><span>Tickets:</span> <span class="fw-bold">@((Model.TotalTicketSales / Model.TotalSystemInflow * 100).ToString("0.0"))%</span></div>
-                        <div class="d-flex justify-content-between"><span>Sponsors:</span> <span class="fw-bold">@((Model.TotalSponsorships / Model.TotalSystemInflow * 100).ToString("0.0"))%</span></div>
+                    <div class="mt-3 border-top pt-2">
+                        <div class="d-flex justify-content-between x-small mb-1">
+                            <span class="text-muted">Ticket Sales:</span> <span class="fw-bold text-dark">@ticketPct.ToString("0")%</span>
+                        </div>
+                        <div class="progress" style="height: 4px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: @(ticketPct)%"></div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Tổng Chi -->
+        <!-- Total Outflow Card -->
         <div class="col-xl-3 col-md-6">
             <div class="card card-ev border-0 shadow-sm border-start border-4 border-danger h-100">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
                             <div class="text-uppercase fw-bold text-danger small ls-1">Total Expenses</div>
                             <div class="h3 mb-0 fw-bold text-navy">@Model.TotalSystemOutflow.ToString("N0")</div>
                         </div>
-                        <div class="bg-danger bg-opacity-10 text-danger rounded-circle p-3"><i class="bi bi-cart-x fs-3"></i></div>
+                        <div class="bg-danger bg-opacity-10 text-danger rounded-3 p-2"><i class="bi bi-cart-dash fs-4"></i></div>
                     </div>
-                    <div class="mt-3 small text-muted border-top pt-2">
-                        <span class="text-danger fw-bold"><i class="bi bi-megaphone"></i> Marketing:</span>
-                        Account for @(Model.TotalSystemOutflow > 0 ? (Model.TotalMarketingSpend / Model.TotalSystemOutflow * 100).ToString("0") : "0")% of total costs.
+                    <div class="mt-3 border-top pt-2">
+                        <div class="d-flex justify-content-between x-small mb-1">
+                            <span class="text-muted">Marketing Weight:</span> <span class="fw-bold text-danger">@marketingWeight.ToString("0")%</span>
+                        </div>
+                        <div class="progress" style="height: 4px;">
+                            <div class="progress-bar bg-danger" role="progressbar" style="width: @(marketingWeight)%"></div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Marketing ROI (Trả lời câu hỏi giảng viên) -->
+        <!-- Marketing ROI Card -->
         <div class="col-xl-3 col-md-6">
             <div class="card card-ev border-0 shadow-sm border-start border-4 border-info h-100">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
-                            <div class="text-uppercase fw-bold text-info small ls-1">Marketing Efficiency</div>
-                            <div class="h3 mb-0 fw-bold text-navy">@Model.MarketingROI.ToString("N0")% <small class="fs-6 text-muted">ROI</small></div>
+                            <div class="text-uppercase fw-bold text-info small ls-1">Marketing ROI</div>
+                            <div class="h3 mb-0 fw-bold text-navy">@Model.MarketingROI.ToString("N0")% <small class="fs-6 text-muted">Return</small></div>
                         </div>
-                        <div class="bg-info bg-opacity-10 text-info rounded-circle p-3"><i class="bi bi-bullseye fs-3"></i></div>
+                        <div class="bg-info bg-opacity-10 text-info rounded-3 p-2"><i class="bi bi-bullseye fs-4"></i></div>
                     </div>
-                    <div class="mt-3 small text-muted border-top pt-2">
-                        Spent <strong>@Model.TotalMarketingSpend.ToString("N0")</strong> to generate <strong>@Model.TotalSystemInflow.ToString("N0")</strong> revenue.
-                    </div>
+                    <p class="x-small text-muted mt-3 mb-0">Efficiency of ad spend against total revenue generated.</p>
                 </div>
             </div>
         </div>
 
-        <!-- Lợi Nhuận Ròng -->
+        <!-- Profit/Loss Card -->
         <div class="col-xl-3 col-md-6">
             <div class="card card-ev border-0 shadow-sm border-start border-4 border-primary h-100">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
-                            <div class="text-uppercase fw-bold text-primary small ls-1">Net Profit</div>
+                            <div class="text-uppercase fw-bold text-primary small ls-1">Net Balance</div>
                             <div class="h3 mb-0 fw-bold @(Model.TotalBalance >= 0 ? "text-navy" : "text-danger")">@Model.TotalBalance.ToString("N0")</div>
                         </div>
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-3"><i class="bi bi-wallet2 fs-3"></i></div>
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-2"><i class="bi bi-wallet2 fs-4"></i></div>
                     </div>
-                    <div class="mt-3 small text-muted border-top pt-2">
-                        Best Month: <span class="text-success fw-bold">@Model.BestMonth</span>
+                    <div class="mt-3 small">
+                        <span class="text-muted">Best Performance:</span> <span class="text-success fw-bold">@Model.BestMonth</span>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 3. CHARTS SECTION -->
+    <!-- 3. ANALYTICS CHARTS -->
     <div class="row g-4 mb-4">
-        <!-- Biểu đồ Xu hướng (Line/Bar Combo) -->
+        <!-- Monthly Trend -->
         <div class="col-lg-8">
             <div class="card card-ev border-0 shadow-sm h-100">
-                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                    <h6 class="m-0 fw-bold text-navy"><i class="bi bi-graph-up me-2"></i> Profit & Loss Trend</h6>
+                <div class="card-header bg-white py-3">
+                    <h6 class="m-0 fw-bold text-navy">Monthly Revenue & Profit Flow (@Model.SelectedYear)</h6>
                 </div>
                 <div class="card-body">
-                    <div style="height: 350px;">
+                    <div style="height: 380px;">
                         <canvas id="trendChart"></canvas>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Biểu đồ Cơ cấu Chi phí (Doughnut) -->
+        <!-- Cost Composition -->
         <div class="col-lg-4">
             <div class="card card-ev border-0 shadow-sm h-100">
                 <div class="card-header bg-white py-3">
-                    <h6 class="m-0 fw-bold text-navy"><i class="bi bi-pie-chart-fill me-2"></i> Cost Structure</h6>
+                    <h6 class="m-0 fw-bold text-navy">Cost Composition</h6>
                 </div>
-                <div class="card-body d-flex flex-column justify-content-center">
-                    <div style="height: 250px;">
+                <div class="card-body">
+                    <div style="height: 300px;">
                         <canvas id="costChart"></canvas>
                     </div>
-                    <div class="mt-3 text-center small text-muted fst-italic">
+                    <div class="mt-3 small text-muted text-center fst-italic">
                         * Breakdown of expenses by category.
                     </div>
                 </div>
@@ -145,23 +156,23 @@
         </div>
     </div>
 
-    <!-- 4. DETAILED ANALYSIS TABS (BẢNG DỮ LIỆU) -->
+    <!-- 4. DETAILED DATA TABLES (TABS) -->
     <div class="card card-ev border-0 shadow-sm">
         <div class="card-header bg-white p-0 border-bottom">
             <ul class="nav nav-tabs nav-tabs-ev px-3 pt-3" id="financeTab" role="tablist">
                 <li class="nav-item">
                     <button class="nav-link active fw-bold" data-bs-toggle="tab" data-bs-target="#tab-overview">
-                        <i class="bi bi-table me-2"></i> Overview (P&L)
+                        <i class="bi bi-table me-1"></i> P&L Overview
                     </button>
                 </li>
                 <li class="nav-item">
                     <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#tab-revenue">
-                        <i class="bi bi-graph-up-arrow me-2 text-success"></i> Revenue Source
+                        <i class="bi bi-graph-up-arrow me-1 text-success"></i> Revenue Source
                     </button>
                 </li>
                 <li class="nav-item">
                     <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#tab-expense">
-                        <i class="bi bi-graph-down-arrow me-2 text-danger"></i> Expense Breakdown
+                        <i class="bi bi-graph-down-arrow me-1 text-danger"></i> Expense Breakdown
                     </button>
                 </li>
             </ul>
@@ -170,36 +181,112 @@
         <div class="card-body p-0">
             <div class="tab-content">
 
-                <!-- TAB 1: OVERVIEW -->
+                <!-- TAB 1: OVERVIEW (P&L + Break-even) -->
                 <div class="tab-pane fade show active" id="tab-overview">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
-                            <thead class="bg-light text-uppercase small text-muted">
+                            <thead class="bg-light text-uppercase x-small text-muted fw-bold">
                                 <tr>
-                                    <th class="ps-4">Event Name</th>
+                                    <th class="ps-4 py-3">Event Name</th>
                                     <th class="text-center">Status</th>
                                     <th class="text-end text-success">Revenue</th>
                                     <th class="text-end text-danger">Expenses</th>
-                                    <th class="text-end">Profit/Loss</th>
-                                    <th class="text-end pe-4">Margin</th>
+                                    <th class="text-center" style="width: 200px;">Break-even Progress</th>
+                                    <th class="text-end">Net Profit</th>
+                                    <th class="text-end pe-4">ROI</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach (var item in Model.EventSummaries.OrderByDescending(x => x.Profit))
                                 {
-                                    decimal margin = item.Revenue > 0 ? (item.Profit / item.Revenue) * 100 : 0;
+                                    decimal margin = item.Expenses > 0 ? (item.Profit / item.Expenses * 100) : 0;
                                     <tr>
-                                        <td class="ps-4 fw-bold text-navy">@item.EventName</td>
+                                        <td class="ps-4">
+                                            <div class="fw-bold text-navy">@item.EventName</div>
+                                            @if (item.EventName.Contains("CANCELLED"))
+                                            {
+                                                <small class="text-danger fw-bold">Cancelled Risk Case</small>
+                                            }
+                                        </td>
                                         <td class="text-center">
                                             <span class="badge @(item.Status == "Active" ? "bg-success" : "bg-secondary") bg-opacity-10 text-dark border">@item.Status</span>
                                         </td>
-                                        <td class="text-end font-monospace text-success">@item.Revenue.ToString("N0")</td>
+                                        <td class="text-end font-monospace text-success fw-bold">@item.Revenue.ToString("N0")</td>
                                         <td class="text-end font-monospace text-danger">@item.Expenses.ToString("N0")</td>
+
+                                        <!-- BREAK-EVEN PROGRESS -->
+                                        <td class="text-center">
+                                            @if (item.BreakEvenTickets > 0)
+                                            {
+                                                <div class="d-flex flex-column align-items-center">
+                                                    <!-- Progress Bar với tooltip chi tiết -->
+                                                    <div class="progress mb-2" style="height: 8px; width: 100%;" 
+                                                         title="Sold: @item.TotalTicketsSold tickets / Required: @item.BreakEvenTickets tickets&#10;Progress: @item.BreakEvenProgress.ToString("0.0")%&#10;Average Ticket Price: @item.AverageTicketPrice.ToString("N0") VND">
+                                                        <div class="progress-bar @(item.IsBreakEvenAchieved ? "bg-success" : "bg-warning")"
+                                                             role="progressbar" 
+                                                             style="width: @(item.BreakEvenProgress > 100 ? 100 : item.BreakEvenProgress)%"
+                                                             aria-valuenow="@item.BreakEvenProgress" 
+                                                             aria-valuemin="0" 
+                                                             aria-valuemax="100"></div>
+                                                    </div>
+                                                    
+                                                    <!-- Thông tin chi tiết -->
+                                                    <div class="text-center w-100">
+                                                        @if (item.IsBreakEvenAchieved)
+                                                        {
+                                                            <div class="d-flex align-items-center justify-content-center gap-1">
+                                                                <i class="bi bi-check-circle-fill text-success"></i>
+                                                                <span class="text-success fw-bold small">Break-even achieved</span>
+                                                            </div>
+                                                            <div class="x-small text-muted mt-1">
+                                                                @item.TotalTicketsSold / @item.BreakEvenTickets tickets (@item.BreakEvenProgress.ToString("0")%)
+                                                            </div>
+                                                        }
+                                                        else
+                                                        {
+                                                            <div class="x-small fw-semibold @(item.BreakEvenProgress >= 80 ? "text-warning" : "text-danger")">
+                                                                @item.TotalTicketsSold / @item.BreakEvenTickets tickets
+                                                            </div>
+                                                            <div class="x-small text-muted mt-1">
+                                                                <i class="bi bi-exclamation-triangle"></i> Missing @item.TicketsGap tickets
+                                                            </div>
+                                                            @if (item.RevenueGap > 0)
+                                                            {
+                                                                <div class="x-small text-danger mt-1">
+                                                                    (@item.RevenueGap.ToString("N0") VNĐ)
+                                                                </div>
+                                                            }
+                                                        }
+                                                    </div>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="d-flex flex-column align-items-center">
+                                                    <span class="text-muted x-small">
+                                                        <i class="bi bi-dash-circle"></i> N/A
+                                                    </span>
+                                                    @if (item.ExpensesToCover <= 0 && item.Expenses > 0)
+                                                    {
+                                                        <span class="x-small text-success mt-1" title="Expenses covered by Sponsor/Grant">
+                                                            <i class="bi bi-check-circle"></i> Covered
+                                                        </span>
+                                                    }
+                                                    else if (item.AverageTicketPrice == 0)
+                                                    {
+                                                        <span class="x-small text-muted mt-1" title="No ticket price to calculate">
+                                                            No ticket price
+                                                        </span>
+                                                    }
+                                                </div>
+                                            }
+                                        </td>
+
                                         <td class="text-end fw-bold font-monospace @(item.Profit >= 0 ? "text-navy" : "text-danger")">
                                             @item.Profit.ToString("N0")
                                         </td>
                                         <td class="text-end pe-4">
-                                            <span class="@(margin >= 0 ? "text-success" : "text-danger") small fw-bold">@margin.ToString("0.0")%</span>
+                                            <span class="@(margin >= 0 ? "text-success" : "text-danger") small fw-bold">@margin.ToString("0")%</span>
                                         </td>
                                     </tr>
                                 }
@@ -208,16 +295,16 @@
                     </div>
                 </div>
 
-                <!-- TAB 2: REVENUE BREAKDOWN -->
+                <!-- TAB 2: REVENUE DETAIL -->
                 <div class="tab-pane fade" id="tab-revenue">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
-                            <thead class="bg-light text-uppercase small text-muted">
+                            <thead class="bg-light text-uppercase x-small text-muted fw-bold">
                                 <tr>
-                                    <th class="ps-4">Event Name</th>
+                                    <th class="ps-4 py-3">Event Name</th>
                                     <th class="text-end text-primary">Ticket Sales</th>
                                     <th class="text-end text-info">Sponsorships</th>
-                                    <th class="text-end text-warning">Grants (Fund)</th>
+                                    <th class="text-end text-warning">Allocated Fund</th>
                                     <th class="text-end fw-bold pe-4">Total Inflow</th>
                                 </tr>
                             </thead>
@@ -229,7 +316,7 @@
                                         <td class="text-end font-monospace text-primary">@item.RevTickets.ToString("N0")</td>
                                         <td class="text-end font-monospace text-info">@item.RevSponsors.ToString("N0")</td>
                                         <td class="text-end font-monospace text-warning">@item.RevGrants.ToString("N0")</td>
-                                        <td class="text-end fw-bold pe-4">@item.Revenue.ToString("N0")</td>
+                                        <td class="text-end fw-bold pe-4 text-dark">@item.Revenue.ToString("N0")</td>
                                     </tr>
                                 }
                             </tbody>
@@ -240,15 +327,15 @@
                 <!-- TAB 3: EXPENSE BREAKDOWN (CHI TIẾT NHẤT) -->
                 <div class="tab-pane fade" id="tab-expense">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0 small">
-                            <thead class="bg-light text-uppercase text-muted" style="font-size: 0.7rem;">
+                        <table class="table table-hover align-middle mb-0 x-small">
+                            <thead class="bg-light text-uppercase text-muted fw-bold">
                                 <tr>
-                                    <th class="ps-4" style="min-width: 150px;">Event Name</th>
-                                    <th class="text-end text-danger bg-danger bg-opacity-10 border-end">Marketing</th>
+                                    <th class="ps-4 py-3" style="min-width: 150px;">Event Name</th>
+                                    <th class="text-end text-danger border-end bg-danger bg-opacity-10">Marketing</th>
                                     <th class="text-end">F&B</th>
                                     <th class="text-end">Venue</th>
-                                    <th class="text-end">HR & Spk</th>
-                                    <th class="text-end">Prod.</th>
+                                    <th class="text-end">HR/Staff</th>
+                                    <th class="text-end">Prod/Setup</th>
                                     <th class="text-end">Logistics</th>
                                     <th class="text-end">Awards</th>
                                     <th class="text-end">Other</th>
@@ -259,13 +346,8 @@
                                 @foreach (var item in Model.EventSummaries.OrderByDescending(x => x.Expenses))
                                 {
                                     <tr>
-                                        <td class="ps-4 fw-bold text-navy text-truncate" style="max-width: 180px;">@item.EventName</td>
-
-                                        <!-- Highlight Marketing -->
-                                        <td class="text-end font-monospace text-danger fw-bold border-end bg-danger bg-opacity-10">
-                                            @item.ExpMarketing.ToString("N0")
-                                        </td>
-
+                                        <td class="ps-4 fw-bold text-navy text-truncate" style="max-width: 160px;">@item.EventName</td>
+                                        <td class="text-end font-monospace text-danger fw-bold border-end bg-danger bg-opacity-10">@item.ExpMarketing.ToString("N0")</td>
                                         <td class="text-end font-monospace text-muted">@item.ExpFandB.ToString("N0")</td>
                                         <td class="text-end font-monospace text-muted">@item.ExpVenue.ToString("N0")</td>
                                         <td class="text-end font-monospace text-muted">@item.ExpHR.ToString("N0")</td>
@@ -273,7 +355,6 @@
                                         <td class="text-end font-monospace text-muted">@item.ExpLogistics.ToString("N0")</td>
                                         <td class="text-end font-monospace text-muted">@item.ExpAwards.ToString("N0")</td>
                                         <td class="text-end font-monospace text-muted">@item.ExpGeneral.ToString("N0")</td>
-
                                         <td class="text-end fw-bold pe-4 text-dark">@item.Expenses.ToString("N0")</td>
                                     </tr>
                                 }
@@ -288,7 +369,15 @@
 </div>
 
 <style>
-    /* CSS cho Tab đẹp */
+    .x-small {
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+    }
+
+    .ls-1 {
+        letter-spacing: 1px;
+    }
+
     .nav-tabs-ev .nav-link {
         border: none;
         color: #64748b;
@@ -297,136 +386,63 @@
     }
 
         .nav-tabs-ev .nav-link.active {
-            color: var(--ev-navy);
-            border-bottom: 3px solid var(--ev-teal);
+            color: #0B2447;
+            border-bottom: 3px solid #00D2D3;
             background: transparent;
         }
 
         .nav-tabs-ev .nav-link:hover {
-            color: var(--ev-navy);
+            color: #0B2447;
             background-color: rgba(0,0,0,0.02);
         }
 </style>
 
 @section Scripts {
-    <!-- 1. THƯ VIỆN CHART.JS VÀ PLUGIN DATALABELS -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
-
     <script>
-        // Đăng ký Plugin
         Chart.register(ChartDataLabels);
 
-        // --- HÀM RÚT GỌN SỐ TIỀN (VÍ DỤ: 1.5M, 200k) CHO GỌN BIỂU ĐỒ ---
-        const formatCompact = (value) => {
-            if (value === 0) return ""; // Ẩn số 0
-            return Intl.NumberFormat('en-US', {
-                notation: "compact",
-                maximumFractionDigits: 1
-            }).format(value);
+        const formatCompact = (val) => {
+            if (val === 0) return "";
+            return Intl.NumberFormat('en-US', { notation: "compact", maximumFractionDigits: 1 }).format(val);
         };
 
-        // --- DATA SETUP ---
-        const labels = @Json.Serialize(Model.ChartLabels);
-        const revenueData = @Json.Serialize(Model.MonthlyRevenue);
-        const expenseData = @Json.Serialize(Model.MonthlyExpenses);
-
-        // --- 1. TREND CHART (Line + Bar) ---
+        // --- 1. TREND CHART ---
         new Chart(document.getElementById('trendChart'), {
             type: 'bar',
             data: {
-                labels: labels,
+                labels: @Json.Serialize(Model.ChartLabels),
                 datasets: [
                     {
-                        type: 'line',
-                        label: 'Net Profit',
-                        data: @Json.Serialize(Model.MonthlyProfit),
-                        borderColor: '#4e73df',
-                        backgroundColor: '#4e73df',
-                        borderWidth: 3,
-                        fill: false,
-                        tension: 0.3,
-                        order: 1,
-                        // Cấu hình nhãn riêng cho đường Line (Nằm trên điểm)
-                        datalabels: {
-                            align: 'top',
-                            anchor: 'start',
-                            color: '#4e73df',
-                            font: { weight: 'bold' },
-                            offset: 4,
-                            formatter: formatCompact
-                        }
+                        type: 'line', label: 'Net Profit', data: @Json.Serialize(Model.MonthlyProfit),
+                        borderColor: '#4f46e5', borderWidth: 3, fill: false, tension: 0.3, order: 1,
+                        datalabels: { align: 'top', anchor: 'start', color: '#4f46e5', font: { weight: 'bold' }, formatter: formatCompact }
                     },
                     {
-                        type: 'bar',
-                        label: 'Revenue',
-                        data: revenueData,
-                        backgroundColor: 'rgba(28, 200, 138, 0.7)',
-                        borderRadius: 4,
-                        order: 2,
-                        // Cấu hình nhãn cho cột Thu (Màu xanh)
-                        datalabels: {
-                            align: 'end',
-                            anchor: 'end',
-                            color: '#1cc88a',
-                            font: { size: 11 },
-                            formatter: formatCompact
-                        }
+                        label: 'Revenue', data: @Json.Serialize(Model.MonthlyRevenue),
+                        backgroundColor: 'rgba(28, 200, 138, 0.7)', borderRadius: 4, order: 2,
+                        datalabels: { align: 'end', anchor: 'end', color: '#1cc88a', font: { size: 10 }, formatter: formatCompact }
                     },
                     {
-                        type: 'bar',
-                        label: 'Expenses',
-                        data: expenseData,
-                        backgroundColor: 'rgba(231, 74, 59, 0.7)',
-                        borderRadius: 4,
-                        order: 3,
-                        // Cấu hình nhãn cho cột Chi (Màu đỏ)
-                        datalabels: {
-                            align: 'end',
-                            anchor: 'end',
-                            color: '#e74a3b',
-                            font: { size: 11 },
-                            formatter: formatCompact
-                        }
+                        label: 'Expenses', data: @Json.Serialize(Model.MonthlyExpenses),
+                        backgroundColor: 'rgba(231, 74, 59, 0.7)', borderRadius: 4, order: 3,
+                        datalabels: { align: 'end', anchor: 'end', color: '#e74a3b', font: { size: 10 }, formatter: formatCompact }
                     }
                 ]
             },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                layout: {
-                    padding: { top: 30 } // Thêm khoảng trống bên trên để số không bị cắt
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) { return formatCompact(value); } // Format trục Y
-                        }
-                    }
-                },
+                responsive: true, maintainAspectRatio: false,
+                layout: { padding: { top: 30 } },
+                scales: { y: { beginAtZero: true, ticks: { callback: v => formatCompact(v) } } },
                 plugins: {
-                    legend: { position: 'top' },
-                    tooltip: {
-                        enabled: true, // Vẫn giữ tooltip để xem số chính xác
-                        callbacks: {
-                            label: function(context) {
-                                return context.dataset.label + ': ' + context.raw.toLocaleString() + ' VND';
-                            }
-                        }
-                    },
-                    // Cấu hình chung cho DataLabels
-                    datalabels: {
-                        display: function(context) {
-                            return context.dataset.data[context.dataIndex] !== 0; // Chỉ hiện nếu khác 0
-                        }
-                    }
+                    datalabels: { display: context => context.dataset.data[context.dataIndex] !== 0 },
+                    legend: { position: 'top' }
                 }
             }
         });
 
-        // --- 2. COST BREAKDOWN (Doughnut) ---
-        // Lọc bỏ các mục có giá trị = 0 để biểu đồ đẹp hơn
+        // --- 2. COST BREAKDOWN ---
         const costLabelsFull = ['Marketing', 'F&B', 'Venue', 'HR', 'Production', 'Logistics', 'Awards', 'Other'];
         const costDataFull = [
             @Model.CostMarketing, @Model.CostFandB, @Model.CostVenue, @Model.CostHR,
@@ -434,11 +450,8 @@
         ];
         const bgColorsFull = ['#e74a3b', '#f6c23e', '#36b9cc', '#4e73df', '#858796', '#1cc88a', '#fd7e14', '#d1d3e2'];
 
-        // Logic lọc dữ liệu > 0
-        let costLabels = [];
-        let costData = [];
-        let costColors = [];
-
+        // Filter out zero values
+        let costLabels = [], costData = [], costColors = [];
         for(let i=0; i<costDataFull.length; i++) {
             if(costDataFull[i] > 0) {
                 costLabels.push(costLabelsFull[i]);
@@ -454,40 +467,20 @@
                 datasets: [{
                     data: costData,
                     backgroundColor: costColors,
-                    borderWidth: 1,
-                    borderColor: '#fff'
+                    borderWidth: 2, borderColor: '#fff'
                 }]
             },
             options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '60%',
+                responsive: true, maintainAspectRatio: false, cutout: '70%',
                 plugins: {
-                    legend: {
-                        position: 'right',
-                        labels: { boxWidth: 12, font: { size: 11 } }
-                    },
-                    // Cấu hình số liệu trên biểu đồ tròn
+                    legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } },
                     datalabels: {
-                        color: '#fff', // Chữ màu trắng
-                        font: { weight: 'bold', size: 10 },
+                        color: '#fff', font: { weight: 'bold', size: 10 },
                         formatter: (value, ctx) => {
-                            // Tính phần trăm
-                            let sum = 0;
-                            let dataArr = ctx.chart.data.datasets[0].data;
-                            dataArr.map(data => { sum += data; });
-                            let percentage = (value*100 / sum).toFixed(0) + "%";
-
-                            // Chỉ hiện nếu > 5% để đỡ rối
-                            if ((value*100 / sum) < 5) return "";
-                            return percentage;
-                        }
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                return context.label + ': ' + context.raw.toLocaleString() + ' VND';
-                            }
+                            let sum = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                            if (sum === 0) return "";
+                            let pct = (value * 100 / sum).toFixed(0);
+                            return pct < 5 ? "" : pct + "%";
                         }
                     }
                 }

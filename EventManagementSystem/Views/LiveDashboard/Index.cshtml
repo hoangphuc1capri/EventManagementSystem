@@ -141,6 +141,20 @@
                 addActivity('SỰ CỐ MỚI VỪA ĐƯỢC BÁO CÁO!', 'danger');
             }
         });
+        connection.on("SeatStatusChanged", function (evtId, seatId, isLocked) {
+            if (evtId === @Model.Id) {
+                const seatEl = document.querySelector(`[onclick*="selectSeat(this, ${seatId}"]`);
+                if (seatEl) {
+                    if (isLocked) {
+                        seatEl.classList.add('bg-warning'); // Đang có người chọn
+                        seatEl.style.pointerEvents = 'none';
+                    } else {
+                        seatEl.classList.remove('bg-warning');
+                        seatEl.style.pointerEvents = 'auto';
+                    }
+                }
+            }
+        });
 
         // Bắt đầu kết nối
         connection.start().catch(err => console.error(err.toString()));

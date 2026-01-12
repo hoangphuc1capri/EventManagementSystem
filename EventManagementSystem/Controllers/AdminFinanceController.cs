@@ -1,4 +1,5 @@
 ﻿using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Spreadsheet;
 using EventManagementSystem.Data;
 using EventManagementSystem.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -144,6 +145,7 @@ namespace EventManagementSystem.Controllers
             var events = await _context.Events
                 .Where(e => e.StartDate.Year == selectedYear)
                 .Include(e => e.Registrations).ThenInclude(r => r.TicketType)
+                .Include(e => e.TicketTypes)
                 .Include(e => e.Sponsors)
                 .Include(e => e.Budgets)
                 .Include(e => e.ExpenseSpeakers)
@@ -157,8 +159,13 @@ namespace EventManagementSystem.Controllers
             var model = new SystemFinanceViewModel
             {
                 SelectedYear = selectedYear,
-                AvailableYears = availableYears
+                AvailableYears = availableYears,
+                BestMonth = "N/A", // Mặc định
+                BestQuarter = "N/A" // Mặc định
             };
+
+            // Dictionary để tính Quý (Q1, Q2, Q3, Q4)
+            var quarterProfits = new Dictionary<string, decimal> { { "Q1", 0 }, { "Q2", 0 }, { "Q3", 0 }, { "Q4", 0 } };
 
             foreach (var evt in events)
             {
@@ -171,7 +178,7 @@ namespace EventManagementSystem.Controllers
                 decimal grant = evt.GrantAmount;
                 decimal totalIn = ticketRev + sponsorRev + grant;
 
-                // OUTFLOW DETAIL (Khai báo biến cục bộ trong vòng lặp)
+                // OUTFLOW
                 decimal marketing = evt.Budgets.Where(b => b.Category == "Marketing").Sum(b => b.ActualCost);
                 decimal fandb = evt.Budgets.Where(b => b.Category == "F&B").Sum(b => b.ActualCost);
                 decimal venue = evt.Budgets.Where(b => b.Category == "Venue").Sum(b => b.ActualCost);
@@ -191,6 +198,7 @@ namespace EventManagementSystem.Controllers
                 decimal other = evt.Budgets.Where(b => b.Category == "Other").Sum(b => b.ActualCost);
 
                 decimal totalOut = marketing + fandb + venue + hrTotal + productionTotal + logisticsTotal + awards + other;
+                decimal profit = totalIn - totalOut;
 
                 // CỘNG DỒN VÀO TỔNG
                 model.TotalGrants += grant;
@@ -207,6 +215,54 @@ namespace EventManagementSystem.Controllers
                 model.CostLogistics += logisticsTotal;
                 model.CostAwards += awards;
                 model.CostGeneral += other;
+
+                // Cộng vào Quý tương ứng của sự kiện
+                int q = (evt.StartDate.Month - 1) / 3 + 1;
+                quarterProfits[$"Q{q}"] += profit;
+
+                // TÍNH TOÁN BREAK-EVEN PROGRESS
+                // 1. Đếm số vé đã bán (chỉ tính Confirmed và CheckedIn)
+                int totalTicketsSold = evt.Registrations
+                    .Count(r => r.Status == "Confirmed" || r.Status == "CheckedIn");
+
+                // 2. Tính số vé cần bán để hòa vốn
+                // Break-even = (Chi phí - Doanh thu từ sponsor và grant) / Giá vé trung bình
+                int breakEvenTickets = 0;
+                
+                // Tính giá vé trung bình (ưu tiên giá thực tế, sau đó giá định nghĩa)
+                decimal averageTicketPrice = 0;
+                if (totalTicketsSold > 0 && ticketRev > 0)
+                {
+                    // Nếu đã có vé bán, dùng giá trung bình thực tế
+                    averageTicketPrice = ticketRev / totalTicketsSold;
+                }
+                else if (evt.TicketTypes != null && evt.TicketTypes.Any())
+                {
+                    // Nếu chưa có vé bán, dùng giá trung bình của các loại vé
+                    averageTicketPrice = evt.TicketTypes.Average(tt => tt.Price);
+                }
+                else if (evt.TicketPrice > 0)
+                {
+                    // Dùng giá vé mặc định của event
+                    averageTicketPrice = evt.TicketPrice;
+                }
+
+                // Tính chi phí cần bù từ vé (sau khi trừ sponsor và grant)
+                decimal expensesToCover = totalOut - sponsorRev - grant;
+                
+                // Tính break-even nếu có giá vé và có chi phí cần bù từ vé
+                if (averageTicketPrice > 0 && totalOut > 0)
+                {
+                    if (expensesToCover > 0)
+                    {
+                        // Có chi phí cần bù từ vé - tính break-even
+                        breakEvenTickets = (int)Math.Ceiling(expensesToCover / averageTicketPrice);
+                    }
+                    // Nếu expensesToCover <= 0: chi phí đã được cover bởi sponsor/grant
+                    // Không cần vé để hòa vốn, breakEvenTickets = 0 sẽ hiển thị N/A (hợp lý)
+                }
+                // Nếu averageTicketPrice = 0: không có giá vé để tính
+                // breakEvenTickets = 0 sẽ hiển thị N/A
 
                 model.EventSummaries.Add(new EventFinanceSummary
                 {
@@ -227,7 +283,11 @@ namespace EventManagementSystem.Controllers
                     ExpAwards = awards,
                     ExpOther = other,
                     ExpSetup = setups,
-                    ExpGeneral = other
+                    ExpGeneral = other,
+                    TotalTicketsSold = totalTicketsSold,
+                    BreakEvenTickets = breakEvenTickets,
+                    AverageTicketPrice = averageTicketPrice,
+                    ExpensesToCover = expensesToCover
                 });
             }
 
@@ -235,42 +295,42 @@ namespace EventManagementSystem.Controllers
             if (model.TotalMarketingSpend > 0)
                 model.MarketingROI = ((model.TotalSystemInflow - model.TotalMarketingSpend) / model.TotalMarketingSpend) * 100;
 
-            // CHART DATA
-            var sixMonthsAgo = DateTime.Now.AddMonths(-5);
-            for (int i = 0; i < 6; i++)
+            // --- TÍNH TOÁN BIỂU ĐỒ (Dữ liệu từng tháng) ---
+            // Tạo danh sách 12 tháng của năm được chọn
+            for (int m = 1; m <= 12; m++)
             {
-                var month = sixMonthsAgo.AddMonths(i);
-                model.ChartLabels.Add(month.ToString("MMM yyyy"));
+                var monthDate = new DateTime(selectedYear, m, 1);
+                model.ChartLabels.Add(monthDate.ToString("MMM"));
 
-                var eventsInMonth = events.Where(e => e.StartDate.Month == month.Month && e.StartDate.Year == month.Year).ToList();
-                decimal mRev = 0, mExp = 0;
+                // Lọc các sự kiện trong tháng m
+                var monthEvents = model.EventSummaries.Where(e => {
+                    // Cần truy vấn lại ngày sự kiện từ DB hoặc lưu ngày vào EventSummary
+                    // Để đơn giản, ta truy vấn từ list 'events' gốc
+                    var originalEvent = events.FirstOrDefault(x => x.Id == e.EventId);
+                    return originalEvent != null && originalEvent.StartDate.Month == m;
+                }).ToList();
 
-                foreach (var e in eventsInMonth)
-                {
-                    decimal t = e.Registrations
-                        .Where(r => r.Status == "Confirmed" || r.Status == "CheckedIn")
-                        .Sum(r => r.TicketType != null ? r.TicketType.Price : e.TicketPrice);
-                    decimal s = e.Sponsors.Sum(x => x.Amount);
+                decimal mRev = monthEvents.Sum(x => x.Revenue);
+                decimal mExp = monthEvents.Sum(x => x.Expenses);
+                decimal mProfit = mRev - mExp;
 
-                    mRev += (t + s + e.GrantAmount);
-                    mExp += e.Budgets.Sum(b => b.ActualCost) +
-                            e.ExpenseSpeakers.Sum(x => x.Total) +
-                            e.ExpenseAwards.Sum(x => x.Total) +
-                            e.ExpenseLogistics.Sum(x => x.Cost) +
-                            e.ExpenseSetups.Sum(x => x.Cost);
-                }
                 model.MonthlyRevenue.Add(mRev);
                 model.MonthlyExpenses.Add(mExp);
-
-                decimal mProfit = mRev - mExp;
                 model.MonthlyProfit.Add(mProfit);
 
-                // Best Month Logic (Simple)
+                // Tìm Best Month
                 if (mProfit > model.BestMonthProfit)
                 {
-                    model.BestMonth = $"{month:MMM} ({mProfit:N0})";
+                    model.BestMonth = $"{monthDate:MMM} ({mProfit:N0})";
                     model.BestMonthProfit = mProfit;
                 }
+            }
+
+            // --- SỬA LỖI Ở ĐÂY: TÍNH BEST QUARTER AN TOÀN ---
+            var bestQ = quarterProfits.OrderByDescending(x => x.Value).FirstOrDefault();
+            if (bestQ.Key != null)
+            {
+                model.BestQuarter = $"{bestQ.Key} ({bestQ.Value:N0})";
             }
 
             return model;

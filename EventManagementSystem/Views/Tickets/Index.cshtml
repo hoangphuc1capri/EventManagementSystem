@@ -77,7 +77,7 @@
         </div>
     </div>
 </div>
-@foreach (var item in Model.Where(r => r.Event.Type == EventManagementSystem.Models.EventType.IndustrialVisit && !r.HasAgreedToSafetyRules))
+@foreach (var item in Model.Where(r => r.Event != null && r.Event.Type == EventManagementSystem.Models.EventType.IndustrialVisit && !r.HasAgreedToSafetyRules))
 {
     <!-- Modal Safety -->
     <div class="modal fade" id="safetyModal-@item.Id" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
@@ -88,7 +88,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4 text-start">
-                    <p class="fw-bold text-navy mb-3">To ensure safety during the visit to @item.Event.Name, please agree to the following:</p>
+                    <p class="fw-bold text-navy mb-3">To ensure safety during the visit to @(item.Event?.Name ?? "the event"), please agree to the following:</p>
                     <ul class="text-muted small mb-4" style="line-height: 1.6;">
                         <li><i class="bi bi-check2 text-success me-2"></i> Wear closed-toe shoes (no sandals).</li>
                         <li><i class="bi bi-check2 text-success me-2"></i> Long pants are mandatory.</li>

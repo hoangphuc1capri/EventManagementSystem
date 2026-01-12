@@ -1,7 +1,0 @@
-Account management system to manage
-Salary of Presenter(workshop, seminar)
-prices money for visits
-price money for sports events
-expenses for exibitions/team building
-create separate table for seminar/ workshop/teambuilding / 
-

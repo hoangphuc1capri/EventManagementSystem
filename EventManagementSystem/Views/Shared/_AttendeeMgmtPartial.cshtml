@@ -1,4 +1,4 @@
-﻿@model EventManagementSystem.Models.Event
+@model EventManagementSystem.Models.Event
 @using EventManagementSystem.Helpers
 @using EventManagementSystem.Models
 
@@ -21,57 +21,117 @@
 </div>
 
 <!-- 2. KHU VỰC QUẢN LÝ VÉ & GIÁ -->
+
 <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h6 class="m-0 fw-bold text-navy"><i class="bi bi-ticket-perforated-fill text-teal me-2"></i> Ticket & Pricing Configuration</h6>
+    </div>
     <div class="card-body">
 
-        <!-- A. DÀNH CHO SỰ KIỆN CÓ GHẾ NGỒI -->
-        @if (hasSeatedSections)
+        <!-- TRƯỜNG HỢP 1: PHÒNG CÓ SƠ ĐỒ GHẾ (STRUCTURED) -->
+        @if (Model.Room != null && Model.Room.IsStructured)
         {
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold m-0 text-navy"><i class="bi bi- armchair text-primary me-2"></i> Seating & Pricing</h6>
-                <a asp-controller="Rooms" asp-action="Details" asp-route-id="@Model.RoomId" class="btn btn-sm btn-outline-primary rounded-pill">Layout Editor</a>
+            <div class="alert alert-info border-0 shadow-sm mb-4">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                <strong>Structured Venue Detected:</strong> This room has a fixed layout. Please set the ticket price for each section below.
             </div>
-            <ul class="list-group list-group-flush">
-                @foreach (var sec in Model.Room.Sections.Where(s => s.Type == SectionType.Seated))
-                {
-                    <li class="list-group-item d-flex justify-content-between px-0">
-                        <span>@sec.Name</span>
-                        <span class="fw-bold text-success">@sec.BasePrice.ToString("N0") VND</span>
-                    </li>
-                }
-            </ul>
+
+            <!-- Form gửi danh sách giá tiền về Controller -->
+            <form asp-controller="Events" asp-action="SaveSectionPrices" method="post">
+                <input type="hidden" name="eventId" value="@Model.Id" />
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Section Name</th>
+                                <th>Capacity</th>
+                                <th style="width: 250px;">Price per Seat (VND)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sec in Model.Room.Sections)
+                            {
+                                // Tìm xem đã có TicketType nào gán cho Section này chưa để hiện giá cũ
+                                var currentTicket = Model.TicketTypes?.FirstOrDefault(t => t.SectionId == sec.Id);
+                                <tr>
+                                    <td>
+                                        <span class="fw-bold text-navy">@sec.Name</span>
+                                        @if (sec.Type == SectionType.Seated)
+                                        {
+                                            <small class="d-block text-muted">Grid: @sec.RowCount x @sec.ColCount</small>
+                                        }
+                                    </td>
+                                    <td>@sec.Capacity</td>
+                                    <td>
+                                        <div class="input-group">
+                                            <input type="number" name="sectionPrices[@sec.Id]"
+                                                   value="@(currentTicket?.Price ?? 0)"
+                                                   class="form-control fw-bold text-primary"
+                                                   placeholder="Enter price..." min="0" step="1000" />
+                                            <span class="input-group-text">₫</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-end mt-3">
+                    <button type="submit" class="btn btn-primary-ev px-4 fw-bold shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i> Apply Prices to Event
+                    </button>
+                </div>
+            </form>
         }
 
-        <!-- B. DÀNH CHO SỰ KIỆN KHÔNG CÓ GHẾ NGỒI -->
-        @if (hasStandingSections || !hasSeatedSections)
+        <!-- TRƯỜNG HỢP 2: PHÒNG TỰ DO / TRIỂN LÃM (FLEXIBLE) -->
+        else
         {
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold m-0 text-navy"><i class="bi bi-ticket-perforated text-teal me-2"></i> Ticket Types & Pricing</h6>
-                <a asp-controller="TicketTypes" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-sm btn-primary-ev rounded-pill px-3"><i class="bi bi-plus"></i> Add</a>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h6 class="fw-bold text-navy mb-1">Manual Ticket Classes</h6>
+                <p class="text-muted small mb-0">This venue is flexible. You can manually create ticket tiers (VIP, Standard, etc.)</p>
             </div>
-            <div class="vstack gap-2 mt-3">
+            <a asp-controller="TicketTypes" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-sm btn-primary-ev rounded-pill px-3">
+                <i class="bi bi-plus-lg me-1"></i> Add Ticket Class
+            </a>
+        </div>
+
+        @if (Model.TicketTypes != null && Model.TicketTypes.Any())
+        {
+            <div class="row g-3">
                 @foreach (var ticket in Model.TicketTypes)
                 {
-                    <div class="p-3 border rounded-3 bg-light">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <h6 class="fw-bold text-navy mb-0">@ticket.Name</h6>
-                                <small class="text-muted">Sold: @ticket.SoldCount / @ticket.Quantity</small>
+                    <div class="col-md-6">
+                        <div class="card bg-light border-0 p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="fw-bold text-navy mb-1">@ticket.Name</h6>
+                                    <div class="small text-muted">Qty: @ticket.Quantity | Sold: @ticket.SoldCount</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold text-primary fs-5">@ticket.Price.ToString("N0")₫</div>
+                                    <div class="btn-group mt-2">
+                                        <a asp-controller="TicketTypes" asp-action="Edit" asp-route-id="@ticket.Id" class="btn btn-xs btn-outline-secondary border-0"><i class="bi bi-pencil"></i></a>
+                                        <form asp-controller="TicketTypes" asp-action="Delete" asp-route-id="@ticket.Id" method="post" class="d-inline">
+                                            <button class="btn btn-xs btn-outline-danger border-0"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </div>
+                                </div>
                             </div>
-                            <span class="fw-bold text-primary fs-5">@(ticket.Price == 0 ? "FREE" : ticket.Price.ToString("N0") + "₫")</span>
                         </div>
-                        @if (User.IsInRole("EventManager"))
-                        {
-                            <div class="d-flex gap-2 mt-2 border-top pt-2">
-                                <a asp-controller="TicketTypes" asp-action="Edit" asp-route-id="@ticket.Id" class="btn btn-xs btn-white border w-50">Edit</a>
-                                <form asp-controller="TicketTypes" asp-action="Delete" asp-route-id="@ticket.Id" method="post" class="w-50">
-                                    <button class="btn btn-xs btn-white border text-danger w-100">Delete</button>
-                                </form>
-                            </div>
-                        }
                     </div>
                 }
             </div>
+        }
+        else
+        {
+            <div class="text-center py-4 border border-dashed rounded-3">
+                <p class="text-muted mb-0 italic small">No ticket classes created yet. Click "Add Ticket Class" to start.</p>
+            </div>
+        }
         }
     </div>
 </div>

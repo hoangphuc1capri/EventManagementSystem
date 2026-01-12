@@ -73,5 +73,20 @@
         public decimal ExpOther { get; set; }
         public decimal ExpSetup { get; set; }
         public decimal ExpGeneral { get; set; }
+        public int TotalTicketsSold { get; set; }     // Tổng vé đã bán (tất cả các hạng)
+        public int BreakEvenTickets { get; set; }     // Số vé cần bán để hòa vốn
+        public decimal AverageTicketPrice { get; set; } // Giá vé trung bình
+        public decimal ExpensesToCover { get; set; }   // Số tiền cần bù từ vé (sau khi trừ sponsor/grant)
+        
+        public int TicketsGap => Math.Max(0, BreakEvenTickets - TotalTicketsSold); // Số vé còn thiếu để hòa vốn
+        public decimal RevenueGap => Math.Max(0, ExpensesToCover - RevTickets); // Số tiền còn thiếu từ vé
+
+        // Phần trăm tiến độ hòa vốn
+        public decimal BreakEvenProgress => BreakEvenTickets > 0
+            ? (decimal)TotalTicketsSold / BreakEvenTickets * 100
+            : 0;
+
+        public bool IsProfitable => Revenue > Expenses;
+        public bool IsBreakEvenAchieved => TotalTicketsSold >= BreakEvenTickets && BreakEvenTickets > 0;
     }
 }

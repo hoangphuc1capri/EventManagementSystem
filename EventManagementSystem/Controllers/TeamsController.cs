@@ -192,18 +192,16 @@ namespace EventManagementSystem.Controllers
                 .Where(r => r.EventId == eventId && (r.Status == "Confirmed" || r.Status == "CheckedIn"))
                 .ToListAsync();
 
-            string message = "";
             if (createdCount > 0)
             {
                 // Thông báo Xanh (Thành công)
-                TempData["Success"] = $"Successfully created {createdCount} teams!";
-
+                string successMessage = $"Successfully created {createdCount} teams!";
                 if (participants.Count == 0)
                 {
                     // Cảnh báo nhẹ (Vàng) nếu tạo đội nhưng chưa có ai chơi
-                    // Lưu ý: TempData chỉ hiện 1 cái, nên ta cộng chuỗi hoặc ưu tiên Success
-                    message = " (Note: No attendees found to assign yet).";
+                    successMessage += " (Note: No attendees found to assign yet).";
                 }
+                TempData["Success"] = successMessage;
             }
             else
             {

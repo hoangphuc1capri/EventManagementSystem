@@ -15,6 +15,10 @@ namespace EventManagementSystem.Models
 
         public int Quantity { get; set; } = 0; // Số lượng vé bán ra của loại này
 
+        public int? SectionId { get; set; }
+        [ForeignKey("SectionId")]
+        public Section? Section { get; set; }
+
         // Đã bán bao nhiêu?
         public int SoldCount { get; set; } = 0;
 

@@ -764,6 +764,42 @@ namespace EventManagementSystem.Migrations
                     b.ToTable("Matches");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Link")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Notifications");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.PaymentRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -882,6 +918,9 @@ namespace EventManagementSystem.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsStructured")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Location")
                         .IsRequired()
@@ -1095,6 +1134,12 @@ namespace EventManagementSystem.Migrations
                     b.Property<int>("EventId")
                         .HasColumnType("int");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
                     b.Property<string>("StaffId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -1232,12 +1277,17 @@ namespace EventManagementSystem.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SectionId")
+                        .HasColumnType("int");
+
                     b.Property<int>("SoldCount")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("EventId");
+
+                    b.HasIndex("SectionId");
 
                     b.ToTable("TicketTypes");
                 });
@@ -1655,6 +1705,17 @@ namespace EventManagementSystem.Migrations
                     b.Navigation("TeamB");
                 });
 
+            modelBuilder.Entity("EventManagementSystem.Models.Notification", b =>
+                {
+                    b.HasOne("EventManagementSystem.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EventManagementSystem.Models.PaymentRequest", b =>
                 {
                     b.HasOne("EventManagementSystem.Models.Event", "Event")
@@ -1837,7 +1898,13 @@ namespace EventManagementSystem.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EventManagementSystem.Models.Section", "Section")
+                        .WithMany()
+                        .HasForeignKey("SectionId");
+
                     b.Navigation("Event");
+
+                    b.Navigation("Section");
                 });
 
             modelBuilder.Entity("EventManagementSystem.Models.Vehicle", b =>

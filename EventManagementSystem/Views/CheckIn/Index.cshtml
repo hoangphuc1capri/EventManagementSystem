@@ -1,32 +1,62 @@
 ﻿@{
-    ViewData["Title"] = "Scanner";
+    ViewData["Title"] = "Professional Scanner";
 }
 
-<div class="container py-5 text-center">
-    <div class="mb-4">
-        <h2 class="fw-bold text-navy"><i class="bi bi-qr-code-scan text-teal"></i> Ticket Scanner</h2>
-        <p class="text-muted">Align QR code within the frame to check in.</p>
+<div class="container py-4 text-center">
+    <div class="mb-4 animate-up">
+        <h2 class="fw-bold text-navy"><i class="bi bi-qr-code-scan text-teal"></i> Evensys Scanner</h2>
+        <p class="text-muted">Switch mode to scan Attendees or Assets</p>
+    </div>
+
+    <!-- 1. CHỌN CHẾ ĐỘ QUÉT (MODE TOGGLE) -->
+    <div class="d-flex justify-content-center mb-4">
+        <div class="btn-group p-1 bg-light rounded-pill shadow-sm">
+            <input type="radio" class="btn-check" name="scanMode" id="modeAttendee" value="Attendee" checked>
+            <label class="btn btn-outline-primary border-0 rounded-pill px-4 fw-bold" for="modeAttendee">
+                <i class="bi bi-person-check me-2"></i> Attendees
+            </label>
+
+            <input type="radio" class="btn-check" name="scanMode" id="modeAsset" value="Asset">
+            <label class="btn btn-outline-primary border-0 rounded-pill px-4 fw-bold" for="modeAsset">
+                <i class="bi bi-box-seam me-2"></i> Assets
+            </label>
+        </div>
     </div>
 
     <div class="row justify-content-center">
         <div class="col-md-5">
-            <!-- CAMERA BOX -->
-            <div class="card shadow-lg border-0 rounded-4 overflow-hidden bg-dark">
-                <div id="reader" style="width: 100%; min-height: 300px;"></div>
+            <!-- 2. SCANNER BOX VỚI HIỆU ỨNG LASER -->
+            <div class="position-relative shadow-lg rounded-4 overflow-hidden bg-dark border border-secondary" style="aspect-ratio: 1/1;">
+                <div id="reader" style="width: 100%;"></div>
+
+                <!-- Overlay Khung quét & Tia Laser -->
+                <div class="scanner-overlay">
+                    <div class="scanner-frame"></div>
+                </div>
+
+                <!-- Nút điều khiển nhanh (Flash & Switch Cam) -->
+                <div class="position-absolute bottom-0 start-0 w-100 p-3 d-flex justify-content-center gap-3 z-3">
+                    <button id="btn-torch" class="btn btn-dark bg-opacity-50 rounded-circle border-white border-opacity-25" style="width: 50px; height: 50px;">
+                        <i class="bi bi-lightning-fill"></i>
+                    </button>
+                    <button id="btn-switch-cam" class="btn btn-dark bg-opacity-50 rounded-circle border-white border-opacity-25" style="width: 50px; height: 50px;">
+                        <i class="bi bi-camera-reverse-fill"></i>
+                    </button>
+                </div>
             </div>
 
-            <!-- RESULT AREA -->
+            <!-- 3. KẾT QUẢ QUÉT (MODERN RESULT CARD) -->
             <div id="result-area" class="mt-4 d-none">
-                <div class="card border-0 shadow-lg" id="result-card">
-                    <div class="card-body p-4">
-                        <div id="status-icon" class="mb-3 display-1"></div>
-                        <h3 class="fw-bold" id="status-title"></h3>
-                        <p class="lead" id="status-message"></p>
+                <div class="card border-0 shadow-lg animate-up" id="result-card">
+                    <div class="card-body p-4 text-white">
+                        <div id="status-icon" class="display-1 mb-2"></div>
+                        <h3 class="fw-bold mb-1" id="status-title"></h3>
+                        <p id="status-message" class="mb-3 opacity-90"></p>
 
-                        <div class="text-start bg-light p-3 rounded mt-3" id="detail-info"></div>
+                        <div class="bg-white bg-opacity-10 rounded p-3 text-start small mb-3" id="detail-info"></div>
 
-                        <button onclick="resetScanner()" class="btn btn-primary-ev w-100 mt-3 py-3 rounded-pill fw-bold">
-                            <i class="bi bi-camera-fill me-2"></i> Scan Next
+                        <button onclick="resetScanner()" class="btn btn-light w-100 py-3 rounded-pill fw-bold text-navy shadow">
+                            <i class="bi bi-arrow-repeat me-2"></i> Scan Next Ticket
                         </button>
                     </div>
                 </div>
@@ -35,110 +65,168 @@
     </div>
 </div>
 
-<!-- SOUNDS & SCRIPTS (Giữ nguyên logic cũ) -->
+<!-- Âm thanh -->
 <audio id="audio-success" src="https://actions.google.com/sounds/v1/science_fiction/scifi_laser.ogg"></audio>
 <audio id="audio-fail" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
 
+<style>
+    /* 1. Reset khung của thư viện */
+    #reader {
+        border: none !important;
+        position: relative;
+    }
+    /* Ẩn các thành phần thừa của thư viện */
+    #reader__dashboard, #reader__status_span, img[alt="Scanning line"] {
+        display: none !important;
+    }
+
+    /* Ẩn các góc trắng mặc định của thư viện */
+    #reader__scan_region > img {
+        display: none !important;
+    }
+
+    /* 2. Khung quét tùy chỉnh (Cố định ở giữa) */
+    .scanner-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .scanner-frame {
+        width: 260px; /* Kích thước khung */
+        height: 260px;
+        border: 4px solid #00D2D3; /* Màu Teal */
+        border-radius: 30px;
+        position: relative;
+        /* MẸO: Tạo vùng tối bao quanh bằng shadow khổng lồ */
+        box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.5);
+    }
+
+        /* Tạo 4 góc bo nhô ra cho hiện đại */
+        .scanner-frame::after {
+            content: "";
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 35px;
+        }
+
+    /* Video cam phải phủ kín card */
+    #reader video {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+    }
+</style>
 @section Scripts {
-    <!-- QR Scanner Library -->
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-
+    <script src="https://unpkg.com/html5-qrcode"></script>
     <script>
-        var html5QrcodeScanner;
+        let html5QrCode;
+        let currentFacingMode = "environment";
 
-        // --- SCAN HANDLER ---
-        function onScanSuccess(decodedText, decodedResult) {
-            // Stop scanning temporarily
-            html5QrcodeScanner.clear();
+        async function startScanner() {
+            if (html5QrCode) {
+                await html5QrCode.stop();
+            }
 
-            // Call API to verify ticket
-            verifyTicket(decodedText);
+            html5QrCode = new Html5Qrcode("reader");
+
+            // Hàm tính toán khung quét để luôn nằm giữa video
+            const qrboxFunction = function(viewfinderWidth, viewfinderHeight) {
+                let minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+                let edgeSize = Math.floor(minEdge * 0.7); // Khung chiếm 70% vùng nhìn
+                return {
+                    width: 260, // Cố định 260px khớp với CSS
+                    height: 260
+                };
+            }
+
+            const config = {
+                fps: 20,
+                qrbox: qrboxFunction, // Dùng hàm để căn giữa
+                aspectRatio: 1.0 // Ép camera chạy khung vuông
+            };
+
+            html5QrCode.start(
+                { facingMode: currentFacingMode },
+                config,
+                onScanSuccess
+            ).catch(err => {
+                console.error("Camera Error:", err);
+                // Nếu lỗi cam sau, thử bật cam bất kỳ
+                html5QrCode.start({ facingMode: "user" }, config, onScanSuccess);
+            });
         }
 
-        function onScanFailure(error) {
-            // Handle scan failure (optional logging)
-            // console.warn(`Code scan error = ${error}`);
+        function onScanSuccess(decodedText) {
+            if (navigator.vibrate) navigator.vibrate(100);
+            html5QrCode.pause(true);
+
+            const mode = document.querySelector('input[name="scanMode"]:checked').value;
+            const url = mode === "Attendee" ? '/CheckIn/VerifyTicket' : '/Equipments/VerifyAsset';
+
+            verifyCode(decodedText, url);
         }
 
-        // --- INITIALIZE CAMERA ---
-        function startScanner() {
-            html5QrcodeScanner = new Html5QrcodeScanner(
-                "reader",
-                { fps: 10, qrbox: { width: 250, height: 250 } },
-                /* verbose= */ false
-            );
-            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
-
-            // Hide previous results
-            document.getElementById('result-area').classList.add('d-none');
-        }
-
-        // --- API CALL ---
-        function verifyTicket(code) {
-            // Show loading state if needed
+        function verifyCode(code, apiUrl) {
             $.ajax({
-                url: '/CheckIn/VerifyTicket',
+                url: apiUrl,
                 type: 'POST',
-                data: { ticketCode: code },
+                data: { ticketCode: code, unitCode: code },
                 success: function (res) {
                     showResult(res);
                 },
-                error: function (err) {
-                    alert("Network Error! Please try again.");
+                error: function () {
+                    alert("Connection Error!");
                     resetScanner();
                 }
             });
         }
 
-        // --- UI UPDATE ---
         function showResult(res) {
-            var resultArea = document.getElementById('result-area');
-            var resultCard = document.getElementById('result-card');
-            var statusIcon = document.getElementById('status-icon');
-            var statusTitle = document.getElementById('status-title');
-            var statusMsg = document.getElementById('status-message');
-            var detailInfo = document.getElementById('detail-info');
-
-            resultArea.classList.remove('d-none');
+            document.getElementById('result-area').classList.remove('d-none');
+            const card = document.getElementById('result-card');
+            const icon = document.getElementById('status-icon');
 
             if (res.success) {
-                // SUCCESS STATE (Green)
-                resultCard.className = "card border-0 shadow-lg bg-success text-white";
-                statusIcon.innerHTML = '<i class="bi bi-check-circle-fill"></i>';
-                statusTitle.innerText = "VALID TICKET";
-                statusMsg.innerText = "Check-in Successful!";
-
-                // Details (Translating labels to English)
-                detailInfo.innerHTML = `
-                    <div class="d-flex justify-content-between text-dark mb-1">
-                        <span>Guest:</span> <strong class="text-navy">${res.userName}</strong>
-                    </div>
-                    <div class="d-flex justify-content-between text-dark">
-                        <span>Event:</span> <strong>${res.eventName}</strong>
-                    </div>
-                `;
-
-                // Play Sound
+                card.className = "card border-0 shadow-lg bg-success";
+                icon.innerHTML = '<i class="bi bi-check-circle-fill text-white"></i>';
+                document.getElementById('status-title').innerText = "VALID";
                 document.getElementById('audio-success').play();
             } else {
-                // ERROR STATE (Red)
-                resultCard.className = "card border-0 shadow-lg bg-danger text-white";
-                statusIcon.innerHTML = '<i class="bi bi-x-circle-fill"></i>';
-                statusTitle.innerText = "INVALID TICKET";
-                statusMsg.innerText = res.message; // Message from server (Ensure server sends English or handle mapping here)
-                detailInfo.innerHTML = ""; // Clear details
-
-                // Play Sound
+                card.className = "card border-0 shadow-lg bg-danger";
+                icon.innerHTML = '<i class="bi bi-exclamation-octagon-fill text-white"></i>';
+                document.getElementById('status-title').innerText = "INVALID";
                 document.getElementById('audio-fail').play();
             }
+
+            document.getElementById('status-message').innerText = res.message;
+            document.getElementById('detail-info').innerHTML = res.userName ?
+                `<strong>Guest:</strong> ${res.userName}<br><strong>Event:</strong> ${res.eventName}` :
+                `<strong>Asset:</strong> ${res.assetName}<br><strong>S/N:</strong> ${res.sn}`;
         }
 
-        // --- RESET ---
         function resetScanner() {
-            startScanner();
+            document.getElementById('result-area').classList.add('d-none');
+            html5QrCode.resume();
         }
 
-        // Start on load
+        // Đổi Camera
+        document.getElementById('btn-switch-cam').addEventListener('click', () => {
+            currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
+            startScanner();
+        });
+
         startScanner();
     </script>
 }

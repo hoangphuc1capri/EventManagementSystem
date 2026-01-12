@@ -152,7 +152,7 @@
             </div>
             <div class="text-end">
                 <div class="invoice-title">Invoice</div>
-                <div class="text-navy fw-bold">#INV-@Model.TicketCode.Substring(0, 8).ToUpper()</div>
+                <div class="text-navy fw-bold">#INV-@(Model.TicketCode?.Substring(0, Math.Min(8, Model.TicketCode.Length)).ToUpper() ?? "N/A")</div>
                 <div class="text-muted small">Date: @Model.RegisterDate.ToString("dd MMM, yyyy")</div>
             </div>
         </div>

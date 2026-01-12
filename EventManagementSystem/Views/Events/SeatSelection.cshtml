@@ -301,6 +301,8 @@
 
         function selectSeat(el, id, name, price, sectionName) {
             // Nếu ghế đã đặt thì bỏ qua
+            connection.invoke("LockSeat", @Model.Id, id, true);
+
             if (el.classList.contains('booked')) return;
 
             // Bỏ chọn ghế cũ (nếu có)

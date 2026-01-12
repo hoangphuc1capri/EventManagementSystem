@@ -1,6 +1,7 @@
 ﻿using EventManagementSystem.Data;
 using EventManagementSystem.Hubs;
 using EventManagementSystem.Models;
+using EventManagementSystem.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -10,20 +11,22 @@ using System.Security.Claims;
 
 namespace EventManagementSystem.Controllers
 {
-    [Authorize(Roles = "EventManager,Staff")] // Chỉ 2 role này được vào
+    [Authorize(Roles = "Admin,EventManager,Staff")] // Admin, EventManager và Staff được vào
     public class TasksController : Controller
     {
         private readonly ApplicationDbContext _context;
         private readonly IHubContext<EventHub> _hubContext;
+        private readonly NotificationService _notificationService;
 
-        public TasksController(ApplicationDbContext context, IHubContext<EventHub> hubContext)
+        public TasksController(ApplicationDbContext context, IHubContext<EventHub> hubContext, NotificationService notificationService)
         {
             _context = context;
             _hubContext = hubContext;
+            _notificationService = notificationService;
         }
 
         // GET: Create Task
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> Create(int eventId)
         {
             var @event = await _context.Events.FindAsync(eventId);
@@ -53,12 +56,15 @@ namespace EventManagementSystem.Controllers
 
         // POST: Create Task
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(TaskCreateViewModel model)
         {
             if (ModelState.IsValid)
             {
+                var @event = await _context.Events.FindAsync(model.EventId);
+                var eventName = @event?.Name ?? "Event";
+
                 // 1. Tạo Task
                 var task = new TaskItem
                 {
@@ -72,7 +78,7 @@ namespace EventManagementSystem.Controllers
                 _context.Tasks.Add(task);
                 await _context.SaveChangesAsync(); // Lưu để lấy TaskId
 
-                // 2. Lưu danh sách người được giao vào bảng trung gian
+                // 2. Lưu danh sách người được giao vào bảng trung gian và gửi thông báo
                 if (model.SelectedStaffIds != null)
                 {
                     foreach (var staffId in model.SelectedStaffIds)
@@ -82,11 +88,19 @@ namespace EventManagementSystem.Controllers
                             TaskId = task.Id,
                             StaffId = staffId
                         });
+
+                        // Gửi thông báo cho staff được giao việc
+                        await _notificationService.NotifyUser(
+                            staffId,
+                            "New task assigned",
+                            $"You have been assigned the task '{model.Title}' for the event '{eventName}'. Deadline: {model.Deadline:dd/MM/yyyy HH:mm}",
+                            $"/Tasks/MyTasks"
+                        );
                     }
                     await _context.SaveChangesAsync();
                 }
 
-                TempData["Success"] = "Đã giao việc thành công!";
+                TempData["Success"] = "Task assigned successfully!";
                 return RedirectToAction("Details", "Events", new { id = model.EventId });
             }
 
@@ -115,28 +129,43 @@ namespace EventManagementSystem.Controllers
         [HttpPost]
         public async Task<IActionResult> UpdateStatus(int id, string newStatus, string? returnUrl)
         {
-            // Include TaskAssignments để kiểm tra xem user có được giao việc này không
+            // Include TaskAssignments và Event để kiểm tra xem user có được giao việc này không
             var task = await _context.Tasks
                 .Include(t => t.TaskAssignments)
+                .Include(t => t.Event)
                 .FirstOrDefaultAsync(t => t.Id == id);
 
             if (task == null) return NotFound();
 
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var currentUser = await _context.Users.FindAsync(currentUserId);
+            var userName = currentUser?.FullName ?? "User";
 
             // Logic mới: Kiểm tra xem User có nằm trong danh sách được phân công không
             bool isAssigned = task.TaskAssignments.Any(ta => ta.StaffId == currentUserId);
 
-            if (!isAssigned && !User.IsInRole("EventManager"))
+            if (!isAssigned && !User.IsInRole("EventManager") && !User.IsInRole("Admin"))
             {
                 return Forbid();
             }
 
+            var oldStatus = task.Status;
             task.Status = newStatus;
             await _context.SaveChangesAsync();
             await _hubContext.Clients.All.SendAsync("UpdateTaskProgress", task.EventId);
 
-            TempData["Success"] = $"Đã cập nhật trạng thái công việc.";
+            // Gửi thông báo cho EventManager khi staff cập nhật status
+            if (task.Event?.CreatorId != null && task.Event.CreatorId != currentUserId)
+            {
+                await _notificationService.NotifyUser(
+                    task.Event.CreatorId,
+                    "Task has been updated",
+                    $"Task '{task.Title}' has been updated by {userName} from '{oldStatus}' to '{newStatus}'",
+                    $"/Events/Details/{task.EventId}"
+                );
+            }
+
+            TempData["Success"] = $"Task status updated.";
 
             // Quay lại trang trước đó
             if (!string.IsNullOrEmpty(returnUrl))
@@ -146,7 +175,7 @@ namespace EventManagementSystem.Controllers
             return RedirectToAction("MyTasks");
         }
         // GET: Hiện form để Staff viết báo cáo khi hoàn thành
-        [Authorize(Roles = "Staff,EventManager")]
+        [Authorize(Roles = "Admin,EventManager,Staff")]
         public async Task<IActionResult> Complete(int id)
         {
             var task = await _context.Tasks.FindAsync(id);
@@ -156,33 +185,68 @@ namespace EventManagementSystem.Controllers
 
         // POST: Lưu báo cáo và đánh dấu hoàn thành
         [HttpPost]
-        [Authorize(Roles = "Staff,EventManager")]
+        [Authorize(Roles = "Admin,EventManager,Staff")]
         public async Task<IActionResult> Complete(int id, string reportContent)
         {
-            var task = await _context.Tasks.FindAsync(id);
+            var task = await _context.Tasks
+                .Include(t => t.Event)
+                .FirstOrDefaultAsync(t => t.Id == id);
             if (task == null) return NotFound();
+
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var currentUser = await _context.Users.FindAsync(currentUserId);
+            var userName = currentUser?.FullName ?? "User";
 
             task.Status = "Done";
             task.ReportContent = reportContent;
             task.CompletedAt = DateTime.Now;
 
             await _context.SaveChangesAsync();
-            TempData["Success"] = "Đã báo cáo hoàn thành công việc!";
+
+            // Gửi thông báo cho EventManager khi task hoàn thành
+            if (task.Event?.CreatorId != null && task.Event.CreatorId != currentUserId)
+            {
+                await _notificationService.NotifyUser(
+                    task.Event.CreatorId,
+                    "Task completed",
+                    $"Task '{task.Title}' has been completed by {userName}. Please review the report and provide feedback.",
+                    $"/Events/Details/{task.EventId}"
+                );
+            }
+
+            TempData["Success"] = "Task completion reported!";
             return RedirectToAction("MyTasks");
         }
-        // POST: Event Manager đánh giá Task
+        // POST: Event Manager/Admin đánh giá Task
         [HttpPost]
-        [Authorize(Roles = "EventManager")]
+        [Authorize(Roles = "Admin,EventManager")]
         public async Task<IActionResult> RateTask(int taskId, int rating, string comment)
         {
-            var task = await _context.Tasks.Include(t => t.Event).FirstOrDefaultAsync(t => t.Id == taskId);
+            var task = await _context.Tasks
+                .Include(t => t.Event)
+                .Include(t => t.TaskAssignments)
+                .FirstOrDefaultAsync(t => t.Id == taskId);
             if (task == null) return NotFound();
 
             task.PerformanceRating = rating;
             task.ManagerComment = comment;
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Đã lưu đánh giá cho công việc.";
+            // Gửi thông báo cho tất cả staff được giao task này
+            if (task.TaskAssignments != null)
+            {
+                foreach (var assignment in task.TaskAssignments)
+                {
+                    await _notificationService.NotifyUser(
+                        assignment.StaffId,
+                        "Task has been rated",
+                        $"Task '{task.Title}' has been rated {rating}/5 stars. {(!string.IsNullOrEmpty(comment) ? $"Comment: {comment}" : "")}",
+                        $"/Tasks/MyTasks"
+                    );
+                }
+            }
+
+            TempData["Success"] = "Task rating saved.";
             return RedirectToAction("Details", "Events", new { id = task.EventId });
         }
 

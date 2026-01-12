@@ -1,54 +1,66 @@
 ﻿@model EventManagementSystem.Models.Room
 @{
-    ViewData["Title"] = "Add New Venue";
+    ViewData["Title"] = "Register Venue";
 }
 
 <div class="container py-5">
     <div class="row justify-content-center">
-        <div class="col-md-6">
+        <div class="col-md-7">
             <div class="card card-ev border-0 shadow-lg">
-                <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-                    <h3 class="fw-bold text-navy"><i class="bi bi-building-add text-teal me-2"></i> Add New Venue</h3>
-                    <p class="text-muted small">Define a new space for events.</p>
+                <div class="card-header bg-white border-0 pt-4 px-4 pb-0 text-center">
+                    <h2 class="fw-bold text-navy"><i class="bi bi-building-add text-teal me-2"></i> Register New Venue</h2>
+                    <p class="text-muted">Set up your physical space for future events.</p>
                 </div>
-                <div class="card-body p-4">
+                <div class="card-body p-4 p-lg-5">
                     <form asp-action="Create">
-                        <!-- Đổi thành Edit cho trang Edit -->
-                        <!-- Nếu là Edit: <input type="hidden" asp-for="Id" /> -->
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3 small"></div>
+
+                        <!-- Loại phòng -->
+                        <div class="mb-4 p-4 rounded-4 bg-light border border-dashed border-primary">
+                            <div class="form-check form-switch d-flex justify-content-between align-items-center p-0">
+                                <div>
+                                    <label class="form-check-label fw-bold text-navy fs-5" for="isStructuredSwitch">
+                                        <i class="bi bi-grid-3x3-gap me-2 text-teal"></i> Structured Layout
+                                    </label>
+                                    <p class="small text-muted mb-0">Enable this to design a custom seat map (stadiums, theaters).</p>
+                                </div>
+                                <input class="form-check-input ms-0" type="checkbox" asp-for="IsStructured" id="isStructuredSwitch" style="width: 3em; height: 1.5em;">
+                            </div>
+                        </div>
 
                         <div class="form-floating mb-3">
-                            <input asp-for="Name" class="form-control bg-light border-0" placeholder="Room Name" />
-                            <label asp-for="Name">Venue Name</label>
+                            <input asp-for="Name" class="form-control bg-light border-0" placeholder="Venue Name" />
+                            <label asp-for="Name">Venue / Hall Name *</label>
                             <span asp-validation-for="Name" class="text-danger small"></span>
                         </div>
 
                         <div class="row g-3 mb-3">
-                            <div class="col-md-6">
+                            <div class="col-md-8">
                                 <div class="form-floating">
                                     <input asp-for="Location" class="form-control bg-light border-0" placeholder="Location" />
-                                    <label asp-for="Location">Location / Floor</label>
+                                    <label asp-for="Location">Address / Building Floor *</label>
                                     <span asp-validation-for="Location" class="text-danger small"></span>
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input asp-for="Capacity" type="number" class="form-control bg-light border-0" placeholder="Capacity" />
-                                    <label asp-for="Capacity">Max Capacity</label>
+                                    <input asp-for="Capacity" type="number" class="form-control bg-light border-0" placeholder="500" />
+                                    <label asp-for="Capacity">Max Capacity *</label>
                                     <span asp-validation-for="Capacity" class="text-danger small"></span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="form-floating mb-4">
-                            <textarea asp-for="Description" class="form-control bg-light border-0" style="height: 100px" placeholder="Description"></textarea>
-                            <label asp-for="Description">Description / Facilities</label>
+                            <textarea asp-for="Description" class="form-control bg-light border-0" style="height: 120px" placeholder="Desc"></textarea>
+                            <label asp-for="Description">About the venue (Optional)</label>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center">
-                            <a asp-action="Index" class="btn btn-link text-decoration-none text-muted fw-bold">Cancel</a>
-                            <button type="submit" class="btn btn-primary-ev px-4 rounded-pill shadow-sm fw-bold">
-                                <i class="bi bi-save me-1"></i> Save Venue
+                        <div class="d-grid gap-3 mt-4">
+                            <button type="submit" class="btn btn-primary-ev py-3 fw-bold rounded-pill shadow-glow">
+                                Create Venue & Next
                             </button>
+                            <a asp-action="Index" class="btn btn-link text-decoration-none text-muted fw-bold">Cancel</a>
                         </div>
                     </form>
                 </div>

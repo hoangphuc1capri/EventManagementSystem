@@ -117,7 +117,7 @@
 <!-- CHART SCRIPT -->
 <script>
     // Group data for the chart
-    var rawData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(b => new { b.Category, b.ActualCost })));
+    var rawData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model ?? Enumerable.Empty<EventManagementSystem.Models.Budget>()).Select(b => new { b.Category, b.ActualCost })));
 
     // Calculate total per category
     var categories = {};

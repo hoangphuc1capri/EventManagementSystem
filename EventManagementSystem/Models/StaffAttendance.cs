@@ -9,6 +9,9 @@ namespace EventManagementSystem.Models
         public DateTime CheckInTime { get; set; }
         public DateTime? CheckOutTime { get; set; } // Cho phép null vì lúc mới check-in chưa có giờ ra
 
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
+
         // Liên kết
         public int EventId { get; set; }
         [ForeignKey("EventId")]

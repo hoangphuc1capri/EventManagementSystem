@@ -210,8 +210,9 @@ namespace EventManagementSystem.Controllers
                 unit.SerialNumber = sn;
                 unit.Note = note;
                 await _context.SaveChangesAsync();
+                return RedirectToAction("Details", new { id = unit.EquipmentId });
             }
-            return RedirectToAction("Details", new { id = unit.EquipmentId });
+            return NotFound();
         }
 
         // GET: Đổi trạng thái Unit

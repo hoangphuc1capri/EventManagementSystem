@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EventManagementSystem.Controllers
 {
-    [Authorize(Roles = "Admin,EventManager")]
+    [Authorize(Roles = "Admin,EventManager,Staff")]
     public class DashboardController : Controller
     {
         private readonly ApplicationDbContext _context;

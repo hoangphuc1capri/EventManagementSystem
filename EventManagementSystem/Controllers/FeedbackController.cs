@@ -13,44 +13,45 @@ namespace EventManagementSystem.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly SentimentService _sentimentService;
-        public FeedbackController(ApplicationDbContext context, SentimentService sentimentService)
+        private readonly NotificationService _notificationService;
+
+        public FeedbackController(ApplicationDbContext context, SentimentService sentimentService, NotificationService notificationService)
         {
             _context = context;
             _sentimentService = sentimentService;
-
+            _notificationService = notificationService;
         }
 
         // GET: Mở form đánh giá
+        [Authorize]
         public async Task<IActionResult> Create(int eventId)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            // 1. Kiểm tra xem sự kiện tồn tại không
             var @event = await _context.Events.FindAsync(eventId);
             if (@event == null) return NotFound();
 
-            // 2. Kiểm tra user có tham gia sự kiện này không? (Có véConfirmed hoặc CheckedIn)
-            var hasTicket = await _context.Registrations.AnyAsync(r => r.EventId == eventId && r.UserId == userId && (r.Status == "Confirmed" || r.Status == "CheckedIn"));
+            // KIỂM TRA: Chỉ cho phép review nếu đã có vé Approved hoặc CheckedIn
+            var hasAttended = await _context.Registrations.AnyAsync(r =>
+                r.EventId == eventId &&
+                r.UserId == userId &&
+                (r.Status == "Confirmed" || r.Status == "CheckedIn"));
 
-            if (!hasTicket)
+            if (!hasAttended)
             {
-                TempData["Error"] = "Bạn chưa tham gia sự kiện này nên không thể đánh giá.";
+                TempData["Error"] = "You must be a registered participant to review this event.";
                 return RedirectToAction("Details", "Events", new { id = eventId });
             }
 
-            // 3. Kiểm tra xem đã đánh giá chưa (Tránh spam)
-            var existingFeedback = await _context.Feedbacks.AnyAsync(f => f.EventId == eventId && f.UserId == userId);
-            if (existingFeedback)
+            // Kiểm tra xem đã review chưa (Tránh spam)
+            var alreadyReviewed = await _context.Feedbacks.AnyAsync(f => f.EventId == eventId && f.UserId == userId);
+            if (alreadyReviewed)
             {
-                TempData["Error"] = "Bạn đã đánh giá sự kiện này rồi!";
+                TempData["Info"] = "You have already submitted a review for this event.";
                 return RedirectToAction("Details", "Events", new { id = eventId });
             }
 
-            // Truyền EventId sang View
-            var feedback = new Feedback { EventId = eventId };
             ViewBag.EventName = @event.Name;
-
-            return View(feedback);
+            return View(new Feedback { EventId = eventId });
         }
 
         // POST: Lưu đánh giá
@@ -64,16 +65,33 @@ namespace EventManagementSystem.Controllers
             // Validate thủ công nếu cần
             if (feedback.OverallRating < 1 || feedback.ContentRating < 1)
             {
-                ModelState.AddModelError("", "Vui lòng chấm điểm tất cả tiêu chí.");
+                ModelState.AddModelError("", "Please rate all criteria.");
             }
 
             if (ModelState.IsValid)
             {
+                var @event = await _context.Events
+                    .Include(e => e.Creator)
+                    .FirstOrDefaultAsync(e => e.Id == feedback.EventId);
 
                 feedback.Sentiment = _sentimentService.AnalyzeSentiment(feedback.Comment ?? "");
                 _context.Add(feedback);
                 await _context.SaveChangesAsync();
-                TempData["Success"] = "Cảm ơn đánh giá chi tiết của bạn!";
+
+                // Gửi thông báo cho EventManager khi có feedback mới
+                if (@event?.CreatorId != null)
+                {
+                    var user = await _context.Users.FindAsync(feedback.UserId);
+                    var userName = user?.FullName ?? user?.Email ?? "User";
+                    await _notificationService.NotifyUser(
+                        @event.CreatorId,
+                        "New feedback received",
+                        $"{userName} has submitted feedback for the event '{@event.Name}'. Rating: {feedback.OverallRating}/5 stars.",
+                        $"/Events/Details/{feedback.EventId}"
+                    );
+                }
+
+                TempData["Success"] = "Thank you for your detailed feedback!";
                 return RedirectToAction("Details", "Events", new { id = feedback.EventId });
             }
 

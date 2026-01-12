@@ -23,7 +23,7 @@ namespace EventManagementSystem.Controllers
         public async Task<IActionResult> Index(int registrationId)
         {
             var reg = await _context.Registrations
-                .Include(r => r.Event).ThenInclude(e => e.Room)
+                .Include(r => r.Event).ThenInclude(e => e!.Room)
                 .Include(r => r.TicketType)
                 .Include(r => r.Seat) // <-- THÊM DÒNG NÀY ĐỂ LẤY SỐ GHẾ
                 .FirstOrDefaultAsync(r => r.Id == registrationId);
@@ -40,7 +40,7 @@ namespace EventManagementSystem.Controllers
         {
             // Include TicketType để cập nhật số lượng
             var reg = await _context.Registrations
-                .Include(r => r.Event).ThenInclude(e => e.Room)
+                .Include(r => r.Event).ThenInclude(e => e!.Room)
                 .Include(r => r.User)
                 .Include(r => r.TicketType) // <--- QUAN TRỌNG
                 .FirstOrDefaultAsync(r => r.Id == registrationId);
@@ -80,7 +80,10 @@ namespace EventManagementSystem.Controllers
                     </div>";
 
                 // Gửi bất đồng bộ (không chờ)
-                _ = _emailService.SendEmailAsync(reg.User.Email, subject, content);
+                if (!string.IsNullOrEmpty(reg.User.Email))
+                {
+                    _ = _emailService.SendEmailAsync(reg.User.Email, subject, content);
+                }
             }
 
             TempData["Success"] = "Thanh toán thành công! Vé đã được gửi qua Email.";

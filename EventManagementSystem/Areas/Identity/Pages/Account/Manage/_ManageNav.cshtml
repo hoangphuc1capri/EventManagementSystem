@@ -4,18 +4,18 @@
 }
 
 <div class="list-group list-group-flush">
-    <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"].ToString().EndsWith("Index") ? "active-nav" : "")" id="profile" asp-page="./Index">
+    <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"]?.ToString()?.EndsWith("Index") == true ? "active-nav" : "")" id="profile" asp-page="./Index">
         <i class="bi bi-person-circle me-2"></i> Profile
     </a>
-    <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"].ToString().EndsWith("Email") ? "active-nav" : "")" id="email" asp-page="./Email">
+    <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"]?.ToString()?.EndsWith("Email") == true ? "active-nav" : "")" id="email" asp-page="./Email">
         <i class="bi bi-envelope me-2"></i> Email
     </a>
-    <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"].ToString().EndsWith("ChangePassword") ? "active-nav" : "")" id="change-password" asp-page="./ChangePassword">
+    <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"]?.ToString()?.EndsWith("ChangePassword") == true ? "active-nav" : "")" id="change-password" asp-page="./ChangePassword">
         <i class="bi bi-shield-lock me-2"></i> Password
     </a>
     @if (hasExternalLogins)
     {
-        <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"].ToString().EndsWith("ExternalLogins") ? "active-nav" : "")" id="external-login" asp-page="./ExternalLogins">
+        <a class="list-group-item list-group-item-action py-3 px-4 fw-bold @(ViewContext.RouteData.Values["Page"]?.ToString()?.EndsWith("ExternalLogins") == true ? "active-nav" : "")" id="external-login" asp-page="./ExternalLogins">
             <i class="bi bi-google me-2"></i> Social Logins
         </a>
     }

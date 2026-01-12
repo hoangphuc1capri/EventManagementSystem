@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EventManagementSystem.Controllers
 {
-    [Authorize(Roles = "EventManager")] // Chỉ Event Manager được quản lý ngân sách
+    [Authorize(Roles = "Admin,EventManager")] // Admin và Event Manager được quản lý ngân sách
     public class BudgetsController : Controller
     {
         private readonly ApplicationDbContext _context;

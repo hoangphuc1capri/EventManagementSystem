@@ -1,140 +1,293 @@
-﻿@model List<EventManagementSystem.Models.StaffAttendance>
+@model List<EventManagementSystem.Models.StaffAttendance>
 @{
-    ViewData["Title"] = "Time Attendance";
-    var currentEvent = ViewBag.CurrentEvent as EventManagementSystem.Models.Event;
-    var lastAttendance = Model.FirstOrDefault();
+    ViewData["Title"] = "Time Clock";
+    var currentEvent = ViewBag.CurrentEvent as Event;
+    var activeShift = Model.FirstOrDefault(a => a.CheckOutTime == null);
 }
 
-<div class="container py-5 text-center">
-    <div class="mb-4">
-        <h2 class="fw-bold text-navy">Staff Attendance</h2>
-        <p class="text-muted">Track your working hours accurately.</p>
+<div class="container py-5 animate-up">
+    <!-- 1. DASHBOARD HEADER -->
+    <div class="row align-items-end mb-4">
+        <div class="col-md-8">
+            <h6 class="text-teal fw-bold text-uppercase ls-2 mb-1">Human Resources</h6>
+            <h2 class="fw-extrabold text-navy display-6 mb-0">Attendance Center</h2>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <div class="d-inline-flex align-items-center bg-white px-3 py-2 rounded-4 shadow-sm border">
+                <div class="bg-@(activeShift != null ? "success" : "secondary") rounded-circle me-2 animate-pulse" style="width: 10px; height: 10px;"></div>
+                <span class="fw-bold small text-navy">@(activeShift != null ? "Currently On Duty" : "Off Duty")</span>
+            </div>
+        </div>
     </div>
 
-    @if (currentEvent == null)
-    {
-        <div class="alert alert-light border border-info text-info shadow-sm d-inline-block px-5 py-4">
-            <i class="bi bi-calendar-x fs-1 mb-3 d-block"></i>
-            <h5 class="fw-bold">No Active Shift</h5>
-            <p class="mb-0">You are not assigned to any live events right now.</p>
-        </div>
-    }
-    else
-    {
-        <div class="card card-ev border-0 shadow-lg d-inline-block text-start overflow-hidden" style="max-width: 500px; width: 100%;">
-            <div class="card-header bg-navy text-white text-center py-4">
-                <div class="text-uppercase small opacity-75 ls-1">Current Event</div>
-                <h4 class="fw-bold mb-0">@currentEvent.Name</h4>
-            </div>
-
-            <div class="card-body p-4 text-center">
-                <!-- DIGITAL CLOCK -->
-                <div class="bg-light rounded-4 p-3 mb-4 shadow-inner">
-                    <div id="clock" class="display-3 fw-bold text-dark font-monospace">00:00:00</div>
-                    <div class="text-muted small text-uppercase fw-bold">@DateTime.Now.ToString("dddd, MMM dd")</div>
+    <div class="row g-4">
+        <!-- 2. LEFT COLUMN: CLOCK & ACTIONS -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden h-100 bg-white">
+                <div class="bg-navy p-4 text-center text-white">
+                    <h5 class="fw-bold opacity-75 mb-3 text-uppercase small ls-1">Current Time</h5>
+                    <h1 class="display-3 fw-bold font-monospace mb-0" id="live-clock">00:00:00</h1>
+                    <p class="mb-0 opacity-75">@DateTime.Now.ToString("dddd, MMMM dd, yyyy")</p>
                 </div>
 
-                <!-- ACTION BUTTON -->
-                <form asp-action="Clock" method="post">
-                    <input type="hidden" name="eventId" value="@currentEvent.Id" />
-
-                    @if (lastAttendance == null || lastAttendance.CheckOutTime != null)
+                <div class="card-body p-4 p-xl-5 text-center">
+                    @{
+                        var activeEvents = ViewBag.ActiveEvents as List<Event> ?? new List<Event>();
+                    }
+                    @if (activeEvents.Any())
                     {
-                        <!-- Trạng thái: Chưa Check-in -->
-                        <button type="submit" class="btn btn-success btn-lg w-100 py-3 rounded-pill fw-bold shadow-glow pulse-animation">
-                            <i class="bi bi-fingerprint me-2"></i> CHECK IN
-                        </button>
-                        <p class="text-muted small mt-3 mb-0">Start your shift now</p>
+                        // Hiển thị dropdown chọn sự kiện nếu có nhiều sự kiện
+                        @if (activeEvents.Count > 1)
+                        {
+                            <div class="mb-3">
+                                <label class="form-label fw-bold text-navy small">Select Event:</label>
+                                <select id="eventSelector" class="form-select form-select-sm" onchange="window.location.href='/Attendance?eventId=' + this.value">
+                                    @foreach (var evt in activeEvents)
+                                    {
+                                        <option value="@evt.Id" selected="@(currentEvent?.Id == evt.Id)">@evt.Name</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+
+                        @if (currentEvent != null)
+                        {
+                            @if (activeShift != null)
+                            {
+                                <div class="bg-light-indigo rounded-4 p-4 mb-4 border border-primary border-opacity-10 shadow-inner">
+                                    <small class="text-uppercase text-muted fw-bold">Active Shift for</small>
+                                    <div class="h5 fw-bold text-navy mt-1 mb-3">@currentEvent.Name</div>
+                                    <div class="display-5 fw-bold text-teal" id="shift-timer">00:00:00</div>
+                                    <div class="small text-muted mt-1">Started at @activeShift.CheckInTime.ToString("HH:mm")</div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="mb-4">
+                                    <div class="bg-light rounded-4 p-4 text-start border border-dashed border-primary">
+                                        <h6 class="fw-bold text-navy"><i class="bi bi-geo-alt-fill text-teal me-2"></i>Current Event</h6>
+                                        <div class="small text-dark fw-semibold">@currentEvent.Name</div>
+                                        <div class="small text-muted mt-1">@currentEvent.StartDate.ToString("HH:mm") - @currentEvent.EndDate.ToString("HH:mm")</div>
+                                    </div>
+                                </div>
+                            }
+
+                            <form asp-action="Clock" method="post" id="clockForm">
+                                <input type="hidden" name="eventId" value="@currentEvent.Id" />
+                                <input type="hidden" name="lat" id="latInput" />
+                                <input type="hidden" name="lng" id="lngInput" />
+
+                                @if (activeShift == null)
+                                {
+                                    <button type="button" onclick="getLocationAndSubmit()" class="btn btn-primary-ev btn-xl w-100 rounded-4 shadow-glow py-3">
+                                        <i class="bi bi-play-circle-fill me-2"></i> START WORK SESSION
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="btn btn-accent btn-xl w-100 rounded-4 shadow-sm py-3">
+                                        <i class="bi bi-stop-circle-fill me-2"></i> END WORK SESSION
+                                    </button>
+                                }
+                            </form>
+                            <p id="geoStatus" class="x-small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i> Location verification required</p>
+                        }
                     }
                     else
                     {
-                        <!-- Trạng thái: Đang làm việc -->
-                        <div class="mb-3 text-success fw-bold animate-pulse">
-                            <i class="bi bi-circle-fill small me-1"></i> You are clocked in
+                        <div class="py-5">
+                            <div class="bg-light rounded-circle d-inline-flex p-4 mb-3">
+                                <i class="bi bi-calendar-x fs-1 text-muted opacity-25"></i>
+                            </div>
+                            <h5 class="text-navy fw-bold">No Active Event</h5>
+                            <p class="text-muted small mx-auto" style="max-width: 250px;">There are no events happening right now.</p>
                         </div>
-                        <button type="submit" class="btn btn-danger btn-lg w-100 py-3 rounded-pill fw-bold shadow-sm">
-                            <i class="bi bi-box-arrow-right me-2"></i> CHECK OUT
-                        </button>
-                        <p class="text-muted small mt-3 mb-0">Shift started at: @lastAttendance.CheckInTime.ToString("HH:mm")</p>
                     }
-                </form>
+                </div>
             </div>
+        </div>
 
-            <!-- HISTORY LIST -->
-            <div class="card-footer bg-white border-top p-0">
-                <div class="accordion" id="historyAccordion">
-                    <div class="accordion-item border-0">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed bg-light text-muted small fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseHistory">
-                                <i class="bi bi-clock-history me-2"></i> View Today's History
-                            </button>
-                        </h2>
-                        <div id="collapseHistory" class="accordion-collapse collapse" data-bs-parent="#historyAccordion">
-                            <div class="accordion-body p-0">
-                                <ul class="list-group list-group-flush small">
-                                    <li class="list-group-item bg-light text-uppercase fw-bold d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
-                                        <span>In</span> <span>Out</span> <span>Duration</span>
-                                    </li>
-                                    @foreach (var record in Model)
-                                    {
-                                        <li class="list-group-item d-flex justify-content-between">
-                                            <span class="text-success fw-bold">@record.CheckInTime.ToString("HH:mm")</span>
-                                            <span class="text-danger fw-bold">@(record.CheckOutTime?.ToString("HH:mm") ?? "--:--")</span>
-                                            <span class="text-dark">
-                                                @if (record.CheckOutTime.HasValue)
-                                                {
-                                                    @((record.CheckOutTime.Value - record.CheckInTime).ToString(@"hh\:mm"))
-                                                }
-                                                else
-                                                {
-
-                                                    <span>Running...</span>
-                                                }
-                                            </span>
-                                        </li>
-                                    }
-                                </ul>
+        <!-- 3. RIGHT COLUMN: STATS & LOGS -->
+        <div class="col-lg-7">
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="bg-success bg-opacity-10 text-success rounded-3 p-3"><i class="bi bi-calendar-check fs-4"></i></div>
+                            <div>
+                                <div class="small text-muted fw-bold text-uppercase">Monthly Log</div>
+                                <div class="h4 fw-bold mb-0">@Model.Count <small class="text-muted fs-6">Shifts</small></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="bg-info bg-opacity-10 text-info rounded-3 p-3"><i class="bi bi-hourglass-split fs-4"></i></div>
+                            <div>
+                                <div class="small text-muted fw-bold text-uppercase">Total Hours</div>
+                                <div class="h4 fw-bold mb-0">@((int)Model.Where(m => m.CheckOutTime.HasValue).Sum(m => (m.CheckOutTime!.Value - m.CheckInTime).TotalHours)) <small class="text-muted fs-6">Hours</small></div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- ATTENDANCE TABLE -->
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+                <div class="card-header bg-white py-3 border-0">
+                    <h6 class="fw-bold text-navy m-0"><i class="bi bi-clock-history me-2 text-teal"></i>Recent Activity</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light-indigo text-navy small fw-bold text-uppercase">
+                                <tr>
+                                    <th class="ps-4">Event Date</th>
+                                    <th>Clock In</th>
+                                    <th>Clock Out</th>
+                                    <th>Location</th>
+                                    <th class="text-end pe-4">Duration</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.Any())
+                                {
+                                    <tr><td colspan="5" class="text-center py-5 text-muted fst-italic">No logs available for this period.</td></tr>
+                                }
+                                @foreach (var log in Model.OrderByDescending(a => a.CheckInTime).Take(8))
+                                {
+                                    <tr>
+                                        <td class="ps-4">
+                                            <div class="fw-bold text-navy">@log.CheckInTime.ToString("MMM dd")</div>
+                                            <div class="x-small text-muted text-truncate" style="max-width: 150px;">@log.Event?.Name</div>
+                                        </td>
+                                        <td><span class="badge bg-light text-success">@log.CheckInTime.ToString("HH:mm:ss")</span></td>
+                                        <td>
+                                            @if (log.CheckOutTime.HasValue)
+                                            {
+                                                <span class="badge bg-light text-danger">@log.CheckOutTime.Value.ToString("HH:mm:ss")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">Active...</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (log.Latitude.HasValue && log.Longitude.HasValue)
+                                            {
+                                                <a href="https://www.google.com/maps?q=@log.Latitude.Value,@log.Longitude.Value" target="_blank" class="text-decoration-none" title="View on Google Maps">
+                                                    <i class="bi bi-geo-alt-fill text-primary me-1"></i>
+                                                    <span class="small">@log.Latitude.Value.ToString("F6"), @log.Longitude.Value.ToString("F6")</span>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">N/A</span>
+                                            }
+                                        </td>
+                                        <td class="text-end pe-4">
+                                            @if (log.CheckOutTime.HasValue)
+                                            {
+                                                <div class="fw-bold text-navy">@((log.CheckOutTime.Value - log.CheckInTime).ToString(@"h\h\ mm\m"))</div>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success shadow-sm animate-pulse">LIVE</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
-    }
+    </div>
 </div>
+
+<style>
+    /* Bổ sung các class CSS Pro */
+    .fw-extrabold {
+        font-weight: 800;
+    }
+
+    .ls-2 {
+        letter-spacing: 2px;
+    }
+
+    .shadow-glow {
+        box-shadow: 0 0 20px rgba(0, 210, 211, 0.3);
+    }
+
+    .btn-xl {
+        padding: 1.25rem 2rem;
+        font-size: 1.1rem;
+    }
+
+    .bg-light-indigo {
+        background-color: rgba(11, 36, 71, 0.04);
+    }
+
+    .border-dashed {
+        border-style: dashed !important;
+    }
+
+    .shadow-inner {
+        box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+    }
+</style>
 
 @section Scripts {
     <script>
+        // LIVE CLOCK
         function updateClock() {
-            const now = new Date();
-            document.getElementById('clock').innerText = now.toLocaleTimeString('en-US', { hour12: false });
+            document.getElementById('live-clock').innerText = new Date().toLocaleTimeString('en-US', { hour12: false });
         }
         setInterval(updateClock, 1000);
         updateClock();
-    </script>
-    <style>
-        .shadow-inner {
-            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
-        }
 
-        .pulse-animation {
-            animation: pulse-shadow 2s infinite;
-        }
-        @@keyframes pulse-shadow {
-        0%
-
+        // SHIFT TIMER (COUNT UP)
+        @if (activeShift != null)
         {
-            box-shadow: 0 0 0 0 rgba(28, 200, 138, 0.7);
+                <text>
+                const startTime = new Date('@activeShift.CheckInTime.ToString("yyyy-MM-ddTHH:mm:ss")').getTime();
+                function updateShiftTimer() {
+                    const now = new Date().getTime();
+                    const diff = now - startTime;
+                    const h = Math.floor(diff / 3600000);
+                    const m = Math.floor((diff % 3600000) / 60000);
+                    const s = Math.floor((diff % 60000) / 1000);
+                    document.getElementById('shift-timer').innerText =
+                        `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                }
+                setInterval(updateShiftTimer, 1000);
+                updateShiftTimer();
+                </text>
         }
 
-        70% {
-            box-shadow: 0 0 0 10px rgba(28, 200, 138, 0);
+        // GEOLOCATION
+        function getLocationAndSubmit() {
+            const status = document.getElementById('geoStatus');
+            if (navigator.geolocation) {
+                status.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Locating you...';
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        document.getElementById('latInput').value = position.coords.latitude;
+                        document.getElementById('lngInput').value = position.coords.longitude;
+                        document.getElementById('clockForm').submit();
+                    },
+                    (error) => {
+                        alert("Please enable GPS/Location to Clock-in.");
+                        status.innerHTML = '<i class="bi bi-x-circle text-danger"></i> Location failed';
+                    },
+                    { enableHighAccuracy: true }
+                );
+            } else {
+                alert("Geolocation not supported.");
+            }
         }
-
-        100% {
-            box-shadow: 0 0 0 0 rgba(28, 200, 138, 0);
-        }
-
-        }
-    </style>
+    </script>
 }

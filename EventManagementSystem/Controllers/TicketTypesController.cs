@@ -1,4 +1,4 @@
-﻿using EventManagementSystem.Data;
+using EventManagementSystem.Data;
 using EventManagementSystem.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,10 +23,21 @@ namespace EventManagementSystem.Controllers
         // GET: Hiển thị form tạo
         public async Task<IActionResult> Create(int eventId)
         {
-            var @event = await _context.Events.FindAsync(eventId);
+            var @event = await _context.Events
+                .Include(e => e.Room)
+                    .ThenInclude(r => r!.Sections)
+                .FirstOrDefaultAsync(e => e.Id == eventId);
             if (@event == null) return NotFound();
 
             ViewBag.EventName = @event.Name;
+            
+            // CHẶN tạo TicketType nếu Event đã có Seated sections
+            bool hasSeatedSections = @event.Room?.Sections?.Any(s => s.Type == SectionType.Seated) ?? false;
+            if (hasSeatedSections)
+            {
+                TempData["Error"] = "Không thể tạo loại vé cho sự kiện có ghế ngồi. Sự kiện này sử dụng hệ thống đặt ghế theo khu vực. Vui lòng quản lý giá vé thông qua Room Layout Editor thay vì tạo Ticket Types.";
+                return RedirectToAction("Details", "Events", new { id = eventId });
+            }
 
             // Tạo model mới gắn với EventId
             var ticketType = new TicketType { EventId = eventId, Quantity = 100 };
@@ -38,6 +49,28 @@ namespace EventManagementSystem.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(TicketType ticketType)
         {
+            if (ticketType == null)
+            {
+                return BadRequest();
+            }
+            // CHẶN tạo TicketType nếu Event đã có Seated sections (double check)
+            var @event = await _context.Events
+                .Include(e => e.Room)
+                    .ThenInclude(r => r!.Sections)
+                .FirstOrDefaultAsync(e => e.Id == ticketType.EventId);
+            
+            if (@event == null)
+            {
+                return NotFound();
+            }
+
+            bool hasSeatedSections = @event.Room?.Sections?.Any(s => s.Type == SectionType.Seated) ?? false;
+            if (hasSeatedSections)
+            {
+                TempData["Error"] = "Không thể tạo loại vé cho sự kiện có ghế ngồi. Sự kiện này sử dụng hệ thống đặt ghế theo khu vực. Vui lòng quản lý giá vé thông qua Room Layout Editor.";
+                return RedirectToAction("Details", "Events", new { id = ticketType.EventId });
+            }
+
             if (ModelState.IsValid)
             {
                 _context.Add(ticketType);
@@ -47,6 +80,8 @@ namespace EventManagementSystem.Controllers
                 // Quay lại trang chi tiết sự kiện
                 return RedirectToAction("Details", "Events", new { id = ticketType.EventId });
             }
+            
+            ViewBag.EventName = @event.Name;
             return View(ticketType);
         }
 

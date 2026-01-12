@@ -35,19 +35,20 @@ namespace EventManagementSystem.Services
             {
                 // 2. LẤY DỮ LIỆU TỪ DATABASE (DATA CONTEXT)
                 // Lấy 20 sự kiện mới nhất (cả quá khứ và tương lai) để AI có nhiều dữ liệu nhất có thể
-                var events = await _context.Events
+                var eventsData = await _context.Events
                     .Include(e => e.Room)
                     .Where(e => e.IsActive) // Chỉ lấy sự kiện chưa bị hủy
                     .OrderByDescending(e => e.StartDate) // Ưu tiên sự kiện mới
                     .Take(20)
-                    .Select(e => new {
-                        e.Name,
-                        Time = e.StartDate.ToString("dd/MM/yyyy HH:mm"),
-                        Location = e.Room.Name ?? "Online",
-                        Type = e.Type.ToString(),
-                        Desc = e.Description ?? "No description"
-                    })
                     .ToListAsync();
+                
+                var events = eventsData.Select(e => new {
+                    e.Name,
+                    Time = e.StartDate.ToString("dd/MM/yyyy HH:mm"),
+                    Location = e.Room != null ? e.Room.Name ?? "Online" : "Online",
+                    Type = e.Type.ToString(),
+                    Desc = e.Description ?? "No description"
+                }).ToList();
 
                 // 3. XÂY DỰNG VĂN BẢN NGỮ CẢNH (PROMPT CONTEXT)
                 var sb = new StringBuilder();

@@ -52,6 +52,7 @@ namespace EventManagementSystem.Data
         public DbSet<TicketType> TicketTypes { get; set; }
         public DbSet<Seat> Seats { get; set; }
         public DbSet<Section> Sections { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

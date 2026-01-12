@@ -138,7 +138,7 @@
             <table class="table table-hover mb-0 align-middle">
                 <thead class="bg-light"><tr><th class="ps-4">Speaker</th><th class="text-end">Salary</th><th class="text-end">Travel</th><th class="text-end">Stay</th><th class="text-end pe-4">Total</th><th></th></tr></thead>
                 <tbody>
-                    @foreach (var item in Model.ExpenseSpeakers)
+                    @foreach (var item in Model.ExpenseSpeakers ?? Enumerable.Empty<EventManagementSystem.Models.ExpenseSpeaker>())
                     {
                         <tr>
                             <td class="ps-4 fw-bold text-navy">@item.SpeakerName</td>
@@ -154,7 +154,7 @@
                             </td>
                         </tr>
                     }
-                    @if (!Model.ExpenseSpeakers.Any())
+                    @if (Model.ExpenseSpeakers == null || !Model.ExpenseSpeakers.Any())
                     {
                         <tr><td colspan="6" class="text-center text-muted fst-italic py-3">No speaker expenses recorded.</td></tr>
                     }
@@ -200,7 +200,7 @@
             <table class="table table-hover mb-0 align-middle">
                 <thead class="bg-light"><tr><th class="ps-4">Award Name</th><th class="text-center">Qty</th><th class="text-end">Unit Price</th><th class="text-end pe-4">Total</th><th></th></tr></thead>
                 <tbody>
-                    @foreach (var item in Model.ExpenseAwards)
+                    @foreach (var item in Model.ExpenseAwards ?? Enumerable.Empty<EventManagementSystem.Models.ExpenseAward>())
                     {
                         <tr>
                             <td class="ps-4 fw-bold text-navy">@item.AwardName</td>
@@ -215,7 +215,7 @@
                             </td>
                         </tr>
                     }
-                    @if (!Model.ExpenseAwards.Any())
+                    @if (Model.ExpenseAwards == null || !Model.ExpenseAwards.Any())
                     {
                         <tr><td colspan="5" class="text-center text-muted fst-italic py-3">No awards recorded.</td></tr>
                     }
@@ -260,7 +260,7 @@
             <table class="table table-hover mb-0 align-middle">
                 <thead class="bg-light"><tr><th class="ps-4">Item</th><th>Vendor</th><th class="text-end pe-4">Cost</th><th></th></tr></thead>
                 <tbody>
-                    @foreach (var item in Model.ExpenseLogistics)
+                    @foreach (var item in Model.ExpenseLogistics ?? Enumerable.Empty<EventManagementSystem.Models.ExpenseLogistic>())
                     {
                         <tr>
                             <td class="ps-4 fw-bold text-navy">@item.ItemName</td>
@@ -274,7 +274,7 @@
                             </td>
                         </tr>
                     }
-                    @if (!Model.ExpenseLogistics.Any())
+                    @if (Model.ExpenseLogistics == null || !Model.ExpenseLogistics.Any())
                     {
                         <tr><td colspan="4" class="text-center text-muted fst-italic py-3">No logistics expenses.</td></tr>
                     }

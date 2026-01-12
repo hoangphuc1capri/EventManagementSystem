@@ -519,7 +519,7 @@
                         <h5 class="fw-bold text-navy mb-4">Quản lý Hoạt động & Điểm số</h5>
 
                         <!-- Nút Chia đội nhanh -->
-                        @if (User.IsInRole("EventManager") && Model.Teams.Any())
+                        @if (User.IsInRole("EventManager") && Model.Teams != null && Model.Teams.Any())
                         {
                             <div class="alert alert-info d-flex justify-content-between align-items-center shadow-sm border-0 bg-light-info text-navy">
                                 <div><i class="bi bi-info-circle-fill me-2"></i> <strong>No teams found.</strong> Do you want to auto-generate teams...?</div>

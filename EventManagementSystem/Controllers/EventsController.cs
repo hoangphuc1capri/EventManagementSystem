@@ -1,8 +1,11 @@
 ﻿using ClosedXML.Excel; // Thêm thư viện
+using EventManagementSystem.Authorization;
 using EventManagementSystem.Data;
 using EventManagementSystem.Hubs;
 using EventManagementSystem.Models;
+using EventManagementSystem.Services;
 using Microsoft.AspNetCore.Authorization; // Để dùng [Authorize]
+using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -23,20 +26,26 @@ namespace EventManagementSystem.Controllers
         private readonly IHubContext<EventHub> _hubContext; // Thêm dòng này
         private readonly IWebHostEnvironment _webHostEnvironment; // Inject để lấy đường dẫn wwwroot
         private readonly UserManager<AppUser> _userManager;
+        private readonly IAuthorizationService _authorizationService;
+        private readonly NotificationService _notificationService;
 
         public EventsController(
             ApplicationDbContext context,
             Services.EmailService emailService,
             IHubContext<EventHub> hubContext,
             IWebHostEnvironment webHostEnvironment,
-            UserManager<AppUser> userManager // <-- Add this parameter
+            UserManager<AppUser> userManager,
+            IAuthorizationService authorizationService,
+            NotificationService notificationService
         )
         {
             _context = context;
             _emailService = emailService;
             _hubContext = hubContext;
             _webHostEnvironment = webHostEnvironment;
-            _userManager = userManager; // <-- Assign here
+            _userManager = userManager;
+            _authorizationService = authorizationService;
+            _notificationService = notificationService;
         }
 
         // GET: Events
@@ -82,7 +91,7 @@ namespace EventManagementSystem.Controllers
             // 1. Lọc theo từ khóa
             if (!string.IsNullOrEmpty(searchString))
             {
-                events = events.Where(s => s.Name.Contains(searchString) || s.Description.Contains(searchString));
+                events = events.Where(s => s.Name.Contains(searchString) || (s.Description != null && s.Description.Contains(searchString)));
             }
 
             // 2. Lọc theo loại sự kiện (Workshop, Sport...)
@@ -240,7 +249,7 @@ namespace EventManagementSystem.Controllers
             // 1. Kiểm tra logic ngày tháng
             if (@event.EndDate < @event.StartDate)
             {
-                ModelState.AddModelError("EndDate", "Ngày kết thúc phải sau ngày bắt đầu.");
+                ModelState.AddModelError("EndDate", "End date must be after start date.");
             }
 
             // 2. Gán giá trị mặc định nếu null
@@ -267,8 +276,7 @@ namespace EventManagementSystem.Controllers
         }
 
         // GET: Events/Edit/5
-        [Authorize(Roles = "Admin,EventManager")]
-
+        [Authorize(Policies.CanEditOwnEvents)]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -283,13 +291,24 @@ namespace EventManagementSystem.Controllers
             {
                 return NotFound();
             }
+
+            // Kiểm tra quyền sở hữu (Resource-Based Authorization)
+            var authorizationResult = await _authorizationService.AuthorizeAsync(
+                User, @event, Operations.Update);
+
+            if (!authorizationResult.Succeeded)
+            {
+                TempData["Error"] = "You do not have permission to edit this event.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
             ViewData["CreatorId"] = new SelectList(_context.Users, "Id", "Id", @event.CreatorId);
             ViewData["RoomId"] = new SelectList(_context.Rooms, "Id", "Name", @event.RoomId);
             return View(@event);
         }
 
         // POST: Events/Edit/5
-        [Authorize(Roles = "Admin,EventManager")]
+        [Authorize(Policies.CanEditOwnEvents)]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Event @event) // <--- Xóa [Bind] ở đây nữa
@@ -297,6 +316,23 @@ namespace EventManagementSystem.Controllers
             if (id != @event.Id)
             {
                 return NotFound();
+            }
+
+            // Lấy event từ DB để kiểm tra quyền
+            var existingEvent = await _context.Events.FindAsync(id);
+            if (existingEvent == null)
+            {
+                return NotFound();
+            }
+
+            // Kiểm tra quyền sở hữu (Resource-Based Authorization)
+            var authorizationResult = await _authorizationService.AuthorizeAsync(
+                User, existingEvent, Operations.Update);
+
+            if (!authorizationResult.Succeeded)
+            {
+                TempData["Error"] = "You do not have permission to edit this event.";
+                return RedirectToAction(nameof(Details), new { id });
             }
 
             if (ModelState.IsValid)
@@ -345,11 +381,11 @@ namespace EventManagementSystem.Controllers
             _context.EventFiles.Remove(file);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Đã xóa file thành công!";
+            TempData["Success"] = "File deleted successfully!";
             return RedirectToAction("Edit", new { id = eventId });
         }
         // GET: Events/Delete/5
-        [Authorize(Roles = "Admin,EventManager")]
+        [Authorize(Policies.CanEditOwnEvents)]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -367,22 +403,44 @@ namespace EventManagementSystem.Controllers
                 return NotFound();
             }
 
+            // Kiểm tra quyền sở hữu (Resource-Based Authorization)
+            var authorizationResult = await _authorizationService.AuthorizeAsync(
+                User, @event, Operations.Delete);
+
+            if (!authorizationResult.Succeeded)
+            {
+                TempData["Error"] = "You do not have permission to delete this event.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
             return View(@event);
         }
 
         // POST: Events/Delete/5
-        [Authorize(Roles = "Admin,EventManager")]
+        [Authorize(Policies.CanEditOwnEvents)]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var @event = await _context.Events.FindAsync(id);
-            if (@event != null)
+            if (@event == null)
             {
-                _context.Events.Remove(@event);
+                return NotFound();
             }
 
+            // Kiểm tra quyền sở hữu (Resource-Based Authorization)
+            var authorizationResult = await _authorizationService.AuthorizeAsync(
+                User, @event, Operations.Delete);
+
+            if (!authorizationResult.Succeeded)
+            {
+                TempData["Error"] = "You do not have permission to delete this event.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            _context.Events.Remove(@event);
             await _context.SaveChangesAsync();
+            TempData["Success"] = "Event deleted successfully!";
             return RedirectToAction(nameof(Index));
         }
 
@@ -406,12 +464,27 @@ namespace EventManagementSystem.Controllers
         public async Task<IActionResult> ConfirmRegister(int eventId, int? ticketTypeId)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Unauthorized();
+            }
 
             // 1. Lấy thông tin Event và TicketType
-            var @event = await _context.Events.Include(e => e.Room).FirstOrDefaultAsync(e => e.Id == eventId);
+            var @event = await _context.Events
+                .Include(e => e.Room)
+                    .ThenInclude(r => r!.Sections)
+                .FirstOrDefaultAsync(e => e.Id == eventId);
             var ticketType = await _context.TicketTypes.FirstOrDefaultAsync(t => t.Id == ticketTypeId);
 
             if (@event == null) return NotFound();
+
+            // VALIDATION: Chặn đăng ký qua TicketType nếu Event có Seated Sections
+            bool hasSeatedSections = @event.Room?.Sections?.Any(s => s.Type == SectionType.Seated) ?? false;
+            if (hasSeatedSections)
+            {
+                TempData["Error"] = "This event uses a seat booking system. Please select a seat from the Seat Selection page.";
+                return RedirectToAction("SeatSelection", new { id = eventId });
+            }
 
             // 2. Xác định giá vé
             decimal finalPrice = 0;
@@ -421,7 +494,7 @@ namespace EventManagementSystem.Controllers
                 // Kiểm tra xem loại vé này còn không
                 if (ticketType.SoldCount >= ticketType.Quantity)
                 {
-                    TempData["Error"] = "Loại vé này đã bán hết!";
+                    TempData["Error"] = "This ticket type is sold out!";
                     return RedirectToAction("Details", new { id = eventId });
                 }
             }
@@ -437,7 +510,7 @@ namespace EventManagementSystem.Controllers
                 if (existing.Status == "PendingPayment")
                     return RedirectToAction("Index", "Checkout", new { registrationId = existing.Id });
 
-                TempData["Error"] = "Bạn đã đăng ký rồi.";
+                TempData["Error"] = "You have already registered.";
                 return RedirectToAction("Details", new { id = eventId });
             }
 
@@ -473,6 +546,39 @@ namespace EventManagementSystem.Controllers
             _context.Add(reg);
             await _context.SaveChangesAsync();
 
+            // Gửi thông báo cho user khi đăng ký thành công
+            if (status == "Confirmed")
+            {
+                await _notificationService.NotifyUser(
+                    userId,
+                    "Event registration successful",
+                    $"You have successfully registered for the event '{@event.Name}'. Ticket code: {reg.TicketCode}",
+                    $"/Tickets"
+                );
+            }
+            else if (status == "PendingPayment")
+            {
+                await _notificationService.NotifyUser(
+                    userId,
+                    "Event registration - Payment pending",
+                    $"You have registered for the event '{@event.Name}'. Please complete payment to finish registration.",
+                    $"/Checkout?registrationId={reg.Id}"
+                );
+            }
+
+            // Gửi thông báo cho EventManager khi có người đăng ký
+            if (@event.CreatorId != null)
+            {
+                var user = await _context.Users.FindAsync(userId);
+                var userName = user?.FullName ?? user?.Email ?? "User";
+                await _notificationService.NotifyUser(
+                    @event.CreatorId,
+                    "New event registration",
+                    $"{userName} has registered for your event '{@event.Name}'.",
+                    $"/Events/Details/{eventId}"
+                );
+            }
+
             // 6. Điều hướng
             if (status == "PendingPayment")
             {
@@ -480,7 +586,7 @@ namespace EventManagementSystem.Controllers
             }
             else
             {
-                TempData["Success"] = "Đăng ký vé miễn phí thành công!";
+                TempData["Success"] = "Free ticket registration successful!";
                 return RedirectToAction("Details", new { id = eventId });
             }
         }
@@ -501,21 +607,21 @@ namespace EventManagementSystem.Controllers
             // === GỬI EMAIL VÉ TẠI ĐÂY ===
             if (!string.IsNullOrEmpty(reg.User?.Email) && reg.Event != null)
             {
-                string subject = $"[Vé tham dự] Xác nhận tham gia: {reg.Event.Name}";
+                string subject = $"[Event Ticket] Registration confirmed: {reg.Event.Name}";
                 string content = $@"
-            <h3>Chúc mừng {reg.User.FullName},</h3>
-            <p>Đăng ký của bạn đã được <strong>DUYỆT THÀNH CÔNG</strong>.</p>
-            <p><strong>Sự kiện:</strong> {reg.Event.Name}</p>
-            <p><strong>Thời gian:</strong> {reg.Event.StartDate:dd/MM/yyyy HH:mm}</p>
-            <p><strong>Địa điểm:</strong> {reg.Event.Room?.Name} ({reg.Event.Room?.Location})</p>
+            <h3>Congratulations {reg.User.FullName},</h3>
+            <p>Your registration has been <strong>APPROVED</strong>.</p>
+            <p><strong>Event:</strong> {reg.Event.Name}</p>
+            <p><strong>Time:</strong> {reg.Event.StartDate:dd/MM/yyyy HH:mm}</p>
+            <p><strong>Location:</strong> {reg.Event.Room?.Name} ({reg.Event.Room?.Location})</p>
             <hr/>
-            <h2 style='color:green;'>MÃ VÉ: {reg.TicketCode}</h2>
-            <p>Vui lòng mang mã QR trong mục 'Vé của tôi' đến để check-in.</p>";
+            <h2 style='color:green;'>TICKET CODE: {reg.TicketCode}</h2>
+            <p>Please bring the QR code from 'My Tickets' section for check-in.</p>";
 
                 _ = _emailService.SendEmailAsync(reg.User.Email, subject, content);
             }
 
-            TempData["Success"] = $"Đã duyệt vé cho {reg.User?.FullName} thành công!";
+            TempData["Success"] = $"Ticket approved for {reg.User?.FullName} successfully!";
             return RedirectToAction("Details", new { id = reg.EventId });
         }
 
@@ -528,7 +634,7 @@ namespace EventManagementSystem.Controllers
             reg.Status = "Cancelled";
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Đã hủy vé của người tham gia.";
+            TempData["Success"] = "Participant ticket has been cancelled.";
             return RedirectToAction("Details", new { id = reg.EventId });
         }
 
@@ -624,7 +730,7 @@ namespace EventManagementSystem.Controllers
                         int quantityToAssign = availableUnits.Count;
                         if (quantityToAssign < item.QuantityNeeded)
                         {
-                            TempData["Warning"] = $"Thiết bị {item.EquipmentName} không đủ số lượng. Chỉ gán được {quantityToAssign} cái.";
+                            TempData["Warning"] = $"Equipment {item.EquipmentName} is insufficient. Only {quantityToAssign} units can be assigned.";
                         }
 
                         // Cập nhật trạng thái các Unit này thành InUse
@@ -649,7 +755,7 @@ namespace EventManagementSystem.Controllers
             }
 
             await _context.SaveChangesAsync();
-            TempData["Success"] = "Cập nhật thiết bị và kho thành công!";
+            TempData["Success"] = "Equipment and inventory updated successfully!";
 
             return RedirectToAction("Details", new { id = model.EventId });
         }
@@ -664,7 +770,7 @@ namespace EventManagementSystem.Controllers
                 .Where(r => r.EventId == id)
                 .ToListAsync();
 
-            if (!registrations.Any()) return NotFound("Không có dữ liệu để xuất.");
+            if (!registrations.Any()) return NotFound("No data to export.");
 
             var eventName = registrations.First().Event?.Name ?? "SuKien";
 
@@ -674,12 +780,12 @@ namespace EventManagementSystem.Controllers
                 var currentRow = 1;
 
                 // Tiêu đề
-                worksheet.Cell(currentRow, 1).Value = "STT";
-                worksheet.Cell(currentRow, 2).Value = "Họ Tên";
+                worksheet.Cell(currentRow, 1).Value = "No.";
+                worksheet.Cell(currentRow, 2).Value = "Full Name";
                 worksheet.Cell(currentRow, 3).Value = "Email";
-                worksheet.Cell(currentRow, 4).Value = "Mã Vé";
-                worksheet.Cell(currentRow, 5).Value = "Ngày Đăng Ký";
-                worksheet.Cell(currentRow, 6).Value = "Trạng Thái";
+                worksheet.Cell(currentRow, 4).Value = "Ticket Code";
+                worksheet.Cell(currentRow, 5).Value = "Registration Date";
+                worksheet.Cell(currentRow, 6).Value = "Status";
 
                 // Định dạng Header đậm
                 worksheet.Range("A1:F1").Style.Font.Bold = true;
@@ -776,7 +882,7 @@ namespace EventManagementSystem.Controllers
             }
 
             await _context.SaveChangesAsync();
-            TempData["Success"] = "Đã cập nhật đội ngũ nhân sự và vị trí!";
+            TempData["Success"] = "Staff and positions updated successfully!";
             return RedirectToAction("Details", new { id = model.EventId });
         }
 
@@ -815,7 +921,7 @@ namespace EventManagementSystem.Controllers
 
             if (!confirmedUsers.Any())
             {
-                TempData["Error"] = "Không có người tham gia nào (trạng thái Confirmed) để gửi mail.";
+                TempData["Error"] = "No participants (with Confirmed status) to send email to.";
                 return RedirectToAction("Details", new { id = eventId });
             }
 
@@ -826,16 +932,16 @@ namespace EventManagementSystem.Controllers
                 if (!string.IsNullOrEmpty(email))
                 {
                     // Thêm tiêu đề sự kiện vào subject để rõ ràng
-                    string finalSubject = $"[Thông báo: {@event.Name}] {subject}";
+                    string finalSubject = $"[Announcement: {@event.Name}] {subject}";
                     string finalBody = $@"
-                <h3>Xin chào,</h3>
-                <p>Ban tổ chức sự kiện <strong>{@event.Name}</strong> có thông báo mới:</p>
+                <h3>Hello,</h3>
+                <p>The organizers of <strong>{@event.Name}</strong> have a new announcement:</p>
                 <div style='background-color: #f8f9fa; padding: 15px; border-left: 5px solid #0d6efd;'>
                     {message.Replace("\n", "<br>")}
                 </div>
                 <hr/>
-                <p>Vui lòng cập nhật thông tin và tham gia đúng giờ.</p>
-                <p>Trân trọng,<br>Ban tổ chức EMS.</p>";
+                <p>Please update your information and attend on time.</p>
+                <p>Best regards,<br>EMS Organizing Committee.</p>";
 
                     // Chạy bất đồng bộ không chờ (fire and forget) để web không bị đơ
                     _ = _emailService.SendEmailAsync(email, finalSubject, finalBody);
@@ -843,7 +949,7 @@ namespace EventManagementSystem.Controllers
                 }
             }
 
-            TempData["Success"] = $"Đã gửi thông báo thành công cho {count} người tham gia!";
+            TempData["Success"] = $"Announcement sent successfully to {count} participants!";
             return RedirectToAction("Details", new { id = eventId });
         }
 
@@ -875,7 +981,7 @@ namespace EventManagementSystem.Controllers
             _context.Events.Add(newEvent);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Đã sao chép sự kiện thành công! Vui lòng cập nhật thời gian.";
+            TempData["Success"] = "Event duplicated successfully! Please update the time.";
 
             // Chuyển hướng ngay đến trang Edit của sự kiện mới
             return RedirectToAction("Edit", new { id = newEvent.Id });
@@ -899,23 +1005,23 @@ namespace EventManagementSystem.Controllers
 
             if (!participants.Any())
             {
-                TempData["Error"] = "Không có người tham gia nào để nhắc nhở.";
+                TempData["Error"] = "No participants to send reminder to.";
                 return RedirectToAction("Details", new { id });
             }
 
             // 2. Nội dung Email nhắc nhở chuẩn
-            string subject = $"[Nhắc hẹn] Sự kiện sắp diễn ra: {@event.Name}";
+            string subject = $"[Reminder] Upcoming event: {@event.Name}";
             string body = $@"
         <div style='font-family: Arial, sans-serif; padding: 20px; border: 1px solid #ddd;'>
-            <h2 style='color: #0d6efd;'>⏰ Đừng quên cuộc hẹn của chúng ta!</h2>
-            <p>Xin chào,</p>
-            <p>Đây là email nhắc nhở từ Ban tổ chức. Sự kiện <strong>{@event.Name}</strong> sẽ diễn ra sắp tới.</p>
+            <h2 style='color: #0d6efd;'>⏰ Don't forget our appointment!</h2>
+            <p>Hello,</p>
+            <p>This is a reminder email from the Organizing Committee. The event <strong>{@event.Name}</strong> is coming up soon.</p>
             <ul>
-                <li><strong>Thời gian:</strong> {@event.StartDate:dd/MM/yyyy HH:mm}</li>
-                <li><strong>Địa điểm:</strong> {@event.Room?.Name} - {@event.Room?.Location}</li>
+                <li><strong>Time:</strong> {@event.StartDate:dd/MM/yyyy HH:mm}</li>
+                <li><strong>Location:</strong> {@event.Room?.Name} - {@event.Room?.Location}</li>
             </ul>
-            <p>Vui lòng chuẩn bị vé QR Code sẵn sàng để check-in.</p>
-            <p>Hẹn gặp bạn tại sự kiện!</p>
+            <p>Please prepare your QR Code ticket ready for check-in.</p>
+            <p>See you at the event!</p>
         </div>";
 
             // 3. Gửi (Fire and forget)
@@ -929,7 +1035,7 @@ namespace EventManagementSystem.Controllers
                 }
             }
 
-            TempData["Success"] = $"Đã gửi nhắc nhở cho {count} người tham gia.";
+            TempData["Success"] = $"Reminder sent to {count} participants.";
             return RedirectToAction("Details", new { id });
         }
         // GET: Hiển thị form thêm Task cho một sự kiện
@@ -962,7 +1068,7 @@ namespace EventManagementSystem.Controllers
             {
                 _context.Tasks.Add(taskItem);
                 await _context.SaveChangesAsync();
-                TempData["Success"] = "Đã thêm công việc mới!";
+                TempData["Success"] = "New task added!";
                 return RedirectToAction("Details", new { id = taskItem.EventId });
             }
             // (Load lại ViewData nếu lỗi)
@@ -1023,7 +1129,7 @@ namespace EventManagementSystem.Controllers
                 _context.EventFiles.Add(eventFile);
             }
             await _context.SaveChangesAsync();
-            TempData["Success"] = "Đã upload file thành công!";
+            TempData["Success"] = "File uploaded successfully!";
             return RedirectToAction("Edit", new { id = eventId });
         }
         [Authorize(Roles = "Admin,EventManager")]
@@ -1074,7 +1180,7 @@ namespace EventManagementSystem.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã tạo thành công {countCreated} đội mới!";
+            TempData["Success"] = $"Successfully created {countCreated} new teams!";
 
             // --- QUAY VỀ TRANG GIAO DIỆN (KHÔNG TRẢ VỀ JSON) ---
             return RedirectToAction("Details", "Events", new { id = eventId });
@@ -1086,12 +1192,16 @@ namespace EventManagementSystem.Controllers
         public async Task<IActionResult> RegisterAsAthlete(int eventId, int teamId)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Unauthorized();
+            }
 
             // 1. Check xem đã đăng ký chưa (Dù là khán giả hay VĐV cũng chỉ đc 1 vé)
             var existing = await _context.Registrations.AnyAsync(r => r.EventId == eventId && r.UserId == userId);
             if (existing)
             {
-                TempData["Error"] = "Bạn đã đăng ký sự kiện này rồi. Vui lòng kiểm tra vé.";
+                TempData["Error"] = "You have already registered for this event. Please check your tickets.";
                 return RedirectToAction("Details", new { id = eventId });
             }
 
@@ -1110,7 +1220,32 @@ namespace EventManagementSystem.Controllers
             await _context.SaveChangesAsync();
 
             var team = await _context.Teams.FindAsync(teamId);
-            TempData["Success"] = $"Chúc mừng! Bạn đã trở thành VĐV của đội {team?.Name}.";
+            var @event = await _context.Events
+                .Include(e => e.Creator)
+                .FirstOrDefaultAsync(e => e.Id == eventId);
+
+            // Gửi thông báo cho user
+            await _notificationService.NotifyUser(
+                userId,
+                "Athlete registration successful",
+                $"Congratulations! You have become an athlete of team {team?.Name} at the event '{@event?.Name ?? "Event"}'. Ticket code: {registration.TicketCode}",
+                $"/Tickets"
+            );
+
+            // Gửi thông báo cho EventManager
+            if (@event?.CreatorId != null)
+            {
+                var user = await _context.Users.FindAsync(userId);
+                var userName = user?.FullName ?? user?.Email ?? "User";
+                await _notificationService.NotifyUser(
+                    @event.CreatorId,
+                    "New athlete registration",
+                    $"{userName} has registered as an athlete of team {team?.Name} for the event '{@event.Name}'.",
+                    $"/Events/Details/{eventId}"
+                );
+            }
+
+            TempData["Success"] = $"Congratulations! You have become an athlete of team {team?.Name}.";
 
             return RedirectToAction("Details", new { id = eventId });
         }
@@ -1142,7 +1277,7 @@ namespace EventManagementSystem.Controllers
         public async Task<IActionResult> SeatSelection(int id)
         {
             var @event = await _context.Events
-                .Include(e => e.Room).ThenInclude(r => r.Sections).ThenInclude(s => s.Seats)
+                .Include(e => e.Room).ThenInclude(r => r!.Sections).ThenInclude(s => s!.Seats)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(e => e.Id == id);
 
@@ -1155,7 +1290,7 @@ namespace EventManagementSystem.Controllers
             // Lấy danh sách ID các ghế đã được đặt cho sự kiện này
             var bookedSeatIds = await _context.Registrations
                 .Where(r => r.EventId == id && r.SeatId != null && (r.Status == "Confirmed" || r.Status == "PendingPayment"))
-                .Select(r => r.SeatId.Value)
+                .Select(r => r.SeatId!.Value)
                 .ToListAsync();
 
             ViewBag.BookedSeats = bookedSeatIds;
@@ -1168,6 +1303,10 @@ namespace EventManagementSystem.Controllers
         public async Task<IActionResult> ConfirmSeatBooking(int eventId, int seatId)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null)
+            {
+                return Unauthorized();
+            }
 
             // Kiểm tra xem ghế còn trống không (đề phòng 2 người cùng đặt 1 lúc)
             bool isSeatTaken = await _context.Registrations.AnyAsync(r => r.EventId == eventId && r.SeatId == seatId);
@@ -1179,7 +1318,7 @@ namespace EventManagementSystem.Controllers
 
             // Lấy thông tin giá tiền từ ghế/khu vực
             var seat = await _context.Seats.Include(s => s.Section).FirstOrDefaultAsync(s => s.Id == seatId);
-            if (seat == null) return NotFound();
+            if (seat == null || seat.Section == null) return NotFound();
 
             decimal price = seat.Section.BasePrice;
 
@@ -1197,6 +1336,43 @@ namespace EventManagementSystem.Controllers
             _context.Registrations.Add(registration);
             await _context.SaveChangesAsync();
 
+            var @event = await _context.Events
+                .Include(e => e.Creator)
+                .FirstOrDefaultAsync(e => e.Id == eventId);
+
+            // Gửi thông báo cho user
+            if (price > 0)
+            {
+                await _notificationService.NotifyUser(
+                    userId,
+                    "Seat booking successful - Payment pending",
+                    $"You have booked seat {seat.Name} for the event '{@event?.Name ?? "Event"}'. Please complete payment to finish.",
+                    $"/Checkout?registrationId={registration.Id}"
+                );
+            }
+            else
+            {
+                await _notificationService.NotifyUser(
+                    userId,
+                    "Seat booking successful",
+                    $"You have booked seat {seat.Name} for the event '{@event?.Name ?? "Event"}'. Ticket code: {registration.TicketCode}",
+                    $"/Tickets"
+                );
+            }
+
+            // Gửi thông báo cho EventManager
+            if (@event?.CreatorId != null)
+            {
+                var user = await _context.Users.FindAsync(userId);
+                var userName = user?.FullName ?? user?.Email ?? "User";
+                await _notificationService.NotifyUser(
+                    @event.CreatorId,
+                    "New seat booking",
+                    $"{userName} has booked seat {seat.Name} for the event '{@event.Name}'.",
+                    $"/Events/Details/{eventId}"
+                );
+            }
+
             // Điều hướng
             if (price > 0)
             {
@@ -1207,6 +1383,41 @@ namespace EventManagementSystem.Controllers
                 TempData["Success"] = $"Successfully booked seat {seat.Name}!";
                 return RedirectToAction("Details", new { id = eventId });
             }
+        }
+        [HttpPost]
+        [Authorize(Roles = "EventManager,Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveSectionPrices(int eventId, Dictionary<int, decimal> sectionPrices)
+        {
+            // 1. Xóa các TicketType cũ của sự kiện này mà ĐÃ gắn với Section (để ghi đè cái mới)
+            var oldTickets = _context.TicketTypes.Where(t => t.EventId == eventId && t.SectionId != null);
+            _context.TicketTypes.RemoveRange(oldTickets);
+
+            // 2. Tạo TicketType mới cho từng Section dựa trên giá vừa nhập
+            foreach (var item in sectionPrices)
+            {
+                int sectionId = item.Key;
+                decimal price = item.Value;
+
+                var section = await _context.Sections.FindAsync(sectionId);
+                if (section != null)
+                {
+                    _context.TicketTypes.Add(new TicketType
+                    {
+                        EventId = eventId,
+                        SectionId = sectionId,
+                        Name = section.Name, // Tên hạng vé chính là tên Khu vực
+                        Price = price,
+                        Quantity = section.Capacity, // Lấy sức chứa từ hạ tầng
+                        SoldCount = 0,
+                        Description = $"Seated area: {section.Name}"
+                    });
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Event pricing has been updated based on the venue layout!";
+            return RedirectToAction("Details", new { id = eventId });
         }
     }
 }

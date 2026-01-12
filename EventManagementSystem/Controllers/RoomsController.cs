@@ -39,12 +39,18 @@ namespace EventManagementSystem.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Name,Location,Capacity,Description")] Room room)
+        public async Task<IActionResult> Create(Room room) // Bỏ cái [Bind] đi cho an toàn
         {
             if (ModelState.IsValid)
             {
                 _context.Add(room);
                 await _context.SaveChangesAsync();
+
+                // Nếu chọn Structured -> Chuyển thẳng vào trang Layout Editor
+                if (room.IsStructured)
+                {
+                    return RedirectToAction("Details", new { id = room.Id });
+                }
                 return RedirectToAction(nameof(Index));
             }
             return View(room);
@@ -71,31 +77,13 @@ namespace EventManagementSystem.Controllers
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Location,Capacity,Description")] Room room)
+        public async Task<IActionResult> Edit(int id, Room room)
         {
-            if (id != room.Id)
-            {
-                return NotFound();
-            }
-
+            if (id != room.Id) return NotFound();
             if (ModelState.IsValid)
             {
-                try
-                {
-                    _context.Update(room);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!RoomExists(room.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
+                _context.Update(room);
+                await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
             return View(room);
@@ -151,6 +139,10 @@ namespace EventManagementSystem.Controllers
         [HttpPost]
         public async Task<IActionResult> AddSection([FromBody] SectionCreateModel model)
         {
+            if (model == null)
+            {
+                return BadRequest();
+            }
             // 1. Tính toán kích thước hiển thị mặc định
             int defaultWidth = 200;
             int defaultHeight = 150;
@@ -172,7 +164,7 @@ namespace EventManagementSystem.Controllers
             var section = new Section
             {
                 RoomId = model.RoomId,
-                Name = model.Name,
+                Name = model.Name ?? string.Empty,
                 Type = model.Type,
                 BasePrice = model.Type == SectionType.Visual ? 0 : model.BasePrice, // Visual thì giá = 0
                 RowCount = model.RowCount,
@@ -268,7 +260,7 @@ namespace EventManagementSystem.Controllers
 public class SectionCreateModel
 {
     public int RoomId { get; set; }
-    public string Name { get; set; }
+    public string? Name { get; set; }
     public SectionType Type { get; set; }
     public int RowCount { get; set; }
     public int ColCount { get; set; }

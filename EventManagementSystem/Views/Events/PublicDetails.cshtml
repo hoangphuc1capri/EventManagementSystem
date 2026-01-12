@@ -179,20 +179,28 @@
                     <!-- USER STATUS (Nếu đã đăng ký) -->
                     @if (myRegistration != null)
                     {
-                        <div class="text-center mb-4 p-3 bg-success bg-opacity-10 rounded-3 border border-success">
-                            <i class="bi bi-check-circle-fill text-success fs-1"></i>
-                            <h5 class="fw-bold text-success mt-2">You are registered!</h5>
+                        <div class="card bg-success bg-opacity-10 border-success border-dashed mb-4">
+                            <div class="card-body text-center py-4">
+                                <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm" style="width: 60px; height: 60px;">
+                                    <i class="bi bi-check-lg fs-2"></i>
+                                </div>
+                                <h5 class="fw-bold text-navy">You're Attending!</h5>
+                                <p class="small text-muted mb-3">We look forward to seeing you at the event.</p>
 
-                            @if (isAthlete)
-                            {
-                                <div class="badge bg-danger mb-2">Athlete - @myRegistration.Team?.Name</div>
-                            }
-                            else
-                            {
-                                <div class="badge bg-primary mb-2">@myRegistration.TicketType?.Name Ticket</div>
-                            }
+                                <div class="d-grid gap-2">
+                                    <a asp-controller="Tickets" asp-action="Index" class="btn btn-success rounded-pill fw-bold shadow-sm">
+                                        <i class="bi bi-ticket-perforated me-2"></i> View My Ticket
+                                    </a>
 
-                            <a asp-controller="Tickets" asp-action="Index" class="btn btn-sm btn-success w-100 rounded-pill fw-bold mt-2">View Ticket</a>
+                                    <!-- NÚT VIẾT REVIEW (Chỉ hiện nếu đã Check-in hoặc sự kiện đã diễn ra) -->
+                                    @if (myRegistration.Status == "CheckedIn" || Model.StartDate < DateTime.Now)
+                                    {
+                                        <a asp-controller="Feedback" asp-action="Create" asp-route-eventId="@Model.Id" class="btn btn-outline-primary rounded-pill fw-bold mt-2">
+                                            <i class="bi bi-star-half me-2"></i> Write a Review
+                                        </a>
+                                    }
+                                </div>
+                            </div>
                         </div>
                     }
 
